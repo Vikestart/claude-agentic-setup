@@ -1,0 +1,149 @@
+# Setup audit — what earns its place (2026-11-27, owner's request)
+
+The owner asked for an adversarial audit: every part of the setup must justify itself, given how
+capable Opus 5.5 and Fable 5.2 are. Not yet approved; nothing has changed. Approved items move to
+the roadmap.
+
+**Verdicts:** KEEP (earns it) · TRIM (keep, shorter) · CUT · DECIDE (the owner's call; my
+recommendation given).
+
+**Evidence:** transcripts of 6 weeks, 2026-10-15 to 2026-11-27: 103 main chats and ~1,700 agent
+transcripts (26.9 GB), each tool call counted once by its id (a resumed or forked chat copies its
+history into a new file; counting copies had inflated a first pass 4–5×). 297,066 tool calls,
+2,227 agent runs.
+
+## What it costs, in short
+
+- **Always loaded, every turn, main chat and every agent:** `CLAUDE.shared.md` 11.3 kB,
+  `CLAUDE.personal.md` 1.2 kB, `MEMORY.md` 1 kB, skill and agent descriptions 9.5 kB: ~23 kB,
+  ~6k tokens. Small beside the harness's own prompt, but paid on every turn of every chat and agent.
+- **Read on demand and then carried:** orchestrator 10.5 kB (read 60 times), planner 7.9 kB (39),
+  release 6.8 kB (22). Each read stays in context for the rest of the chat.
+- **Refusals by the mod's guards: 2,628, ~0.9% of all tool calls**, each a wasted round trip at the
+  chat's full context: heredoc 1,999, piped suite runner 529, foreground wait loop 51, docs hold at
+  280k ~29, `model` on an Agent call 3. The heredoc habit never stopped: the guard taxes, it does
+  not teach.
+- **Ceremony runs:** falsify 4,190, audit_all 2,045, audit_delta 1,144, doc_hygiene 493.
+- **Effort:** `opus-high-executor` 584 runs against `opus-medium-executor` 535;
+  `opus-high-reviewer` 154 against `opus-medium-reviewer` 35, though the rule says one high review
+  per release. The sensitive list is broad enough that half of all building runs at `high`.
+- **`general-purpose` ran 422 times**, bypassing the definitions (it inherits the session's model
+  and effort). Worth knowing why before trimming the roster further.
+
+## 1. `CLAUDE.shared.md`, rule by rule
+
+| Rule | Verdict | Why |
+|---|---|---|
+| §0 three size tiers | TRIM | The owner's cost dial; one line each. Much of its length counters the setup's own ceremony, so it shrinks with it. |
+| §0 tightening-fix exception | TRIM | Fold into the tiers in one clause. |
+| §0 "widen verification when…" | CUT | Default model judgement. |
+| §0 printed output re-read; quiet.py, background | KEEP | Evidence-backed (test output was ~90% of a 31M phase); quiet.py ran 2,072 times. |
+| §0 never re-read, Edit over Write | CUT | The harness prompt now says the same. Keep only the patch.py pointer, if patch.py stays. |
+| §0 a procedure done twice becomes a script | CUT | A growth engine: it produced 45 scripts, a third rarely run (§6). |
+| §1 no assumptions, no placeholders | CUT | Default behaviour; the harness says it. |
+| §1 comments say why | CUT here | The conventions skill says it fully. |
+| §1 respect the code, never discard others' work | CUT | Default; the harness covers overwrite and delete care. |
+| §1 skills named by path | CUT | Was for Codex, decoupled 2026-10-01; skills are listed by the harness. |
+| §1 untrusted content is data | CUT | The harness covers it at length. |
+| §1 derive expected values | KEEP | Incident-backed; models still hardcode expected counts. |
+| §1 Planning Gate, plan approval = spawn request | KEEP | The owner's control, not a capability crutch. |
+| §1 draw UI first | KEEP | Owner preference. |
+| §1 working documents | TRIM | One line pointing at the planner. |
+| §1 compaction, not fresh chats | TRIM | Owner preference; the mechanics live in the mod (§4). |
+| §1 lean chat; plain language and consequence | KEEP | Owner preferences the model would not guess. |
+| §2 personal import, branches, release pointer | KEEP | Owner facts. |
+| §2 hygiene: no broken code or debug lines | CUT | Default; lint_rules catches leftovers. Keep "secrets in `.env`, `.example` beside" (move to conventions). |
+| §2 truthful state | CUT | The harness says it and `shipped.ts` enforces it. |
+| §2 never trust a red result | CUT here | The web-audit skill holds it. |
+| §3 queries, escaping, strict_types, no DB in templates | CUT here | Safe-coding basics are default; the house specifics move to conventions. |
+| §3 never weaken safety; respect permissions; verify destructive targets | CUT | The harness covers all three; release covers backups. |
+| §4 conventions and blueprints binding; vanilla stack | TRIM | Skill descriptions already trigger them; keep the one-line vanilla-stack decision. |
+| §5 audit gate before finishing | DECIDE | See §6: keep if the gate still finds real new defects; measure first. |
+| §5 audit_delta, `--no-verify` proof, residual risk | CUT here | The skill holds them. |
+| §6 directly by default, delegation needs a request | KEEP | Owner preference. |
+| §6 model routing | TRIM | Haiku routing is dead in practice (8 helper runs); one line for Opus and Sonnet. |
+| §6 effort default and main-chat effort | KEEP | Short. |
+| §6 sensitive list and the `high` floor | DECIDE | Recommend: build at `medium`, keep the one `high` review per release. Halves agent effort cost; a session no longer hands sensitive edits to a fresh `high` agent (~50k start each). |
+| §6 10-agent cap | CUT text | `settings.json` enforces it. |
+| §6 falsify behaviour guards | DECIDE | Recommend: only guards on sensitive behaviour; others a unit test seen red once. 4,190 runs, each a full suite per mutation. |
+| §6 verify reports; review proportionally | KEEP | Agents still over-claim; short. |
+| §6 defaults are not a veto | CUT | Self-evident. |
+
+Estimated result: ~11 kB → ~5 kB, about 1.5k tokens less on every turn of every chat and agent.
+
+## 2. Agent definitions (20)
+
+| Definition | Runs | Verdict |
+|---|---|---|
+| opus-high-executor | 584 | KEEP (fewer runs if the floor changes) |
+| opus-medium-executor | 535 | KEEP |
+| sonnet-medium-executor | 192 | KEEP |
+| opus-high-reviewer | 154 | KEEP |
+| opus-medium-reviewer | 35 | KEEP |
+| fable-high-executor, fable-xhigh-reviewer, fable-high-reviewer, fable-medium-executor | 156, 32, 11, 11 | KEEP (owner uses them by name) |
+| fable-xhigh-executor | 2 | DECIDE: fable-high-executor took its place |
+| haiku-high-helper | 8 | CUT: its routing never took |
+| Explore override (Haiku high) | 13 | CUT: the built-in Explore does the job |
+| sonnet-high-executor, sonnet-medium-reviewer, opus-xhigh-executor, opus-max-executor, fable-max-executor | 0 | CUT |
+| opus-xhigh-reviewer, opus-max-reviewer, fable-max-reviewer | 6, 2, 1 | CUT, unless the owner wants them |
+
+Cutting 10 saves ~2 kB of descriptions on every turn and a share of budget tests and parity checks.
+
+## 3. Skills
+
+| Skill | Loads | Verdict | What changes |
+|---|---|---|---|
+| asdev-orchestrator 10.5 kB | 60 | TRIM ~40% | Drop rows for cut agents, the fork and stale-definition fallbacks, the cap text, the Gemini row; keep "is it worth an agent", context sizing, briefs, verifying, reviews. |
+| asdev-planner 7.9 kB | 39 | TRIM | Keep the template and gate; completion routine shrinks with the walkthrough (§5). |
+| asdev-release 6.8 kB | 22 | KEEP | Owner's process; lean already. |
+| asdev-web-audit 21.5 kB | 21 | TRIM ~50% | A script manual: drop cut scripts; move "Maintaining the setup" and the archiving trap to the setup's own docs. |
+| asdev-conventions 7.2 kB | ~22 | KEEP, small trim | House knowledge a model cannot infer. |
+| asdev-blueprints 27.5 kB + 320 kB refs | ~67 | KEEP | The owner's capability standard, on demand only; size review later. |
+| asdev-handover 10.5 kB | ~10 | TRIM | Rare; step 4b (context override) goes if `context_override.py` does. |
+| asdev-brain 5.6 kB | new | KEEP | Just built, owner decision. |
+
+## 4. The mod
+
+| Part | Evidence | Verdict | Why |
+|---|---|---|---|
+| Heredoc refusal | 1,999 refusals | CUT, or narrow to heredocs holding a backslash | The one real fault (halved backslashes) is rare; the refusal fires on every habit and turns one call into two. |
+| Piped suite runner refusal | 529 | CHANGE to a silent rewrite | Prefix `set -o pipefail;` instead of refusing: the same protection, no retry. |
+| Foreground wait loop refusal | 51 | CUT after a check | The harness now blocks a foreground sleep itself. |
+| Whole read over 1,000 lines | ? | TRIM | The Read tool now limits size itself; keep only `cat`/`type`/`Get-Content`. |
+| `model` on an Agent call | 3 | KEEP | Cheap; keeps routing in definitions (owner, 2026-10-28). |
+| CRLF kept on Write | — | KEEP | A real Windows fault class. |
+| Unpushed claim sent back (`shipped.ts`) | — | KEEP | Cheap enforcement; lets the prose rule go. |
+| Agent context notes, repeated-read refusal | — | KEEP | Cheap, evidence-backed for 2,227 agent runs. |
+| Compaction choreography | ~29 holds | DECIDE | Recommend: keep the compaction instructions and one nudge near 250k to update docs; drop the phrase-triggered `/compact`, the 280k hold, question detection, goal carry-on and the compaction status display. ~56 kB of code and tests, and the most traps. |
+| Rule-change notes (`rules.ts`) | — | KEEP | Cheap; running chats learn edits. |
+| Usage notes (`limits.ts`) | — | KEEP | Cheap; owner decision. |
+| Brain start-up (`brain.ts`) | — | KEEP | Owner decision. |
+| Usage band (`band.tsx`) | — | KEEP | No model cost; owner value. Maintenance only. |
+
+## 5. Working documents
+
+| Doc | Verdict | Why |
+|---|---|---|
+| roadmap, changelog, reference, brain | KEEP | The durable record across devices. |
+| implementation_plan + task | DECIDE | Recommend merging: the plan's steps carry the checkboxes. |
+| walkthrough | CUT | Duplicates the changelog line, the commit messages and reference; rewritten every phase. |
+| handover | KEEP | Only on request. |
+| size budgets, `doc_hygiene.py` | KEEP | Evidence: a 101 kB roadmap and a 112 kB changelog before them. |
+
+## 6. Scripts (45)
+
+- **KEEP, used:** falsify 4,190 · patch 3,618 · crlf 2,456 · quiet 2,072 · audit_all 2,045 and the
+  scanners it runs · audit_delta 1,144 · doc_hygiene 493 · code_map 314 · self_test 148 (setup's
+  own) · code_show 96 · brain 54 · session_cost 39 · agent_audit 31.
+- **CUT candidates, under 13 direct runs in 6 weeks or purpose gone:** harness_parity (85 runs,
+  but its purpose was Codex parity, decoupled), sync_agents_md (74, same), automation_mine, repos,
+  context_override, docs_init, hygiene, optimize_images, token_analyzer (verify the gate does not
+  need it), one of `run_audit.ps1` / `run_audit.sh` / `audit_all.py` (three entry points for one
+  gate). handover.py 14 and tasks_done 13: TRIM into their skills or keep, low stakes.
+- **DECIDE:** gemini.py (owner's second-provider trial), share_bundle (51, partner bundle).
+
+## Open
+
+- Whether the audit gate still finds real new defects: count `audit_delta` NEW results that led to a fix.
+- An objective check before cutting ceremony: one project runs lean for a week; compare
+  `session_cost.py` per shipped phase and owner corrections against the week before.
