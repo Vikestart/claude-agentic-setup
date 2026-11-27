@@ -4,6 +4,7 @@ import { brainReminder, brainStart } from './brain'
 import { keepEndings, refusal } from './guards'
 import { limitNotes } from './limits'
 import { unpushed } from './shipped'
+import { fromStore, toStore } from './store'
 
 // Graceful compaction (implementation_plan step 3): the session compacts at a clean break it chooses,
 // not mid-step at the 330k backstop. Replaces hooks/after_compact.py (archived). Subagents (step 4)
@@ -99,7 +100,7 @@ const BASE_STORE = 'contextBases'
 const BASE_KEEP = 50
 
 async function storedBase($: Engine, id: string): Promise<number> {
-  const v = id ? asTimes(await $.store.get(BASE_STORE).catch(() => undefined))[id] : undefined
+  const v = id ? asTimes(await fromStore($, BASE_STORE))[id] : undefined
   return typeof v === 'number' && v > 0 ? v : 0
 }
 
@@ -382,8 +383,8 @@ export const register: Register = on => {
       const id = await $.session.id().catch(() => '')
       if (id) {
         // Only the entries still inside the hour, so the map never grows past the chats in use.
-        const kept = Object.entries(asTimes(await $.store.get(CACHE_STORE))).filter(([, at]) => t - at < CACHE_TTL)
-        await $.store.set(CACHE_STORE, { ...Object.fromEntries(kept), [id]: t })
+        const kept = Object.entries(asTimes(await fromStore($, CACHE_STORE))).filter(([, at]) => t - at < CACHE_TTL)
+        await toStore($, CACHE_STORE, { ...Object.fromEntries(kept), [id]: t })
       }
       const how = await read($, measureBase)
       if (how) await update($, measureBase, () => '')
@@ -392,8 +393,8 @@ export const register: Register = on => {
         const tokens = u.input_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens
         await update($, contextBase, () => tokens)
         if (id) {
-          const kept = Object.entries(asTimes(await $.store.get(BASE_STORE))).filter(([key]) => key !== id).slice(1 - BASE_KEEP)
-          await $.store.set(BASE_STORE, { ...Object.fromEntries(kept), [id]: tokens })
+          const kept = Object.entries(asTimes(await fromStore($, BASE_STORE))).filter(([key]) => key !== id).slice(1 - BASE_KEEP)
+          await toStore($, BASE_STORE, { ...Object.fromEntries(kept), [id]: tokens })
         }
       }
     }

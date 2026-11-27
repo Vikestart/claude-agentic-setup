@@ -1,5 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine } from 'claude-code'
+import { fromStore, toStore } from './store'
 
 // Each project's memory lives in its committed .docs/brain/ (the asdev-brain skill; owner,
 // 2026-11-17). At every start the audit suite's brain.py points the harness's memory there and moves
@@ -55,15 +56,15 @@ export async function brainStart($: Engine, cwd: string, source: string): Promis
     + 'commit `.docs/brain/` with the next commit.')
   for (const w of (s.steps ?? []).filter(x => x.ok && x.warn)) parts.push(`${w.step}: ${w.message}`)
   const failed = (s.steps ?? []).filter(x => !x.ok).map(x => `${x.step}: ${x.message}`).join('; ')
-  const told = asTold(await $.store.get(REFUSED))
+  const told = asTold(await fromStore($, REFUSED))
   if (failed && told[brain] !== failed) {
     parts.push(`The start-up hook could not finish this project's second brain (${brain}): ${failed}. `
       + 'Tell the owner what it means; the `asdev-brain` skill says how to finish it by hand.')
-    await $.store.set(REFUSED, { ...told, [brain]: failed })
+    await toStore($, REFUSED, { ...told, [brain]: failed })
   } else if (!failed && brain in told) {
     // Fixed: a later refusal is news again.
     const { [brain]: _, ...rest } = told
-    await $.store.set(REFUSED, rest)
+    await toStore($, REFUSED, rest)
   }
   // brain.py sends the index only when this start set up or moved something, so it is told once.
   if (s.index) parts.push(`The brain's index, \`.docs/brain/MEMORY.md\`:\n${capped(s.index)}`)

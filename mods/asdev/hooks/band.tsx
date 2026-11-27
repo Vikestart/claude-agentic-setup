@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine, Register, SessionRateLimit } from 'claude-code'
 import { asTimes, CACHE_STORE, CACHE_TTL, compactFrom } from './compaction'
+import { fromStore, toStore } from './store'
 
 // Compaction lands about 33k below the window (measured 2026-10-01, main chats and agents alike).
 const COMPACT_MARGIN = 33_000
@@ -60,11 +61,11 @@ async function keepWindows($: Engine, body: Record<string, unknown>, asked: numb
   if (!WINDOWS.some(kind => kind in body)) {
     return 'no windows'
   }
-  const at = await $.store.get('limitsAt')
+  const at = await fromStore($, 'limitsAt')
   if (num(at) && at > asked) {
     return 'older than a reply'
   }
-  const kept = ((await $.store.get('limits')) as SessionRateLimit[] | undefined) ?? []
+  const kept = ((await fromStore($, 'limits')) as SessionRateLimit[] | undefined) ?? []
   const got = new Map(Array.isArray(kept) ? kept.map(r => [r.kind, r]) : [])
   for (const kind of WINDOWS.filter(kind => kind in body)) {
     const w = body[kind] as { utilization?: unknown; resets_at?: unknown } | null
@@ -74,8 +75,8 @@ async function keepWindows($: Engine, body: Record<string, unknown>, asked: numb
       got.set(kind, { kind, percentUsed: Math.round(w.utilization * 10) / 10, resetsAt: iso(w.resets_at) })
     }
   }
-  await $.store.set('limits', [...got.values()])
-  await $.store.set('limitsAt', asked)
+  await toStore($, 'limits', [...got.values()])
+  await toStore($, 'limitsAt', asked)
   await keepWeekDay($, [...got.values()], asked)
   return 'ok'
 }
@@ -145,7 +146,7 @@ let fetching = 0
 // `monthStatus` saying why, and `dayStart`, the first figure of each local day (again after a fall, a
 // new month's reset).
 async function refreshMonth($: Engine, now: number, every = USAGE_EVERY): Promise<void> {
-  const tried = await $.store.get('monthTry')
+  const tried = await fromStore($, 'monthTry')
   // Either way round: a clock moved back must not stop the fetches until it catches up.
   if ((fetching && Math.abs(now - fetching) < USAGE_BUSY) || (num(tried) && Math.abs(now - tried) < every)) {
     return
@@ -158,10 +159,10 @@ async function refreshMonth($: Engine, now: number, every = USAGE_EVERY): Promis
     // A session without the account's own login says nothing about its spend: it leaves the figure, and
     // the 5-minute slot, to the sessions that have one.
     if (auth?.kind !== 'bearer') {
-      await $.store.set('monthStatus', auth ? 'api-key' : 'no credential')
+      await toStore($, 'monthStatus', auth ? 'api-key' : 'no credential')
       return
     } else {
-      await $.store.set('monthTry', now)
+      await toStore($, 'monthTry', now)
       const res = await Promise.race([
         $.http.fetch(USAGE_URL, { headers: { 'anthropic-beta': 'oauth-2025-04-20' }, auth: auth.handle }),
         $.clock.sleep(USAGE_WAIT).then(() => undefined),
@@ -171,7 +172,7 @@ async function refreshMonth($: Engine, now: number, every = USAGE_EVERY): Promis
       const x = body?.extra_usage as Record<string, unknown> | undefined
       if (body && typeof body === 'object') {
         status = !x ? 'no extra_usage' : x.is_enabled !== true ? 'not enabled' : 'ok'
-        await $.store.set('limitsStatus', await keepWindows($, body, now))
+        await toStore($, 'limitsStatus', await keepWindows($, body, now))
       }
       if (x && x.is_enabled === true) {
         // Raw numbers only: Number() would read a null or an empty string as 0 and start the day there.
@@ -186,12 +187,12 @@ async function refreshMonth($: Engine, now: number, every = USAGE_EVERY): Promis
   } finally {
     fetching = 0
   }
-  await $.store.set('month', month)
-  await $.store.set('monthStatus', status)
+  await toStore($, 'month', month)
+  await toStore($, 'monthStatus', status)
   if (month) {
-    const day = asDay(await $.store.get('dayStart'))
+    const day = asDay(await fromStore($, 'dayStart'))
     if (!day || day.day !== dayOf(now) || month.used < day.used) {
-      await $.store.set('dayStart', { day: dayOf(now), used: month.used })
+      await toStore($, 'dayStart', { day: dayOf(now), used: month.used })
     }
   }
   $.ui.invalidate('ui.render')
@@ -211,9 +212,9 @@ async function keepWeekDay($: Engine, limits: SessionRateLimit[], now: number): 
   if (!w || !num(w.percentUsed)) {
     return
   }
-  const d = asDay(await $.store.get('weekDay'))
+  const d = asDay(await fromStore($, 'weekDay'))
   if (!d || d.day !== dayOf(now) || w.percentUsed < d.used) {
-    await $.store.set('weekDay', { day: dayOf(now), used: w.percentUsed })
+    await toStore($, 'weekDay', { day: dayOf(now), used: w.percentUsed })
   }
 }
 const pct1 = (n: number) => `${n < 10 ? Math.round(n * 10) / 10 : Math.round(n)}%`
@@ -553,11 +554,11 @@ export const register: Register = on => {
       $.session.usage(),
       // Unreadable settings: the model's window still gives a usable bar.
       ($.settings.read() as Promise<{ autoCompactWindow?: number }>).catch(() => ({}) as { autoCompactWindow?: number }),
-      $.store.get('limits') as Promise<SessionRateLimit[] | undefined>,
-      $.store.get('month'),
-      $.store.get('dayStart'),
-      $.store.get('limitsAt'),
-      $.store.get('weekDay'),
+      fromStore($, 'limits') as Promise<SessionRateLimit[] | undefined>,
+      fromStore($, 'month'),
+      fromStore($, 'dayStart'),
+      fromStore($, 'limitsAt'),
+      fromStore($, 'weekDay'),
     ])
     const got = answered ? await figures : await Promise.race([figures, $.clock.sleep(FIRST_WAIT).then(() => undefined)])
     if (got) {
@@ -663,7 +664,7 @@ export const register: Register = on => {
     // None before the first reply: there is no cache to time yet. After a restart the session state is
     // empty, and the time this chat's last reply was kept under its id stands in.
     const stored = (await read($, cacheAt))
-      || asTimes(await $.store.get(CACHE_STORE))[await $.session.id().catch(() => '')]
+      || asTimes(await fromStore($, CACHE_STORE))[await $.session.id().catch(() => '')]
     const at = num(stored) ? stored : 0
     // The countdown and Clawd's tricks move with no new figures, so the band redraws itself each
     // minute. Started here rather than at session start, which a hot reload does not repeat.
@@ -672,7 +673,7 @@ export const register: Register = on => {
       $.clock.every(60_000, async () => {
         $.ui.invalidate('ui.render')
         // Only after some session has read once: one without the login would otherwise ask every minute.
-        if (num(await $.store.get('monthTry'))) await refreshMonth($, await $.clock.now(), USAGE_IDLE).catch(() => {})
+        if (num(await fromStore($, 'monthTry'))) await refreshMonth($, await $.clock.now(), USAGE_IDLE).catch(() => {})
       })
     }
     const left = at ? at + CACHE_TTL - now : 0
@@ -815,19 +816,19 @@ export const register: Register = on => {
     // name `rateLimits` as changed, so a reply with none clears the kept ones as well.
     // Dated, so a usage read asked before this reply does not overwrite it.
     if (e.changed.includes('rateLimits')) {
-      await $.store.set('limits', e.rateLimits)
-      await $.store.set('limitsAt', await $.clock.now())
+      await toStore($, 'limits', e.rateLimits)
+      await toStore($, 'limitsAt', await $.clock.now())
       await keepWeekDay($, e.rateLimits, await $.clock.now())
     } else if (!e.rateLimits.length && e.context.tokens !== undefined
-      && ((await $.store.get('limits')) as SessionRateLimit[] | undefined)?.length) {
-      await $.store.set('limits', [])
-      await $.store.set('limitsAt', await $.clock.now())
+      && ((await fromStore($, 'limits')) as SessionRateLimit[] | undefined)?.length) {
+      await toStore($, 'limits', [])
+      await toStore($, 'limitsAt', await $.clock.now())
     }
     // Which kinds arrive and when last, to check the labels and pace against after the move to Enterprise.
     if (e.changed.includes('rateLimits') && e.rateLimits.length) {
       const at = new Date(await $.clock.now()).toISOString()
-      const seen = ((await $.store.get('kindsSeen')) ?? {}) as Record<string, string>
-      await $.store.set('kindsSeen', { ...seen, ...Object.fromEntries(e.rateLimits.map(r => [r.kind, at])) })
+      const seen = ((await fromStore($, 'kindsSeen')) ?? {}) as Record<string, string>
+      await toStore($, 'kindsSeen', { ...seen, ...Object.fromEntries(e.rateLimits.map(r => [r.kind, at])) })
     }
     return next(e)
   })
@@ -840,7 +841,7 @@ export const register: Register = on => {
     // A small bar per limit, the first two the band shows, in place of a word (owner, 2026-10-03);
     // Today and Month while the account figure shows.
     const got = await Promise.race([
-      Promise.all([$.session.usage(), $.store.get('limits') as Promise<SessionRateLimit[] | undefined>, $.store.get('month'), $.store.get('dayStart'), $.store.get('weekDay')]),
+      Promise.all([$.session.usage(), fromStore($, 'limits') as Promise<SessionRateLimit[] | undefined>, fromStore($, 'month'), fromStore($, 'dayStart'), fromStore($, 'weekDay')]),
       $.clock.sleep(FIRST_WAIT).then(() => undefined),
     ])
     const now = await $.clock.now()

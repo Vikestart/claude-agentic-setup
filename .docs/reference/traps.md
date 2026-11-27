@@ -325,6 +325,11 @@ them. Keep new procedures in a skill and give CLAUDE.md one line saying when to 
   restart. On 2026-10-04 it did reload without one, mid-compaction, and froze the status line until
   compaction.ts learnt to clear it on load. Reloading is not reliable: after changing a shipped mod,
   tell the owner a restart is the sure way to see it.
+- **A crash can zero the mod's store file** (`~/.claude/plugins/store/asdev_inline-*.json`, 2026-11-27:
+  1,263 NUL bytes after a blue screen). The engine then throws on every `$.store` read and write
+  and never repairs it. The mod goes through `hooks/store.ts`, so the band stays up with the
+  session's own figures, but the kept ones (Today, Month, limits before the first reply) stay blank
+  until the file is renamed aside; the engine starts a new one.
 - **Compacting from a mod in the app:** `$.session.compact` is refused (SDK host: "not available in
   a headless … session"). `$.command.run({ command: 'compact', args })`, called un-awaited from
   `turn.complete`, works: `/compact <args>` starts at once (0.1 s after the turn) and takes ~40 s,

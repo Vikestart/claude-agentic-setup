@@ -766,7 +766,7 @@ now - tried < every
 name: the try is never stamped
 expect: (fail) the account figure is read into the store
 <<<<<<< OLD
-      await $.store.set('monthTry', now)
+      await toStore($, 'monthTry', now)
 ======= NEW
 >>>>>>> END
 
@@ -797,7 +797,7 @@ expect: (fail) a failed read stores no figure
 name: a session without the login wipes the figure
 expect: (fail) a failed read stores no figure
 <<<<<<< OLD
-      await $.store.set('monthStatus', auth ? 'api-key' : 'no credential')
+      await toStore($, 'monthStatus', auth ? 'api-key' : 'no credential')
       return
 ======= NEW
       status = auth ? 'api-key' : 'no credential'
@@ -808,7 +808,7 @@ expect: (fail) a failed read stores no figure
 <<<<<<< OLD
     const auth = await $.session.authorize()
 ======= NEW
-    await $.store.set('monthTry', now)
+    await toStore($, 'monthTry', now)
     const auth = await $.session.authorize()
 >>>>>>> END
 
@@ -831,9 +831,9 @@ true
 name: a failed read keeps the last figure
 expect: (fail) a failed read stores no figure
 <<<<<<< OLD
-  await $.store.set('month', month)
+  await toStore($, 'month', month)
 ======= NEW
-  if (month) await $.store.set('month', month)
+  if (month) await toStore($, 'month', month)
 >>>>>>> END
 
 name: a hung read never times out
@@ -1052,9 +1052,9 @@ const USAGE_IDLE = 12 * 3600_000
 name: the usage read ignores the windows
 expect: (fail) the usage windows are read into the store
 <<<<<<< OLD
-        await $.store.set('limitsStatus', await keepWindows($, body, now))
+        await toStore($, 'limitsStatus', await keepWindows($, body, now))
 ======= NEW
-        await $.store.set('limitsStatus', 'skipped')
+        await toStore($, 'limitsStatus', 'skipped')
 >>>>>>> END
 
 name: a window set to null stays
@@ -1076,10 +1076,10 @@ expect: (fail) a read asked before a reply does not overwrite it
 name: a reply's figures go undated
 expect: (fail) the kept limits follow what the session reports
 <<<<<<< OLD
-      await $.store.set('limits', e.rateLimits)
-      await $.store.set('limitsAt', await $.clock.now())
+      await toStore($, 'limits', e.rateLimits)
+      await toStore($, 'limitsAt', await $.clock.now())
 ======= NEW
-      await $.store.set('limits', e.rateLimits)
+      await toStore($, 'limits', e.rateLimits)
 >>>>>>> END
 
 name: fresh kept limits draw faint
@@ -1094,7 +1094,7 @@ name: the cache timer forgets a restart
 expect: (fail) terminal: the cache timer survives a restart
 <<<<<<< OLD
     const stored = (await read($, cacheAt))
-      || asTimes(await $.store.get(CACHE_STORE))[await $.session.id().catch(() => '')]
+      || asTimes(await fromStore($, CACHE_STORE))[await $.session.id().catch(() => '')]
 ======= NEW
     const stored = (await read($, cacheAt))
 >>>>>>> END
@@ -1102,9 +1102,9 @@ expect: (fail) terminal: the cache timer survives a restart
 name: another chat's cache time stands in
 expect: (fail) terminal: the cache timer survives a restart
 <<<<<<< OLD
-      || asTimes(await $.store.get(CACHE_STORE))[await $.session.id().catch(() => '')]
+      || asTimes(await fromStore($, CACHE_STORE))[await $.session.id().catch(() => '')]
 ======= NEW
-      || Object.values(asTimes(await $.store.get(CACHE_STORE)))[0]
+      || Object.values(asTimes(await fromStore($, CACHE_STORE)))[0]
 >>>>>>> END
 
 @@@ mods/asdev/hooks/compaction.ts
@@ -1154,7 +1154,7 @@ expect: (fail) the first note comes 100k past where the chat started
 name: the start is not kept for a restart
 expect: (fail) the first note comes 100k past where the chat started
 <<<<<<< OLD
-          await $.store.set(BASE_STORE, { ...Object.fromEntries(kept), [id]: tokens })
+          await toStore($, BASE_STORE, { ...Object.fromEntries(kept), [id]: tokens })
 ======= NEW
           void kept
 >>>>>>> END
@@ -1259,9 +1259,9 @@ expect: (fail) a refusal is told once per project
 name: a refusal once told is never told again after it changes
 expect: (fail) a refusal is told once per project
 <<<<<<< OLD
-    await $.store.set(REFUSED, { ...told, [brain]: failed })
+    await toStore($, REFUSED, { ...told, [brain]: failed })
 ======= NEW
-    await $.store.set(REFUSED, { ...told, [brain]: told[brain] ?? failed })
+    await toStore($, REFUSED, { ...told, [brain]: told[brain] ?? failed })
 >>>>>>> END
 
 name: the set-up session is not told where notes go
@@ -1278,4 +1278,16 @@ expect: (fail) notes left in the old folder by an earlier session are moved in
   if (s.moved) parts.push(
 ======= NEW
   if (false) parts.push(
+>>>>>>> END
+
+@@@ mods/asdev/hooks/store.ts
+name: an unreadable store hides the band
+expect: (fail) terminal: an unreadable store leaves the band up
+<<<<<<< OLD
+  } catch {
+    return undefined
+  }
+======= NEW
+  } finally {
+  }
 >>>>>>> END

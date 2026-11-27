@@ -43,6 +43,18 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ text: /Compacting/ })).toBeUndefined()
   })
 
+  // A crash left the store file all zero bytes and the band vanished from every chat (2026-11-27).
+  test(`${surface}: an unreadable store leaves the band up with the session's own figures`, async ($: any, on) => {
+    mock.clock(on, { now: 1_000_000 })
+    const resetsAt = new Date(1_000_000 + 3600_000).toISOString()
+    on('session.usage', async () => ({ value: { startedAt: 0, rateLimits: [{ kind: 'five_hour', percentUsed: 40, resetsAt }], context: { tokens: 100_000, window: 330_000 } } }) as never)
+    on('settings.read', async () => ({ value: {} }) as never)
+    on('store.get', async () => { throw new Error('store file is malformed') })
+    on('store.set', async () => { throw new Error('store file is malformed') })
+    const ui = await $.ui.mount({ plugin: 'asdev', surface, component: 'AbovePrompt', props: { hasSurvey: false } })
+    expect(await paced(ui, surface, '40%', '80%')).toBeDefined()
+  })
+
   // A fresh session, or one just compacted or relaunched, has no context figure until its next reply.
   test(`${surface}: the band stays up before the first context figure`, async ($: any, on) => {
     mock.clock(on, { now: 1_000_000 })

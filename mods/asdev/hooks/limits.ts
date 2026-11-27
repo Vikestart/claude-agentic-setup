@@ -1,5 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine, SessionRateLimit } from 'claude-code'
+import { fromStore } from './store'
 
 // The band shows the owner how full the usage windows are; the model never sees it. Past these lines
 // the main chat is told to bring the docs up to date as for a handover, so work cut off at the limit
@@ -35,7 +36,7 @@ const lead = (h: Hit, now: number) => `The owner's ${LINES[h.r.kind].name} usage
 // The windows past a line, from the newest figure any chat saw (band.tsx keeps it); a window whose
 // reset has passed is skipped, its figure stale.
 async function crossed($: Engine, now: number): Promise<Hit[]> {
-  const kept = await $.store.get('limits')
+  const kept = await fromStore($, 'limits')
   return (Array.isArray(kept) ? kept as SessionRateLimit[] : []).flatMap(r => {
     const l = LINES[r.kind]
     const resets = Date.parse(r.resetsAt ?? '')
