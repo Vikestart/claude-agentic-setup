@@ -1,8 +1,28 @@
 # Setup audit — what earns its place (2026-11-27, owner's request)
 
 The owner asked for an adversarial audit: every part of the setup must justify itself, given how
-capable Opus 5.5 and Fable 5.2 are. Not yet approved; nothing has changed. Approved items move to
-the roadmap.
+capable Opus 5.5 and Fable 5.2 are.
+
+## Approved 2026-11-27 (owner: "Agreed. Let's do those things")
+
+**A. The clear cuts, now** — every CUT and TRIM below, never a DECIDE row. In this order, each step
+tested, committed and pushed on its own:
+- [ ] 1. `CLAUDE.shared.md`: the CUT and TRIM rows of §1 (house specifics to `asdev-conventions`).
+- [ ] 2. Mod guards: heredoc refusal only when the heredoc holds a backslash; piped runner rewritten
+  silently with `set -o pipefail;`; wait-loop refusal cut once the harness's own block is confirmed;
+  whole-read refusal kept only for `cat`/`type`/`Get-Content`. Tests and `mod-asdev.spec` follow.
+- [ ] 3. Agents: the CUT rows of §2 move to `archive/agents/` (git keeps them); orchestrator, §6,
+  `setup-architecture.md` and the setup tests follow. `fable-xhigh-executor` stays (DECIDE).
+- [ ] 4. Scripts: the CUT list of §6 moves to an archive folder after a caller sweep (self_test,
+  install, settings allow rules, skills); `token_analyzer` only if the gate does not need it.
+- [ ] 5. Skill trims: orchestrator, web-audit, handover (4b goes with `context_override.py`).
+- [ ] 6. Find out why `general-purpose` ran 422 times instead of a definition.
+- [ ] 7. FYI for running chats (skills and agents changed); the owner restarts the app for the mod.
+
+**B. The lean trial, one week** — DECIDE rows 1–4 (sensitive work at `medium` with the one `high`
+review per release; falsify only for sensitive guards; the simpler compaction; `task.md` into the
+plan, no walkthrough). Ask the owner which project, or all of them; take the week before as the
+baseline (`session_cost.py`, owner corrections); then the owner decides what stays.
 
 **Verdicts:** KEEP (earns it) · TRIM (keep, shorter) · CUT · DECIDE (the owner's call; my
 recommendation given).

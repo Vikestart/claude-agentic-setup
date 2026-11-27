@@ -2,6 +2,10 @@
 
 Outcomes and order only; active work goes in `implementation_plan.md` when a phase is ready.
 
+**Now: setup simplification** (owner approved 2026-11-27) — the clear cuts, then a one-week lean
+trial; the approved list and its checklist are in [setup-audit.md](setup-audit.md). Runs while the
+second-brain phase waits on the owner's restart.
+
 ## Next, in order (queued 2026-09-30)
 
 1. **Self-started fresh sessions** (owner request 2026-09-30) — waiting on the vendor. Found
