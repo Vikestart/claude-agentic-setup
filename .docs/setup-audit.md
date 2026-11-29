@@ -7,7 +7,8 @@ capable Opus 5.5 and Fable 5.2 are.
 
 **A. The clear cuts, now** — every CUT and TRIM below, never a DECIDE row. In this order, each step
 tested, committed and pushed on its own:
-- [ ] 1. `CLAUDE.shared.md`: the CUT and TRIM rows of §1 (house specifics to `asdev-conventions`).
+- [x] 1. `CLAUDE.shared.md`: the CUT and TRIM rows of §1 (house specifics to `asdev-conventions`).
+  Done 2026-11-29: 11.3 → 7.2 kB (budget 7.25); section numbers kept, so references still hold.
 - [ ] 2. Mod guards: heredoc refusal only when the heredoc holds a backslash; piped runner rewritten
   silently with `set -o pipefail;`; wait-loop refusal cut once the harness's own block is confirmed;
   whole-read refusal kept only for `cat`/`type`/`Get-Content`. Tests and `mod-asdev.spec` follow.

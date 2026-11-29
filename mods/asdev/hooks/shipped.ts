@@ -1,4 +1,4 @@
-// "Truthful state" (CLAUDE.shared.md §2), enforced at the stop: a reply that says the work was pushed,
+// "Truthful state" (a CLAUDE.shared.md rule until 2026-11-29; the harness says it now), enforced at the stop: a reply that says the work was pushed,
 // merged or deployed while the repo still has commits its upstream lacks is sent back once to
 // check. Mined 2026-10-02: 1,467 such claims, and the owner caught one that was false.
 

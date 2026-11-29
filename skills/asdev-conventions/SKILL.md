@@ -89,9 +89,11 @@ author's.
 
 ## Where the rules live
 
-Security fundamentals, planning gates, the `.docs/` layout, Git topology and verification
-proportionality are owned by the global instruction files — follow them from there; this skill does
-not restate them. Deterministic conformance belongs in the `asdev-web-audit` scanners: when a prose
+**Security, in every project:** queries parameterized through the project's database layer; output
+escaped with `htmlspecialchars($val, ENT_QUOTES, 'UTF-8')`; `declare(strict_types=1);` in PHP logic
+files; no DB or routing logic in presentation templates; secrets in the git-ignored root `.env` with
+a committed `.example` beside it. Planning gates, the `.docs/` layout, Git topology and verification
+proportionality are owned by the global instruction files; this skill does not restate them. Deterministic conformance belongs in the `asdev-web-audit` scanners: when a prose
 convention can be checked with acceptably low false positives, add or improve a canonical audit rule
 rather than keeping a second copy here. Judgement-heavy design choices stay in the references above.
 One skill-local note: when the aggregate audit gate runs, do not repeat its syntax checks separately.

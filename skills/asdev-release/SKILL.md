@@ -42,7 +42,7 @@ If the project names none of this, ask once rather than guessing — a wrong gue
   standard check at each stage — version, health, deploy marker, assets identical to the branch — and
   its verdict replaces the manual checks of those four things only. Flow checks, the secrets check,
   environment targeting and migration confirmation below still run. A project releasing often without one should get
-  one (a procedure done twice becomes a script).
+  one.
 - **No secrets or debug output in the diff** (`git diff main...staging`).
 
 ## 2. Sync the branches — once per release task, not every phase

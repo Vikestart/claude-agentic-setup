@@ -224,7 +224,7 @@ The roster is in CLAUDE.md §6 and `agents/`; these are the reasons behind it, s
 Moved out of `CLAUDE.shared.md` and the orchestrator skill on 2026-10-01 (budgets: 12 kB each,
 `install/test_setup.py`), so the always-loaded files carry rules and this file carries why.
 
-- **CLAUDE.md §0:** CLAUDE.md was once re-read 7× at ~4.9k tokens each; `Write` averaged ~1,283
+- **CLAUDE.md §0** (its re-read and `Edit` rules were cut 2026-11-29; the harness prompt says them now): CLAUDE.md was once re-read 7× at ~4.9k tokens each; `Write` averaged ~1,283
   output tokens a call against `Edit` ~236; 7% of edits failed on "String to replace not found"
   (wrapping, whitespace or quotes drifted). §1: a hardcoded "expect 24 cached entries" failed a
   healthy service worker that also held runtime-cached files.
