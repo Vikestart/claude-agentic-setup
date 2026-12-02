@@ -16,8 +16,14 @@ tested, committed and pushed on its own:
   assumption was wrong; plain `sleep 2` and `sleep 12` ran unblocked, so nothing else stops a
   foreground wait. PowerShell here-strings are no longer refused either (the harness recommends them;
   no backslash fault there). Mod tests 127 green, spec 153/153 anchors, changed guards falsified 14/14.
-- [ ] 3. Agents: the CUT rows of §2 move to `archive/agents/` (git keeps them); orchestrator, §6,
+- [x] 3. Agents: the CUT rows of §2 move to `archive/agents/` (git keeps them); orchestrator, §6,
   `setup-architecture.md` and the setup tests follow. `fable-xhigh-executor` stays (DECIDE).
+  Done 2026-12-02: 9 definitions archived to `.docs/reference/archive/agents/` (20 → 11 live), where
+  the earlier archived agents already sit. The owner's routing applied: §6's models, effort and
+  sensitive bullets rewritten (no effort floor; sensitive code at Opus `medium` or Sonnet `high`, ended by
+  an `opus-high-reviewer` review), orchestrator roster and Reviews, agent descriptions, setup tests,
+  `agent-tools.spec`. CLAUDE.shared.md 7.0 kB, orchestrator 9.7 kB. Setup tests, verify (34 checks) and
+  mod tests green. Full orchestrator trim comes with step 5.
 - [ ] 4. Scripts: the CUT list of §6 moves to an archive folder after a caller sweep (self_test,
   install, settings allow rules, skills); `token_analyzer` only if the gate does not need it.
 - [ ] 5. Skill trims: orchestrator, web-audit, handover (4b goes with `context_override.py`).

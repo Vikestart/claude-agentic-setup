@@ -207,11 +207,10 @@ class AgentDefinitions(unittest.TestCase):
         # PowerShell's definition is ~2.5k tokens and agents called it ~120 times in ~400 runs
         # (2026-10-01); Bash runs `powershell.exe -Command` for the rare Windows check.
         never = {"Agent", "Task", "Artifact", "Workflow", "NotebookEdit", "PowerShell"}
-        # The web tools stay only on the escalation agents (xhigh, max, Fable): the common ones
-        # fetched a page about once in a hundred runs.
-        no_web = {"opus-medium-executor", "opus-high-executor", "sonnet-medium-executor", "sonnet-high-executor", "haiku-high-helper",
-                  "opus-high-reviewer", "opus-xhigh-reviewer", "sonnet-medium-reviewer",
-                  "opus-medium-reviewer", "haiku-high-explore"}
+        # The web tools stay only on the Fable agents: the common ones fetched a page about once
+        # in a hundred runs.
+        no_web = {"opus-medium-executor", "opus-high-executor", "sonnet-medium-executor", "sonnet-high-executor",
+                  "opus-high-reviewer", "opus-medium-reviewer"}
         never_prefix = ("mcp__computer-use", "mcp__claude-in-chrome", "mcp__visualize", "mcp__ccd_")
         defs = self.shared_agents()
         self.assertTrue(defs, "no agent definitions found")

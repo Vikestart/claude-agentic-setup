@@ -94,8 +94,8 @@ added does not see it. Verified live 2026-09-25: a tilspire session at `medium` 
 `opus-max-executor`, whose transcript records `max` on every message. `effort: max` is silently sent as
 `high` if thinking is ever turned off. Measured earlier, in Nebulingo Phase 133: a
 roster approved as one agent at `max` and another at `medium` spawned five agents, all at `high`.
-→ The effort floor for sensitive work (`high` since 2026-09-25, `max` before) is a precondition to check before spawning, not a note to add
-afterwards. Only the owner can raise it, in the app.
+→ A built-in type inherits the session's effort, so spawn a definition; there is no sensitive-work effort floor since 2026-12-02 (it was
+`high` from 2026-09-25, `max` before).
 
 **Subagents cache for 5 minutes by default; the main chat for an hour.**
 Verified 2026-09-30 from `usage.cache_creation` in transcripts. An agent that pauses longer — a long suite,

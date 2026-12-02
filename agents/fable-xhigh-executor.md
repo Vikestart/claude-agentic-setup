@@ -1,6 +1,6 @@
 ---
 name: fable-xhigh-executor
-description: Fable at xhigh effort. Only when the user names it — never proposed in a roster; opus-xhigh-executor is the top of the ladder.
+description: Fable at xhigh effort. Only when the user names it — never proposed in a roster; opus-high-executor is the top Opus executor.
 model: fable
 effort: xhigh
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, WebFetch, WebSearch, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools

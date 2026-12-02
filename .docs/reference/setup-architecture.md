@@ -83,12 +83,26 @@ skill must still work without it.
 - **Project files never repeat a path into `~/.claude`.** Only the local, uncommitted
   `.git/hooks/pre-commit` holds the scanner path; committed files name the tool and point at the
   global instructions. Repeated paths had already rotted in two projects.
-- **`xhigh` is the highest effort proposed, for Opus and Fable** (2026-09-28). `max` spent more than
+- **Routing settled 2026-12-02 (owner; setup audit step 3), superseding the effort floor, the "one
+  `high` review per release" and the Haiku, `xhigh` and `max` entries below.** The owner moved from the
+  Ultra to the Max plan, so limits bind. The main chat made ~92% of cached input in six weeks, agents
+  ~8%, so the session model matters more than agent routing (Sonnet 5.5 for routine chats, Opus 5.5
+  to plan, design, orchestrate and for sensitive work; measure with `get_usage` before it becomes a
+  rule). Executors: Opus `medium` or Sonnet `high` (`sonnet-high-executor` kept, `opus-high-executor`
+  only for what a `medium` attempt could not crack). Sensitive code is built at Opus `medium` or Sonnet
+  `high` on an exact brief and caught by `opus-high-reviewer`, now the usual reviewer for sensitive,
+  high-impact or cross-cutting work; `opus-medium-reviewer` keeps small and routine review. Nine
+  definitions were archived to `reference/archive/agents/` (git keeps them): `haiku-high-helper`
+  (8 runs in six weeks; its routing never took), the `Explore` override (the built-in does the job),
+  `sonnet-medium-reviewer`, the Opus and Fable `max` and the Opus `xhigh` agents (0 to 6 runs each).
+  Run-and-report jobs go to `sonnet-medium-executor`. To bring one back: `git mv` it into `agents/`.
+- **`xhigh` is the highest effort proposed, for Opus and Fable** (2026-09-28; superseded 2026-12-02, no
+  `xhigh` or `max` Opus agent remains). `max` spent more than
   twice the tokens of `xhigh` for next to no gain; the four `max` agents stay for owner overrides.
 - **Fable runs at `xhigh`** (confirmed 2026-09-30 with `agent_audit.py`: the first `fable-xhigh-reviewer` recorded `xhigh`), so the `fable-xhigh-*` definitions are labelled truthfully. `fable-high-executor`, `fable-medium-executor` and `fable-high-reviewer` were added at the owner's request (2026-11-19), for a named Fable run below `xhigh`.
 - **Effort is fixed by the agent definition**, because the Agent tool takes no effort and built-in
-  types inherit the session's. The floor for a significant sensitive change is `high` (it was `max`
-  until 2026-09-25).
+  types inherit the session's. (The floor for a significant sensitive change was `high`, `max` until
+  2026-09-25; removed 2026-12-02, see the routing entry above.)
 - **Context is the main cost, not effort** (2026-09-30). Measured in Nebulingo, Framvis and Tilspire:
   cost ≈ context size × turns plus re-caches after pauses. Hence a ~250k context ceiling (agents hand
   back; the main chat compacts instead since 2026-09-30, see "Compaction, not fresh chats"), fresh agents for corrections, one role per agent, split
@@ -117,8 +131,9 @@ skill must still work without it.
   completion and handover until it is clean, and the after-compact hook naming over-budget files.
 - **The main chat runs at `medium`, `high` for sensitive work, never `max`** (2026-09-30); the owner
   sets it in the app.
-- **Reviews:** `opus-medium-reviewer` by default; one `opus-high-reviewer` review for sensitive
-  material, after all planned work is built and **before production release**, so its findings never
+- **Reviews** (2026-12-02: `opus-high-reviewer` is now the usual reviewer for sensitive, high-impact
+  or cross-cutting work, `opus-medium-reviewer` small and routine review): a sensitive review runs
+  when the work is built and always **before production release**, so its findings never
   land on live code. A plan review only for a genuinely intricate, sensitive or complex plan.
 - **Opus medium for most work, Fable only when the owner names it** (owner, 2026-10-21). The owner
   asked that most executors and reviewers run at Opus medium: reviews and design decisions moved
@@ -195,9 +210,9 @@ The roster is in CLAUDE.md §6 and `agents/`; these are the reasons behind it, s
   design decisions; every review at `high`; `xhigh` only as a fallback (an executor after `high`
   failed, the final sensitive review when Fable is unavailable). Sonnet at `medium` takes mechanical
   work: suite and gate runs, fact collection, doc updates from given facts, exact-spec changes.
-- **The sensitive floor is `high`, not `max`:** the models are strong enough, and sessions kept stopping
-  to ask the owner to raise the effort. Interruptions are a cost to the owner — which is also why a
-  session below the floor hands the change to `opus-high-executor` without asking.
+- **The sensitive floor is `high`, not `max`** (superseded 2026-12-02: there is no floor; sensitive code is
+  built at `medium` and the `high` review catches what it missed): the models are strong enough, and
+  sessions kept stopping to ask the owner to raise the effort. Interruptions are a cost to the owner.
 - **At most 10 subagents running at once** (owner, 2026-10-01). It was 10 in total per task or
   phase, which was never the intent: long phases stopped to ask for more. The setting enforces the
   concurrent limit; the total is not capped.

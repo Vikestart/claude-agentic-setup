@@ -25,7 +25,7 @@ SendMessage, mcp__Claude_Browser, mcp__plugin
 SendMessage, mcp__plugin
 >>>>>>> END
 
-@@@ agents/opus-xhigh-reviewer.md
+@@@ agents/opus-high-reviewer.md
 name: a reviewer carries the artifact tool again
 expect: carries {'Artifact'}
 <<<<<<< OLD
@@ -43,7 +43,7 @@ SendMessage, mcp__Claude_Browser,
 SendMessage, mcp__computer-use, mcp__Claude_Browser,
 >>>>>>> END
 
-@@@ agents/opus-xhigh-reviewer.md
+@@@ agents/opus-high-reviewer.md
 name: a reviewer gains only Write
 expect: reviewers never edit
 <<<<<<< OLD

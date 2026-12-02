@@ -1,6 +1,6 @@
 ---
 name: fable-xhigh-reviewer
-description: Read-only detached review at Fable xhigh effort. Only when the user names it — never proposed in a roster; the review that ends sensitive work is opus-high-reviewer.
+description: Read-only detached review at Fable xhigh effort. Only when the user names it — never proposed in a roster; the usual sensitive-work reviewer is opus-high-reviewer.
 model: fable
 effort: xhigh
 tools: Bash, Read, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, WebFetch, WebSearch, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools

@@ -75,7 +75,7 @@ test('an Agent call passing model is refused, whatever its type; one without mod
   const spawn = (input: object) => $.tool.call({ tool: 'Agent', tool_use_id: `u${Math.random()}`, prompt: 'x', description: 'x', ...input })
   expect((await spawn({ subagent_type: 'opus-medium-executor', model: 'sonnet' })).deny).toContain('without `model`')
   expect((await spawn({ subagent_type: 'sonnet-medium-executor', model: 'opus' })).deny).toBeDefined()
-  expect((await spawn({ subagent_type: 'haiku-high-helper', model: 'sonnet' })).deny).toBeDefined()
+  expect((await spawn({ subagent_type: 'sonnet-medium-executor', model: 'sonnet' })).deny).toBeDefined()
   expect((await spawn({ subagent_type: 'opus-medium-executor' })).deny).toBeUndefined()
   expect((await spawn({ subagent_type: 'general-purpose', model: 'sonnet' })).deny).toContain('without `model`')
   expect((await spawn({ model: 'haiku' })).deny).toContain('the default agent')

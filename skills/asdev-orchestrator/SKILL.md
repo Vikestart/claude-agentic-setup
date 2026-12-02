@@ -16,9 +16,7 @@ smallest useful roster, each agent's work checkable on its own.
 Work directly unless the pieces need independent judgement or real parallelism: unrelated
 subsystems, an exploratory read too wide for one pass, concurrent workstreams. One kind of change
 across many files is still direct, and a mechanical sweep is a script. An agent costs ~40–50k tokens
-to start, plus a brief, its result and your verification. Never
-spawn one for a single small task — except a significant sensitive change in a session below the
-effort floor.
+to start, plus a brief, its result and your verification. Never spawn one for a single small task.
 
 ## The agent definitions (`~/.claude/agents/`)
 
@@ -27,19 +25,17 @@ the session's.
 
 | Definition | Use it for |
 |---|---|
-| `haiku-high-helper` | Run-and-report: suites, gates, falsify runs, sweeps, yes/no page checks (loads, console errors, element present); edits nothing. A job its safeguards decline (scanner findings) goes to `sonnet-medium-executor`. One job each: spawn a fresh one, never continue it with SendMessage (above a 100k prompt Haiku costs 5×). |
-| `sonnet-medium-executor` | Any job the brief can state exactly: docs and changelog from given facts, browser checks that judge how a page looks, strings from a list, exact-spec changes. Split out of a code job once its code lands. Never sensitive code or judgement. |
-| `sonnet-high-executor` | Exact-spec work a `sonnet-medium-executor` attempt got wrong; and where the owner put Sonnet on a phase, its significant sensitive code. |
-| `opus-medium-executor` | **The default executor:** implementation, discovery, plans, tests, fix rounds — inside a sensitive phase too, for everything but the sensitive code itself. |
-| `Explore` | Read-only searches (Haiku, high; overrides the built-in). Locates, never judges. |
-| `opus-high-executor` | Significant sensitive code (CLAUDE.md §6's list — never an ordinary page, dashboard or theme); debugging that resisted a `medium` attempt. |
-| `opus-xhigh-executor` | Only after `opus-high-executor` has failed at the same work: the top of the ladder. |
-| `opus-medium-reviewer` | **The default reviewer:** plan attacks, challenging work, detached reviews between rounds and phases, a high-impact or cross-cutting wave. |
-| `opus-high-reviewer` | The one review that ends sensitive work (see Reviews). |
+| `sonnet-medium-executor` | Any job the brief can state exactly: docs and changelog from given facts, browser checks, strings from a list, exact-spec changes, run-and-report jobs (suites, gates, falsify runs, sweeps). Split out of a code job once its code lands. Never sensitive code or judgement. |
+| `sonnet-high-executor` | Code the brief states exactly, sensitive code included (the review catches what the brief missed); exact-spec work a `sonnet-medium-executor` attempt got wrong. |
+| `opus-medium-executor` | **The default where judgement is needed:** implementation, discovery, plans, tests, fix rounds, and sensitive code (CLAUDE.md §6's list). |
+| `opus-high-executor` | Only what an `opus-medium-executor` attempt could not crack: stubborn debugging, code that resisted a `medium` pass. |
+| `opus-medium-reviewer` | Small and routine review: a round or fix, a quick plan attack, challenging work that is not sensitive, high-impact or cross-cutting. |
+| `opus-high-reviewer` | **The usual reviewer for sensitive, high-impact or cross-cutting work** and a sensitive plan's attack; ends sensitive work (see Reviews). |
 | Gemini, `gemini.py` | Outside Claude, asked for like an agent: a second-opinion review beside the Claude one, or exact-brief work. Nothing sensitive. |
-| `fable-*`, `*-max-*`, `opus-xhigh-reviewer`, `sonnet-medium-reviewer` | **Only when the owner names them**, never proposed. |
+| `fable-*` | **Only when the owner names them**, never proposed. |
 
 Nothing that needs judgement runs below Opus: volume is not triviality. Only the main chat draws canvases.
+Sonnet takes what the brief fixes exactly; the reviews catch what a `medium` or exact-brief build missed.
 
 ## Keeping contexts small
 
@@ -85,9 +81,6 @@ included** (e.g. Opus 5.5).
   `general-purpose` (executor) or `Plan` (reviewer) with the definition's rules in the brief; both
   inherit the session's model and effort, so a Sonnet or Haiku role then runs on the session's
   model — say so, and never count such a fallback as the final sensitive review.
-- **Wherever effort is inherited,** check the session's effort before spawning for sensitive work;
-  below `high`, say so and wait — only the owner can change it in the app.
-
 ## Splitting the work
 
 - **By domain, with a disjoint file list each.** Prefer one writer; parallelize only disjoint work
@@ -133,12 +126,12 @@ verification to run and quote.
 
 ## Reviews
 
-- **Small work:** check it yourself. **Challenging work:** `opus-medium-reviewer`.
-- **High-impact or cross-cutting waves** end with a **detached review**: a fresh read-only
-  `opus-medium-reviewer` given only the commits and the claimed properties, never your reasoning,
-  told to break the claims and above all to find a legitimate user flow the change breaks.
-- **Sensitive material:** the same, but one `opus-high-reviewer` **per release**, after all its planned work is
-  built and before production — never per phase or round (those get `opus-medium-reviewer`).
+- **Small work:** check it yourself. **Challenging, routine work:** `opus-medium-reviewer`.
+- **Sensitive, high-impact or cross-cutting work** ends with a **detached review**: a fresh read-only
+  `opus-high-reviewer` given only the commits and the claimed properties, never your reasoning,
+  told to break the claims and above all to find a legitimate user flow the change breaks. Run it
+  when the wave's work is built, and always before production; routine rounds in between get
+  `opus-medium-reviewer`.
 - **Run the mechanical sweeps first and give the reviewer their output** — a grep finds a whole
   class in seconds that a review can miss.
 - Act on the findings; if one is wrong, say so with evidence. Plan reviews are in `asdev-planner`.
