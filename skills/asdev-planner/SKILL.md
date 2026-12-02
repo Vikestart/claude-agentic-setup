@@ -131,8 +131,6 @@ halt until the owner approves (what approval covers: CLAUDE.md §1).
    delete a decision, an open question or unshipped work — move it. If something must stay over
    budget, say why in the walkthrough.
 7. **Carry on.** No fresh-chat question: the docs just updated are what a compaction falls back
-   on (CLAUDE.md §1, "Compaction, not fresh chats"). If a handover raised this project's context
-   limit for the phase just finished, clear it: `python $HOME/.claude/skills/asdev-web-audit/scripts/context_override.py status`,
-   then `clear` when it reports `temporary` (a deliberate value is never touched). Start the next
+   on (CLAUDE.md §1, "Compaction, not fresh chats"). Start the next
    approved phase, if any — but after the mod's note, the phase end is a
    checkpoint: compact first ("During the phase"), and the next phase starts after it.

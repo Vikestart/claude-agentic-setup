@@ -34,10 +34,22 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from context_override import read_json, write_json  # noqa: E402
 from security_audit import PLACEHOLDER, SECRET_ASSIGN, SECRET_LITERAL  # noqa: E402
 
 KEY = "autoMemoryDirectory"
+
+
+def read_json(path: Path) -> tuple[dict, str]:
+    """The file's object and its line break, so a rewrite keeps a CRLF file CRLF."""
+    if not path.is_file():
+        return {}, "\n"
+    raw = path.read_bytes().decode("utf-8-sig")
+    return (json.loads(raw) if raw.strip() else {}), ("\r\n" if "\r\n" in raw else "\n")
+
+
+def write_json(path: Path, data: dict, nl: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + "\n").replace("\n", nl).encode("utf-8"))
 INDEX = "MEMORY.md"
 # The index is loaded into every turn of the main chat and every agent: 40 lines of at most 150
 # characters keeps it near the 6 kB doc_hygiene allows a memory index.

@@ -173,7 +173,7 @@ skill must still work without it.
 - **Back-ported from the work setup** (owner, 2026-10-28; plan in git history): the guards' three
   review rounds, a `model` on any Agent call refused (the definition picks the model), the compaction
   stages (careful from 230k, docs hold from 280k), rule-change notes (`hooks/rules.ts`: an edited
-  CLAUDE.md rule reaches a running chat on its next prompt), `tasks_done.py` and `docs_init.py`.
+  CLAUDE.md rule reaches a running chat on its next prompt), `tasks_done.py` (and `docs_init.py`, archived 2026-12-02).
   Left out: `ship.py`, which ships through a feature branch against our `staging` → `main` rule, and
   `notes.ts`, needed only for managed plugins. This engine refuses `$` passed to an imported function
   and a second `session.start`/`session.compact` hook per plugin, so `compaction.ts` clears the

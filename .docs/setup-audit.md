@@ -24,8 +24,18 @@ tested, committed and pushed on its own:
   an `opus-high-reviewer` review), orchestrator roster and Reviews, agent descriptions, setup tests,
   `agent-tools.spec`. CLAUDE.shared.md 7.0 kB, orchestrator 9.7 kB. Setup tests, verify (34 checks) and
   mod tests green. Full orchestrator trim comes with step 5.
-- [ ] 4. Scripts: the CUT list of §6 moves to an archive folder after a caller sweep (self_test,
+- [x] 4. Scripts: the CUT list of §6 moves to an archive folder after a caller sweep (self_test,
   install, settings allow rules, skills); `token_analyzer` only if the gate does not need it.
+  Done 2026-12-02. Archived to `.docs/reference/archive/scripts/`: `automation_mine`, `repos`,
+  `hygiene`, `optimize_images`, `docs_init` (with its test and `templates/docs`), `context_override`
+  (with its falsify spec; `brain.py` took the two JSON helpers it borrowed) and `run_audit.ps1`
+  (the gate is `python audit_all.py`; `run_audit.sh` stays, the pre-commit template calls it). Their
+  self-tests, SKILL.md bullets, the planner's step-7 clause and the handover's step 4b went with them.
+  **Kept after the sweep, against the audit's list:** `token_analyzer` (the gate runs it),
+  `harness_parity` (the installer and `verify` run it; it guards the one-copy rule, and its test and
+  falsify case pin the home it looks in) and `sync_agents_md` (`expand_imports` is used by
+  `share_bundle`, `harness_parity` and the setup tests). `gemini.py` and `share_bundle` stay (DECIDE).
+  `verify` 32 checks green (was 34: the cut test file and spec).
 - [ ] 5. Skill trims: orchestrator, web-audit, handover (4b goes with `context_override.py`).
 - [ ] 6. Find out why `general-purpose` ran 422 times instead of a definition.
 - [ ] 7. FYI for running chats (skills and agents changed); the owner restarts the app for the mod.

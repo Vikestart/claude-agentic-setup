@@ -19,12 +19,9 @@ from unittest.mock import patch
 import a11y_audit
 import agent_audit
 import audit_all
-import automation_mine
-import context_override
 import convention_audit
 import doc_hygiene
 import handover
-import hygiene
 import lint_rules
 import quiet
 import prices
@@ -452,103 +449,6 @@ class QuietRunnerTests(unittest.TestCase):
         self.assertIn("ok", out)
 
 
-class AutomationMineTests(unittest.TestCase):
-    """automation_mine — the ranking a new script is chosen from must group and count honestly."""
-
-    PATCH = ("python - <<'PY'\nimport io\np = '{p}'\ns = io.open(p, encoding='utf-8', newline='').read()\n"
-             "old = '{o}'\nassert s.count(old) == 1\ns = s.replace(old, 'x')\n"
-             "io.open(p, 'w', encoding='utf-8', newline='').write(s)\nPY")
-
-    def _use(self, tid, name, inp):
-        return json.dumps({"message": {"role": "assistant", "content": [
-            {"type": "tool_use", "id": tid, "name": name, "input": inp}]}})
-
-    def test_same_habit_groups_across_paths_and_a_failure_is_counted(self):
-        lines = [self._use(f"t{i}", "Bash", {"command": self.PATCH.format(p=p, o=o)})
-                 for i, (p, o) in enumerate([("a.php", "foo"), ("b/c.js", "bar(1)"), ("d.css", "x:y")])]
-        # The second patch run failed: its result is an error, and only that one may be flagged.
-        lines.append(json.dumps({"message": {"role": "user", "content": [
-            {"type": "tool_result", "tool_use_id": "t1", "is_error": True, "content": "Exit code 1"}]}}))
-        # Two json runs: a group of two is what the second, merging pass may wrongly fold in.
-        for tid in ("t8", "t9"):
-            lines.append(self._use(tid, "Bash", {"command": "python -c \"import json, sys; "
-                                   "d = json.load(open(sys.argv[1])); json.dump(d, sys.stdout)\" x.json"}))
-        lines.append(self._use("t10", "Bash", {"command": "grep -n foo a.php"}))
-        lines.append(self._use("t11", "Write", {"file_path": "C:/x/scratchpad/p.py", "content": "print(1)"}))
-        lines.append(self._use("t12", "Write", {"file_path": "C:/proj/app.py", "content": "print(1)"}))
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "s.jsonl"
-            path.write_text("\n".join(lines), encoding="utf-8")
-            runs, heads = automation_mine.read_transcript(path)
-        self.assertEqual(sorted(r["kind"] for r in runs), ["inline"] * 5 + ["scratch"])
-        self.assertEqual([r["fail"] for r in runs[:3]], [0, 1, 0], "only the failed run is flagged")
-        groups = automation_mine.cluster(runs)
-        patch_group = next(g for g in groups if len(g) >= 3)
-        self.assertEqual(len(patch_group), 3, "the three patch runs are one habit, the json runs are not")
-        self.assertIn(2, [len(g) for g in groups], "the json runs are their own habit")
-        self.assertNotIn("grep", " ".join(heads), "reading is not a procedure")
-
-    def test_head_names_the_procedure_not_its_arguments(self):
-        h = automation_mine.head
-        self.assertEqual(h("python install/verify.py --gate ."), "python verify.py")
-        self.assertEqual(h("cd /c/repo && git status -sb"), "git status")
-        self.assertEqual(h("python - <<'PY'\nprint(1)\nPY"), "python (inline)")
-        self.assertEqual(h("python -X utf8 C:\\s\\falsify.py --suite x"), "python falsify.py")
-
-
-class HygieneTests(unittest.TestCase):
-    def scan(self, name: str, data: bytes, floor=(3, 10)) -> list:
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / name
-            path.write_bytes(data)
-            return hygiene.check(path, floor)
-
-    def test_bom_and_endings(self):
-        self.assertIn("BOM", self.scan("m.txt", b"\xef\xbb\xbfsubject\n"))
-        self.assertTrue(any(i.startswith("mixed endings") for i in self.scan("a.md", b"a\r\nb\n")))
-        self.assertTrue(any("stray CR" in i for i in self.scan("a.md", b"a\rb\n")))
-        self.assertEqual(self.scan("a.md", b"a\r\nb\r\n"), [])
-
-    def test_fstring_backslash_only_in_a_real_field(self):
-        real = b'x = f"{chr(10).join([\'a\\n\'])}"\n'
-        quoted = b's = "f\\"{a\\\\n}\\""\n'          # the text of an f-string inside a plain string
-        self.assertTrue(any("f-string" in i for i in self.scan("r.py", real)))
-        self.assertFalse(any("f-string" in i for i in self.scan("q.py", quoted)))
-
-    def test_parses_against_the_floor_not_the_interpreter(self):
-        src = b"match 1:\n    case 1:\n        pass\n"
-        self.assertTrue(any("does not parse on 3.9" in i for i in self.scan("m.py", src, (3, 9))))
-        self.assertEqual(self.scan("m.py", src, (3, 10)), [])
-
-
-class ReposTests(unittest.TestCase):
-    def test_only_commits_outside_main_and_staging_count(self):
-        def git(*args):
-            subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t",
-                            "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
-
-        with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp) / "proj"
-            repo.mkdir()
-            git("init", "-q", "-b", "main")
-            git("commit", "-q", "--allow-empty", "-m", "base")
-            git("checkout", "-q", "-b", "staging")
-            git("checkout", "-q", "-b", "merged")
-            git("commit", "-q", "--allow-empty", "-m", "in staging")
-            git("checkout", "-q", "staging")
-            git("merge", "-q", "--ff-only", "merged")
-            git("checkout", "-q", "-b", "stray")
-            git("commit", "-q", "--allow-empty", "-m", "only here")
-            git("checkout", "-q", "staging")
-            env = {**os.environ, "PROJECTS_ROOT": tmp}
-            out = subprocess.run([sys.executable, str(Path(__file__).with_name("repos.py"))], env=env,
-                                 capture_output=True, text=True, encoding="utf-8").stdout
-            line = next(ln for ln in out.splitlines() if ln.strip().startswith("proj "))
-            self.assertIn("stray(1)", line)
-            self.assertNotIn("merged(", line)
-            self.assertIn("unreleased: staging(1)", line)
-
-
 class PatchTests(unittest.TestCase):
     """patch.py — every way the hand-written patch scripts failed must be impossible here."""
 
@@ -681,70 +581,6 @@ class FalsifyTests(unittest.TestCase):
             r = self._run(Path(tmp), "m.txt", self.TWO, "--only", "admin gate,typo")
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("no mutation called: typo", r.stderr)
-
-
-class ContextOverrideTests(unittest.TestCase):
-    """context_override.py — only an override it set itself is ever changed or removed."""
-
-    def _run(self, root: Path, *args: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with redirect_stdout(out):
-            code = context_override.main([*args, "--project", str(root / "proj"),
-                                          "--ledger", str(root / "ledger.json")])
-        return code, out.getvalue()
-
-    def _settings(self, root: Path) -> Path:
-        return root / "proj" / ".claude" / "settings.local.json"
-
-    def test_set_and_clear_keep_other_keys_and_line_endings(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self._settings(root).parent.mkdir(parents=True)
-            self._settings(root).write_bytes(b'{\r\n  "model": "opus"\r\n}\r\n')
-            self.assertEqual(self._run(root, "set", "600000", "--reason", "big phase")[0], 0)
-            data = json.loads(self._settings(root).read_bytes())
-            self.assertEqual(data, {"model": "opus", "autoCompactWindow": 600000})
-            self.assertNotIn(b"\n", self._settings(root).read_bytes().replace(b"\r\n", b""), "a CRLF file must stay CRLF")
-            self.assertIn("temporary: 600000", self._run(root, "status")[1])
-            self.assertEqual(self._run(root, "clear")[0], 0)
-            self.assertEqual(json.loads(self._settings(root).read_bytes()), {"model": "opus"})
-            self.assertFalse((root / "ledger.json").exists(), "an empty ledger is removed")
-
-    def test_a_file_it_created_goes_with_the_override(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self._run(root, "set", "700000", "--reason", "big phase")
-            self._run(root, "set", "800000", "--reason", "bigger")
-            self._run(root, "clear")
-            self.assertFalse(self._settings(root).exists(), "re-setting must not forget who made the file")
-
-    def test_a_deliberate_setting_is_never_touched(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self._settings(root).parent.mkdir(parents=True)
-            self._settings(root).write_text('{"autoCompactWindow": 500000}\n', encoding="utf-8")
-            code, out = self._run(root, "set", "600000", "--reason", "big phase")
-            self.assertEqual((code, "refused" in out), (1, True), "a deliberate value must be refused")
-            self.assertIn("deliberate: 500000", self._run(root, "status")[1])
-            self._run(root, "clear")
-            self.assertIn("500000", self._settings(root).read_text(encoding="utf-8"))
-
-    def test_a_value_changed_by_hand_since_stays(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self._run(root, "set", "600000", "--reason", "big phase")
-            self._settings(root).write_text('{"autoCompactWindow": 650000}\n', encoding="utf-8")
-            self.assertIn("changed by hand", self._run(root, "clear")[1], "a hand-changed value must stay")
-            self.assertIn("650000", self._settings(root).read_text(encoding="utf-8"))
-            self.assertFalse((root / "ledger.json").exists())
-
-    def test_values_at_or_below_the_shared_cap_are_refused(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            cap = str(context_override.shared_cap())
-            self.assertEqual(self._run(root, "set", cap, "--reason", "no-op")[0], 1, "a value at the shared cap must be refused")
-            self.assertEqual(self._run(root, "set", "1000001", "--reason", "too big")[0], 1)
-            self.assertFalse(self._settings(root).exists())
 
 
 if __name__ == "__main__":

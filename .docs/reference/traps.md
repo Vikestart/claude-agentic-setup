@@ -68,7 +68,7 @@ evening. A session started after it DOES obey: `get_usage` reported `contextWind
 (~368k), 2026-09-30, app Claude Code 2.1.284. A project-level value in
 `<project>/.claude/settings.local.json` also reaches a NEW session there, in either direction: 600000
 reported 95% (~570k) the same evening. Compaction sits ~30k below the window at both sizes. The
-handover sets and clears such overrides through `context_override.py` (handover skill, step 4b). To
+handover once set and cleared such overrides (`context_override.py`, archived 2026-12-02; set one by hand in that file if a phase needs it). To
 read where a session will compact, `get_usage` reports `contextWindow` and `autoCompactsAtPercent`;
 their product is the compaction point.
 Subagents DO obey `autoCompactWindow` (corrected 2026-10-01; an earlier note said no setting caps

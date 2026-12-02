@@ -37,12 +37,12 @@ CANONICAL_SKILLS = ["asdev-web-audit", "asdev-conventions"]
 
 SCANNERS = [
     "a11y_audit.py", "audit_all.py", "convention_audit.py", "doc_hygiene.py",
-    "link_checker.py", "lint_rules.py", "optimize_images.py",
+    "link_checker.py", "lint_rules.py",
     "security_audit.py", "syntax_check.py", "token_analyzer.py",
     "unused_css_detector.py", "audit_delta.py", "crlf.py", "falsify.py",
-    "agent_audit.py", "handover.py", "automation_mine.py", "patch.py",
+    "agent_audit.py", "handover.py", "patch.py",
 ]
-HOOK_LAUNCHERS = ["run_audit.sh", "run_audit.ps1"]
+HOOK_LAUNCHERS = ["run_audit.sh"]
 
 # Places a rival copy has appeared before, or plausibly would. A scanner FILENAME found in any of
 # these (outside the canonical directory) means two harnesses can run different gate code.
