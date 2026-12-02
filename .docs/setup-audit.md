@@ -9,9 +9,13 @@ capable Opus 5.5 and Fable 5.2 are.
 tested, committed and pushed on its own:
 - [x] 1. `CLAUDE.shared.md`: the CUT and TRIM rows of §1 (house specifics to `asdev-conventions`).
   Done 2026-11-29: 11.3 → 7.2 kB (budget 7.25); section numbers kept, so references still hold.
-- [ ] 2. Mod guards: heredoc refusal only when the heredoc holds a backslash; piped runner rewritten
+- [x] 2. Mod guards: heredoc refusal only when the heredoc holds a backslash; piped runner rewritten
   silently with `set -o pipefail;`; wait-loop refusal cut once the harness's own block is confirmed;
   whole-read refusal kept only for `cat`/`type`/`Get-Content`. Tests and `mod-asdev.spec` follow.
+  Done 2026-12-02, live after the next app restart. **The wait-loop guard stays:** the audit's
+  assumption was wrong; plain `sleep 2` and `sleep 12` ran unblocked, so nothing else stops a
+  foreground wait. PowerShell here-strings are no longer refused either (the harness recommends them;
+  no backslash fault there). Mod tests 127 green, spec 153/153 anchors, changed guards falsified 14/14.
 - [ ] 3. Agents: the CUT rows of §2 move to `archive/agents/` (git keeps them); orchestrator, §6,
   `setup-architecture.md` and the setup tests follow. `fable-xhigh-executor` stays (DECIDE).
 - [ ] 4. Scripts: the CUT list of §6 moves to an archive folder after a caller sweep (self_test,

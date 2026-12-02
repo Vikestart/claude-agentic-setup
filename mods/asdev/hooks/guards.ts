@@ -4,9 +4,9 @@
 
 const AUDIT = '~/.claude/skills/asdev-web-audit/scripts'
 // Measured 2026-10-01: whole reads of 1,000+ line files were among the largest repeated contexts.
+// Only the shell's `cat`/`type`/`Get-Content` is checked since 2026-11-29: the Read tool limits its own size.
 const BIG_FILE = 1000
 const LF_ONLY = /\.(sh|bash|zsh|sql)$/i
-const NOT_TEXT = /\.(png|jpe?g|gif|webp|bmp|ico|pdf|ipynb)$/i
 // Matched against the program actually run and its arguments (see `program`), never a word in the
 // arguments: `pip install pytest`, `code_map.py tests/test_crlf.py` run no suite.
 const RUNNER = /^(?:\S*[\\/])?(pytest|py\.test|phpunit|unittest|audit_all\.py|self_test\.py|verify\.py|falsify\.py|test_\w+\.py|\w+_test\.py)(\.exe|\.bat)?(\s|$)|^(npm|yarn|pnpm)(\.cmd)?\s+(run\s+)?test\b|^bun\s+test\b|^node(\.exe)?\s+--test\b|^claude\s+plugin\s+test\b/i
@@ -48,36 +48,23 @@ function unquoted(cmd: string, ps = false): string {
   return out
 }
 
-// `<<EOF`, `<<-EOF`, `<< 'EOF'`, `<<"EOF"`; not `<<<` (a one-line here-string) nor `$((1 << 3))`.
+// The text of each heredoc in a command: from the line after `<<EOF`, `<<-EOF`, `<< 'EOF'` or
+// `<<"EOF"` to the line that is the word alone; not `<<<` (a one-line here-string) nor `$((1 << 3))`.
 // The delimiter's quotes are blanked by `unquoted`, so a word or a quote may follow.
-export function hasHeredoc(cmd: string): boolean {
+export function heredocBodies(cmd: string): string[] {
   // Arithmetic `$((1 << n))` / `(( x << 2 ))` shifts, not a heredoc.
   const plain = unquoted(cmd).replace(/\(\([^)]*\)\)/g, m => ' '.repeat(m.length))
-  for (const m of plain.matchAll(/(?<!<)<<(?!<)-?/g)) {
+  const bodies: string[] = []
+  for (const m of plain.matchAll(/(?<!<)<<(?!<)(-?)/g)) {
     const at = (m.index ?? 0) + m[0].length
-    const rest = cmd.slice(at).replace(/^\s*/, '')
-    if (/^['"]?[A-Za-z_]/.test(rest)) return true
+    const word = /^\s*['"]?([A-Za-z_]\w*)/.exec(cmd.slice(at))?.[1]
+    if (!word) continue
+    const nl = cmd.indexOf('\n', at)
+    const lines = nl < 0 ? [] : cmd.slice(nl + 1).split('\n')
+    const end = lines.findIndex(l => (m[1] ? l.replace(/^\t+/, '') : l).replace(/\r$/, '') === word)
+    bodies.push((end < 0 ? lines : lines.slice(0, end)).join('\n'))
   }
-  return false
-}
-
-// PowerShell's `@"`/`@'` ending its line opens a here-string only where an argument starts (after
-// whitespace, `=`, `(`, `:`, `,`, `;` or at the start) and outside a quoted string: `"user@"` at a
-// line end is none. A `#` comment runs to its line end, so its apostrophe (`# don't`) opens no quote.
-export function hasHereString(cmd: string): boolean {
-  let quote = ''
-  for (let i = 0; i < cmd.length; i++) {
-    const c = cmd[i]
-    if (quote) {
-      if (c === '`' && quote === '"') i++
-      else if (c === quote) quote = ''
-    } else if (c === '`') i++
-    else if (c === '#' && (i === 0 || /[\s;{}()]/.test(cmd[i - 1]))) {
-      while (i + 1 < cmd.length && cmd[i + 1] !== '\n') i++
-    } else if (c === '@' && (i === 0 || /[\s=(:,;]/.test(cmd[i - 1])) && /^['"][ \t]*\r?\n/.test(cmd.slice(i + 1))) return true
-    else if (c === '"' || c === "'") quote = c
-  }
-  return false
+  return bodies
 }
 
 // A suite runner piped into a filter loses the runner's exit code (the pipe reports the filter's),
@@ -187,7 +174,7 @@ function psWaitLoop(plain: string): boolean {
 }
 
 // `cat <one file>` and nothing else (a `-n`, a stderr redirect allowed): the shell's whole-file
-// read, which the Read guard would refuse. PowerShell's `Get-Content` and its aliases too.
+// read, which the Read tool's own size limit would not stop. PowerShell's `Get-Content` and its aliases too.
 const CAT = /^\s*(?:cat|type|gc|Get-Content)\s+(?:-(?:n|A|Raw|Path|LiteralPath)\s+)*(?:"([^"]+)"|'([^']+)'|([^\s|;&<>]+))\s*(?:2>(?:&1|\/dev\/null|\$null))?\s*$/i
 
 // Git Bash's `/c/Users/…` is `C:/Users/…` to the file API.
@@ -226,24 +213,28 @@ async function shell(input: Input, readFile: ReadFile, ps: boolean) {
   const path = cat && nativePath(cat[1] ?? cat[2] ?? cat[3])
   const lines = path ? await tooBig(path, readFile) : undefined
   if (path && lines) return bigRefusal(path, lines)
-  if (ps ? hasHereString(cmd) : hasHeredoc(cmd)) {
-    return `Refused: a shell ${ps ? 'here-string' : 'heredoc'}. Multi-line content goes through the Write tool (to a file `
-      + 'in the scratchpad when it is temporary), then run or pass the file: a commit message via '
-      + `\`git commit -F <file>\`, several exact replacements via \`${AUDIT}/patch.py\`.`
+  // Only a heredoc holding a backslash: a heredoc reaches the shell through the tool call with its
+  // backslashes halved (~4,300 patch scripts mined, 2026-09). Any other heredoc runs; the harness's
+  // own guidance for PowerShell is a here-string, which has no such fault, so none is checked there.
+  if (!ps && heredocBodies(cmd).some(body => body.includes('\\'))) {
+    return 'Refused: a shell heredoc holding a backslash, which reaches the shell halved. Multi-line content '
+      + 'with one goes through the Write tool (to a file in the scratchpad when it is temporary), then run or '
+      + `pass the file: a commit message via \`git commit -F <file>\`, several exact replacements via \`${AUDIT}/patch.py\`.`
   }
-  if (pipesRunner(cmd, ps)) {
+  // Bash gets `set -o pipefail;` instead (`failFast`); PowerShell has no such switch.
+  if (ps && pipesRunner(cmd, ps)) {
     return 'Refused: a suite runner piped into a filter reports the filter\'s exit code, so a red '
       + `run reads green. Run it through \`python ${AUDIT}/quiet.py -- <cmd>\`, which keeps the exit `
-      + `code, logs the output and prints the summary${ps ? '' : '; or start the command with `set -o pipefail;`'}.`
+      + 'code, logs the output and prints the summary.'
   }
   return undefined
 }
 
-async function read(input: Input, readFile: ReadFile) {
-  const path = String(input.file_path ?? '')
-  if (!path || input.offset !== undefined || input.limit !== undefined || NOT_TEXT.test(path)) return undefined
-  const lines = await tooBig(path, readFile)
-  return lines ? bigRefusal(path, lines) : undefined
+// A suite runner piped into a filter reports the filter's exit code; `set -o pipefail;` keeps the
+// runner's, so Bash runs it with the prefix instead of being refused (529 refusals mined 2026-11-27).
+export function failFast(tool: string, input: Input): Input | undefined {
+  if (tool !== 'Bash' || typeof input.command !== 'string' || !pipesRunner(input.command)) return undefined
+  return { ...input, command: `set -o pipefail; ${input.command}` }
 }
 
 // The Write tool saves what it is given, so a rewrite of a CRLF file came out LF (probed 2026-10-02;
@@ -275,7 +266,6 @@ function agent(input: Input) {
 const CHECKS: Record<string, Check> = {
   Bash: (input, readFile) => shell(input, readFile, false),
   PowerShell: (input, readFile) => shell(input, readFile, true),
-  Read: read,
   Agent: agent,
 }
 

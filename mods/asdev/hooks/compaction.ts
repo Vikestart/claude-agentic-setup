@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine, Register, ToolCallResult } from 'claude-code'
 import { brainReminder, brainStart } from './brain'
-import { keepEndings, refusal } from './guards'
+import { failFast, keepEndings, refusal } from './guards'
 import { limitNotes } from './limits'
 import { unpushed } from './shipped'
 import { fromStore, toStore } from './store'
@@ -338,6 +338,7 @@ export const register: Register = on => {
     const why = (await refusal(e.tool, e, readFile)) ?? (e.agentId ? undefined : await docsHold($, e as Call))
     if (why) return { deny: why }
     const kept = await keepEndings(e.tool, e, readFile)
+    const piped = failFast(e.tool, e)
     const agent = e.agentId ? agents.get(e.agentId) : undefined
     let print = ''
     if (agent && wholeRead(e)) {
@@ -353,7 +354,7 @@ export const register: Register = on => {
           + 'lines (offset and limit).' }
       }
     }
-    let r = await next((kept ?? e) as typeof e)
+    let r = await next((kept ?? piped ?? e) as typeof e)
     if (agent && print && r.deny === undefined) (agent.seen ??= new Map()).set(String(e.file_path), print)
     if (r.deny !== undefined) return r
     if (!e.agentId && WRITES.has(e.tool) && DOCS_PATH.test(String((e as Call).file_path ?? (e as Call).notebook_path ?? ''))) {
@@ -363,6 +364,7 @@ export const register: Register = on => {
     // Said, so a Write meant to turn the file LF does not pass for done.
     const limits = e.agentId ? [] : await limitNotes($).catch(() => [] as string[])
     if (limits.length) r = { ...r, context: [...(r.context ?? []), ...limits] }
+    if (piped) r = { ...r, context: [...(r.context ?? []), 'Ran with `set -o pipefail;` in front, so the suite runner\'s exit code survives the pipe: a red run is reported red.'] }
     if (kept) r = { ...r, context: [...(r.context ?? []), `Saved with CRLF endings to match the existing file. If LF was intended, run \`python ~/.claude/skills/asdev-web-audit/scripts/crlf.py --fix --lf ${String(e.file_path)}\`.`] }
     if (e.agentId) return agentNote($, e.agentId, e.tool, r, String((e as { command?: unknown }).command ?? ''))
     const { context } = await $.session.usage()

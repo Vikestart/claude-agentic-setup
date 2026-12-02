@@ -20,48 +20,54 @@ function world(on: On, files: Record<string, number | string>, seen: any[] = [])
 const bash = ($: any, command: string) =>
   $.tool.call({ tool: 'Bash', tool_use_id: `u${Math.random()}`, command })
 
-test('a shell heredoc is refused, with Write as the way instead; near-misses run', async ($: any, on) => {
+test('a shell heredoc holding a backslash is refused, with Write as the way instead; any other runs', async ($: any, on) => {
   world(on, {})
-  for (const cmd of ["cat <<EOF\nx\nEOF", "python - <<'EOF'\nprint(1)\nEOF", 'cat <<-"END" > f\nx\nEND', 'git commit -F - << MSG\nm\nMSG']) {
+  for (const cmd of ["python - <<'EOF'\nre.compile(r'\\d+')\nEOF", 'cat <<-"END" > f\nC:\\x\\y\nEND', 'git commit -F - << MSG\nm\n\\n\nMSG', "cat <<EOF\nx\\\\y"]) {
     expect((await bash($, cmd)).deny).toContain('Write tool')
   }
-  for (const cmd of ['grep "<<" notes.md', "grep -c '<<EOF' x.sh", 'cat <<< "one line"', 'echo $((1<<3))', 'echo $((1 << n))', 'git commit -F msg.txt']) {
+  for (const cmd of ["cat <<EOF\nx\nEOF", "python - <<'EOF'\nprint(1)\nEOF", 'cat <<-"END" > f\nx\nEND', 'git commit -F - << MSG\nm\nMSG',
+    // A backslash outside the heredoc's own text is not what halves.
+    'cat <<EOF > C:\\x\\f.txt\nx\nEOF', "cat <<EOF\nx\nEOF\ngrep 'a\\\\b' f",
+    'grep "<<" notes.md', "grep -c '<<EOF' x.sh", 'cat <<< "one line"', 'echo $((1<<3))', 'echo $((1 << n))', 'git commit -F msg.txt',
+    // A `<<` in a quote, or an arithmetic shift, opens no heredoc whose later text could hold a backslash.
+    "grep -c '<<EOF' f\necho C:\\x", 'echo $((1 << n))\necho C:\\x']) {
     expect((await bash($, cmd)).deny).toBeUndefined()
   }
 })
 
-test('a suite runner piped into a filter is refused, with quiet.py instead; near-misses run', async ($: any, on) => {
-  world(on, {})
+test('a suite runner piped into a filter runs with pipefail in front; near-misses run as they are', async ($: any, on) => {
+  const seen: any[] = []
+  world(on, {}, seen)
+  const prefixed = async (cmd: string) => {
+    const r = await bash($, cmd)
+    expect(r.deny).toBeUndefined()
+    expect((r.context ?? []).join('\n')).toContain('pipefail')
+    return seen.pop().command
+  }
+  const untouched = async (cmd: string) => {
+    expect((await bash($, cmd)).deny).toBeUndefined()
+    expect(seen.pop().command).toBe(cmd)
+  }
   for (const cmd of ['pytest -q | tail -5', 'python "$HOME/.claude/install/verify.py" 2>&1 | grep FAIL', 'python ~/.claude/skills/asdev-web-audit/scripts/audit_all.py -q | tail -2', 'claude plugin test mods/asdev | grep pass', 'python test_setup.py | head', 'pytest | tee log', 'echo pipefail; pytest | tail', 'python -m pytest |& tail', 'timeout 300 python -m pytest -q | tail -3', 'uv run pytest | grep FAIL', 'cd x && FOO=1 pytest -q | head', 'time pytest -q | tail -1']) {
-    expect((await bash($, cmd)).deny).toContain('quiet.py')
+    expect(await prefixed(cmd)).toBe(`set -o pipefail; ${cmd}`)
   }
   // Inside compound commands, and behind a path-qualified wrapper or a negation.
   for (const cmd of ['for d in a b; do python -m pytest $d | tail -3; done', 'if true; then python -m pytest | tail; fi', 'if false; then :; else pytest | tail; fi', 'cd skills && { python -m pytest | tail; }', '! python -m pytest | tail', '/usr/bin/env python -m pytest | tail', '$PY -m pytest | tail', '${PY} -m pytest | tail']) {
-    expect((await bash($, cmd)).deny).toContain('quiet.py')
+    expect(await prefixed(cmd)).toBe(`set -o pipefail; ${cmd}`)
   }
   for (const cmd of ['pip show pytest | head -3', 'composer show phpunit/phpunit | grep versions', 'vendor/bin/phpunit --version | head -1', 'python falsify.py --help 2>&1 | grep only', 'python -c "import pytest; print(pytest.__version__)" | head -1', 'bash -o pipefail -c "pytest | tail"', 'python ~/.claude/skills/asdev-web-audit/scripts/code_map.py tests/test_crlf.py | head -40', 'pip install pytest | tail -1', 'python -m pytest --collect-only -q | wc -l', 'pytest --co -q | wc -l', 'npm view jest | head', 'echo ${HOME} | head -1', 'for d in a b; do pip show $d | head -2; done', 'if true; then python -m pytest --collect-only -q | wc -l; fi']) {
-    expect((await bash($, cmd)).deny).toBeUndefined()
+    await untouched(cmd)
   }
   for (const cmd of ['set -o pipefail; pytest -q | tail -5', 'pytest -q || echo failed', 'git log | head', 'python quiet.py -- pytest -q', 'grep -c x f | head -1', 'pytest -q > log.txt', 'pytest -q; ls -t logs | head -1', 'grep -n budget install/test_setup.py | head', 'cat verify.py | wc -l']) {
-    expect((await bash($, cmd)).deny).toBeUndefined()
+    await untouched(cmd)
   }
 })
 
-test('a whole read of a file over 1,000 lines is refused; a range, a small file or an image runs', async ($: any, on) => {
-  // The two `*.txt` files end with a newline, as real files do: 1,000 lines is not 1,001.
-  const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i}\n`).join('')
-  world(on, { '/p/big.php': 1001, '/p/small.php': 1000, '/p/big.png': 5000, '/p/full.txt': lines(1000), '/p/over.txt': lines(1001) })
+test('the Read tool is not refused, whole or in part: it limits its own size', async ($: any, on) => {
+  world(on, { '/p/big.php': 5000 })
   const read = (input: object) => $.tool.call({ tool: 'Read', tool_use_id: `u${Math.random()}`, ...input })
-  const r = await read({ file_path: '/p/big.php' })
-  expect(r.deny).toContain('1001 lines')
-  expect(r.deny).toContain('code_map.py')
+  expect((await read({ file_path: '/p/big.php' })).deny).toBeUndefined()
   expect((await read({ file_path: '/p/big.php', offset: 1, limit: 200 })).deny).toBeUndefined()
-  expect((await read({ file_path: '/p/big.php', limit: 200 })).deny).toBeUndefined()
-  expect((await read({ file_path: '/p/small.php' })).deny).toBeUndefined()
-  expect((await read({ file_path: '/p/full.txt' })).deny).toBeUndefined()
-  expect((await read({ file_path: '/p/over.txt' })).deny).toContain('1001 lines')
-  expect((await read({ file_path: '/p/big.png' })).deny).toBeUndefined()
-  expect((await read({ file_path: '/p/missing.php' })).deny).toBeUndefined()
 })
 
 test('an Agent call passing model is refused, whatever its type; one without model runs', async ($: any, on) => {
@@ -90,14 +96,17 @@ test('a foreground wait loop is refused, with run_in_background and Monitor inst
 
 test('cat of a whole file over 1,000 lines is refused, a relative path too; small files and pipes run', async ($: any, on) => {
   // `C:/d/huge.php` is found only once `/c/d/…` is read as drive C (unconverted it is `C:\c\d\…`).
-  world(on, { '/p/big.php': 1001, '/p/small.php': 1000, 'C:/d/huge.php': 1001 })
+  // The two `*.txt` files end with a newline, as real files do: 1,000 lines is not 1,001.
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i}\n`).join('')
+  world(on, { '/p/big.php': 1001, '/p/small.php': 1000, 'C:/d/huge.php': 1001, '/p/full.txt': lines(1000), '/p/over.txt': lines(1001) })
   expect((await bash($, 'cat C:/p/big.php')).deny).toContain('1001 lines')
   expect((await bash($, 'cat /c/d/huge.php')).deny).toContain('1001 lines')
   expect((await bash($, 'cat "big.php"')).deny).toContain('code_map.py')
   for (const cmd of ['cat -n big.php', 'cat big.php 2>/dev/null']) {
     expect((await bash($, cmd)).deny).toContain('1001 lines')
   }
-  for (const cmd of ['cat small.php', 'cat big.php | head -50', 'cat missing.php', 'cat a.php b.php']) {
+  expect((await bash($, 'cat over.txt')).deny).toContain('1001 lines')
+  for (const cmd of ['cat small.php', 'cat full.txt', 'cat big.php | head -50', 'cat missing.php', 'cat a.php b.php']) {
     expect((await bash($, cmd)).deny).toBeUndefined()
   }
 })
@@ -118,14 +127,15 @@ test('a Write over a CRLF file keeps CRLF; LF files, new files and Edit are left
   expect(seen.pop().content).toBe('x\ny\r\nz\n')
 })
 
-test('the PowerShell tool gets the same rules: wait loop, here-string, piped runner, whole Get-Content', async ($: any, on) => {
+test('the PowerShell tool gets the same rules: wait loop, piped runner, whole Get-Content; here-strings run', async ($: any, on) => {
   world(on, { '/p/big.php': 1001 })
   const ps = (command: string) => $.tool.call({ tool: 'PowerShell', tool_use_id: `p${Math.random()}`, command })
   for (const cmd of ['while (-not (Test-Path x)) { Start-Sleep 5 }', 'do { Start-Sleep 5 } while (-not (Test-Path x))', 'do { $r = gh run view; Start-Sleep 5 } until ($r -match "done")', 'for ($i = 0; $i -lt 30; $i++) { if (Test-Path x) { break }; Start-Sleep 2 }', 'foreach ($u in $urls) {\n  if (iwr $u) { break }\n  Start-Sleep 2\n}', 'Write-Host x; while ($true) { if (Test-Path x) { break }; Start-Sleep 1 }', '$r = while ($true) { Start-Sleep 1 }', '$r=do { Start-Sleep 1 } until (Test-Path x)']) {
     expect((await ps(cmd)).deny).toContain('run_in_background')
   }
-  for (const cmd of ["git commit -m @'\nmsg\n'@", '$m = @"\nmsg\n"@', '$m=@"\nx\n"@', "Set-Content f (@'\nx\n'@)", "# don't\n$m = @'\nx\n'@", "Invoke-RestMethod u -Body:@'\nx\n'@", "$a,@'\nx\n'@", "Write-Host a;@'\nx\n'@", "if ($x) {# don't\n$m = @'\nx\n'@\n}", "$x = 1}# it's\n$m = @'\nx\n'@"]) {
-    expect((await ps(cmd)).deny).toContain('here-string')
+  // The tool's own instructions give the single-quoted here-string for a commit message; a Windows path's backslash is literal in it.
+  for (const cmd of ["git commit -m @'\nmsg\n'@", '$m = @"\nmsg\n"@', "Set-Content C:\\p\\f (@'\nx\\y\n'@)"]) {
+    expect((await ps(cmd)).deny).toBeUndefined()
   }
   // `A; if ($?) { B }` is the chaining this tool's own instructions give.
   for (const cmd of ['pytest | Select-Object -Last 5', 'python -m pip list; if ($?) { python -m pytest | Select-Object -Last 5 }', 'cmd /c "python -m pytest" | Select-Object -Last 5', '& $py -m pytest | Select-Object -Last 5']) {

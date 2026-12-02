@@ -1,41 +1,74 @@
 @@@ mods/asdev/hooks/guards.ts
 name: a heredoc runs
-expect: (fail) a shell heredoc is refused
+expect: (fail) a shell heredoc holding a backslash is refused
 <<<<<<< OLD
-  if (ps ? hasHereString(cmd) : hasHeredoc(cmd)) {
+  if (!ps && heredocBodies(cmd).some(body => body.includes('\\'))) {
 ======= NEW
-  if (ps ? hasHereString(cmd) : false) {
+  if (false) {
+>>>>>>> END
+
+name: a heredoc without a backslash is refused too
+expect: (fail) a shell heredoc holding a backslash is refused
+<<<<<<< OLD
+body.includes('\\'))) {
+======= NEW
+true)) {
+>>>>>>> END
+
+name: the text after a heredoc's closing word counts as its body
+expect: (fail) a shell heredoc holding a backslash is refused
+<<<<<<< OLD
+    bodies.push((end < 0 ? lines : lines.slice(0, end)).join('\n'))
+======= NEW
+    bodies.push(lines.join('\n'))
+>>>>>>> END
+
+name: the line that opens a heredoc counts as its body
+expect: (fail) a shell heredoc holding a backslash is refused
+<<<<<<< OLD
+    const lines = nl < 0 ? [] : cmd.slice(nl + 1).split('\n')
+======= NEW
+    const lines = cmd.slice(at).split('\n')
+>>>>>>> END
+
+name: a piped suite runner is not given pipefail
+expect: (fail) a suite runner piped into a filter runs with pipefail
+<<<<<<< OLD
+  if (tool !== 'Bash' || typeof input.command !== 'string' || !pipesRunner(input.command)) return undefined
+======= NEW
+  return undefined
+>>>>>>> END
+
+name: a piped suite runner runs in PowerShell
+expect: (fail) the PowerShell tool gets the same rules
+<<<<<<< OLD
+  if (ps && pipesRunner(cmd, ps)) {
+======= NEW
+  if (false) {
+>>>>>>> END
+
+name: the Read tool is refused again for a big file
+expect: (fail) the Read tool is not refused
+<<<<<<< OLD
+  Agent: agent,
+======= NEW
+  Agent: agent,
+  Read: async (input, readFile) => { const p = String(input.file_path ?? ''); const n = await tooBig(p, readFile); return n ? bigRefusal(p, n) : undefined },
 >>>>>>> END
 
 name: a quoted << counts as a heredoc
-expect: (fail) a shell heredoc is refused
+expect: (fail) a shell heredoc holding a backslash is refused
 <<<<<<< OLD
   const plain = unquoted(cmd).replace(/\(\(
 ======= NEW
   const plain = cmd.replace(/\(\(
 >>>>>>> END
 
-name: a piped suite runner runs
-expect: (fail) a suite runner piped into a filter is refused
-<<<<<<< OLD
-  if (pipesRunner(cmd, ps)) {
-======= NEW
-  if (false) {
->>>>>>> END
-
 name: pipefail no longer lets the pipe through
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
   if (/(^|[;&\s])(set\s+-[a-z]*o\s+pipefail|-o\s+pipefail)\b/.test(plain)) return false
 ======= NEW
->>>>>>> END
-
-name: a whole read of a big file runs
-expect: (fail) a whole read of a file over 1,000 lines is refused
-<<<<<<< OLD
-  return lines ? bigRefusal(path, lines) : undefined
-======= NEW
-  return undefined
 >>>>>>> END
 
 name: a big file counts as small
@@ -70,7 +103,7 @@ expect: (fail) a foreground wait loop is refused
 >>>>>>> END
 
 name: the runner before a semicolon counts for a later pipe
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
     const before = cmd.slice(start + cut,
 ======= NEW
@@ -92,14 +125,6 @@ expect: (fail) a Write over a CRLF file keeps CRLF
 ======= NEW
 >>>>>>> END
 
-name: a line range of a big file is refused too
-expect: (fail) a whole read of a file over 1,000 lines is refused
-<<<<<<< OLD
-  if (!path || input.offset !== undefined || input.limit !== undefined || NOT_TEXT.test(path)) return undefined
-======= NEW
-  if (!path || NOT_TEXT.test(path)) return undefined
->>>>>>> END
-
 name: model passes on any Agent call
 expect: (fail) an Agent call passing model is refused, whatever its type
 <<<<<<< OLD
@@ -117,7 +142,7 @@ expect: (fail) an Agent call passing model is refused, whatever its type
 >>>>>>> END
 
 name: any word naming a runner counts, not only the program run
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 RUNNER.test(program(before))
 ======= NEW
@@ -151,7 +176,7 @@ expect: (fail) a foreground wait loop is refused
 >>>>>>> END
 
 name: a runner piped into tee runs
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 |less|more|tee|Select-Object
 ======= NEW
@@ -159,7 +184,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: any mention of pipefail lets the pipe through
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
   if (/(^|[;&\s])(set\s+-[a-z]*o\s+pipefail|-o\s+pipefail)\b/.test(plain)) return false
 ======= NEW
@@ -167,7 +192,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: shell arithmetic counts as a heredoc
-expect: (fail) a shell heredoc is refused
+expect: (fail) a shell heredoc holding a backslash is refused
 <<<<<<< OLD
   const plain = unquoted(cmd).replace(/\(\([^)]*\)\)/g, m => ' '.repeat(m.length))
 ======= NEW
@@ -191,7 +216,7 @@ expect: (fail) a Write over a CRLF file keeps CRLF
 >>>>>>> END
 
 name: verify.py piped into a filter runs
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 |verify\.py|falsify
 ======= NEW
@@ -238,37 +263,15 @@ expect: (fail) the PowerShell tool gets the same rules
 true
 >>>>>>> END
 
-name: a here-string inside a quoted string counts
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-    else if (c === '"' || c === "'") quote = c
-======= NEW
->>>>>>> END
-
-name: an @ mid-word opens a here-string
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-(i === 0 || /[\s=(:,;]/.test(cmd[i - 1])) &&
-======= NEW
->>>>>>> END
-
-name: a PowerShell here-string runs
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-  if (ps ? hasHereString(cmd) : hasHeredoc(cmd)) {
-======= NEW
-  if (ps ? false : hasHeredoc(cmd)) {
->>>>>>> END
-
 name: a final newline counts as one more line
-expect: (fail) a whole read of a file over 1,000 lines is refused
+expect: (fail) cat of a whole file over 1,000 lines is refused
 <<<<<<< OLD
  - (text.endsWith('\n') ? 1 : 0)
 ======= NEW
 >>>>>>> END
 
 name: |& is not taken as a pipe
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 /(?<!\|)\|(?!\|)&?/g
 ======= NEW
@@ -276,7 +279,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: collecting tests counts as a suite run
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 --(collect-only|co|version|help)
 ======= NEW
@@ -284,7 +287,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: python -m names no program
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
         if (words[i] === '-m') { i++; break }
 ======= NEW
@@ -292,7 +295,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: an interpreter's script is not taken as the program
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
     else if (PYTHON.test(base) || (/^\$[\w:{}]+$/.test(w) && !PS_OPERATOR.test(words[i + 1] ?? ''))) {
 ======= NEW
@@ -300,7 +303,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: a variable assignment hides the runner
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
     if (/^\w+=/.test(w) || WRAPPER.test(base) || KEYWORD.test(w)) i++
 ======= NEW
@@ -308,7 +311,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: a wrapper hides the runner
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
     if (/^\w+=/.test(w) || WRAPPER.test(base) || KEYWORD.test(w)) i++
 ======= NEW
@@ -316,7 +319,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: timeout hides the runner
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
     else if (w === 'timeout') {
 ======= NEW
@@ -324,7 +327,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: uv run hides the runner
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
     } else if (RUN_VERB.test(w) && words[i + 1] === 'run') i += 2
 ======= NEW
@@ -332,7 +335,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: a block's { does not start the command before a pipe
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 |\n|\(|(?<!\$)\{|(?<![<>&])
 ======= NEW
@@ -340,7 +343,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: a variable's ${ starts a command too
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 |\n|\(|(?<!\$)\{|(?<![<>&])
 ======= NEW
@@ -348,7 +351,7 @@ expect: (fail) a suite runner piped into a filter is refused
 >>>>>>> END
 
 name: then, do and ! hide the runner
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 WRAPPER.test(base) || KEYWORD.test(w)) i++
 ======= NEW
@@ -356,7 +359,7 @@ WRAPPER.test(base)) i++
 >>>>>>> END
 
 name: a path-qualified wrapper hides the runner
-expect: (fail) a suite runner piped into a filter is refused
+expect: (fail) a suite runner piped into a filter runs with pipefail
 <<<<<<< OLD
 WRAPPER.test(base) || KEYWORD.test(w)) i++
 ======= NEW
@@ -378,38 +381,6 @@ expect: (fail) the PowerShell tool gets the same rules
     else if (PYTHON.test(base)) {
 >>>>>>> END
 
-name: an apostrophe in a comment hides a here-string
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-    else if (c === '#' && (i === 0
-======= NEW
-    else if (false && (i === 0
->>>>>>> END
-
-name: a here-string after : is no argument
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-/[\s=(:,;]/.test(cmd[i - 1])
-======= NEW
-/[\s=(,;]/.test(cmd[i - 1])
->>>>>>> END
-
-name: a here-string after , is no argument
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-/[\s=(:,;]/.test(cmd[i - 1])
-======= NEW
-/[\s=(:;]/.test(cmd[i - 1])
->>>>>>> END
-
-name: a here-string after ; is no argument
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-/[\s=(:,;]/.test(cmd[i - 1])
-======= NEW
-/[\s=(:,]/.test(cmd[i - 1])
->>>>>>> END
-
 name: a PowerShell loop assigned to a variable runs
 expect: (fail) the PowerShell tool gets the same rules
 <<<<<<< OLD
@@ -426,14 +397,6 @@ expect: (fail) the PowerShell tool gets the same rules
     else if (PYTHON.test(base) || /^\$[\w:{}]+$/.test(w)) {
 >>>>>>> END
 
-name: a comment right after a brace hides a here-string again
-expect: (fail) the PowerShell tool gets the same rules
-<<<<<<< OLD
-    else if (c === '#' && (i === 0 || /[\s;{}()]/.test(cmd[i - 1]))) {
-======= NEW
-    else if (c === '#' && (i === 0 || /[\s;]/.test(cmd[i - 1]))) {
->>>>>>> END
-
 @@@ mods/asdev/hooks/compaction.ts
 name: relative paths are not resolved against the session
 expect: (fail) cat of a whole file over 1,000 lines is refused
@@ -446,9 +409,17 @@ expect: (fail) cat of a whole file over 1,000 lines is refused
 name: the kept line endings never reach the tool
 expect: (fail) a Write over a CRLF file keeps CRLF
 <<<<<<< OLD
-    let r = await next((kept ?? e) as typeof e)
+    let r = await next((kept ?? piped ?? e) as typeof e)
 ======= NEW
     let r = await next(e)
+>>>>>>> END
+
+name: the pipefail prefix never reaches the tool
+expect: (fail) a suite runner piped into a filter runs with pipefail
+<<<<<<< OLD
+    let r = await next((kept ?? piped ?? e) as typeof e)
+======= NEW
+    let r = await next((kept ?? e) as typeof e)
 >>>>>>> END
 
 name: the shipped-state check is not consulted
@@ -495,14 +466,14 @@ expect: (fail) terminal: the band stays up before the first context figure
 
 @@@ mods/asdev/hooks/compaction.ts
 name: the guards are not consulted
-expect: (fail) a shell heredoc is refused
+expect: (fail) a shell heredoc holding a backslash is refused
 <<<<<<< OLD
     if (why) return { deny: why }
 ======= NEW
 >>>>>>> END
 
 name: the guards read e.input, which live calls lack
-expect: (fail) a shell heredoc is refused
+expect: (fail) a shell heredoc holding a backslash is refused
 <<<<<<< OLD
 (await refusal(e.tool, e, readFile))
 ======= NEW
