@@ -30,6 +30,7 @@ when you propose a roster: outside a plan in one line (§6), at the Planning Gat
 | `sonnet-high-executor` | Code the brief states exactly, sensitive code included (the review catches what the brief missed); exact-spec work a `sonnet-medium-executor` attempt got wrong. |
 | `opus-medium-executor` | **The default where judgement is needed:** implementation, discovery, plans, tests, fix rounds, sensitive code (§6's list). |
 | `opus-high-executor` | Only what an `opus-medium-executor` attempt could not crack: stubborn debugging. |
+| `opus-high-designer` | **Design, always:** canvases, artifacts, the look of new front-end (the only definition with the `Artifact` tool). Draws 2–4 directions, one recommended; the owner picks in the main chat; then it writes the build brief. Spawning it is a standing request. Brief it with the project's context and look: it sees no conversation. `opus-xhigh-designer` only when the owner asks. |
 | `opus-medium-reviewer` | Small and routine review: a round or fix, a quick plan attack, challenging work that is not sensitive, high-impact or cross-cutting. |
 | `opus-high-reviewer` | **The usual reviewer for sensitive, high-impact or cross-cutting work** and a sensitive plan's attack; ends sensitive work (see Reviews). |
 | `general-purpose` | **Web research only** (a page to read, a market check): no definition carries the web tools on purpose (`test_setup.py`). Set `model` in the call; effort inherits the session's. Everything else uses a definition. |
@@ -37,7 +38,7 @@ when you propose a roster: outside a plan in one line (§6), at the Planning Gat
 | `fable-*` | **Only when the owner names them**, never proposed. |
 
 Nothing that needs judgement runs below Opus: volume is not triviality. Design (canvases, artifacts,
-the look of new front-end) is Opus's, and only the main chat draws canvases. If a session was opened before a definition existed it may not be offered (`traps.md`):
+the look of new front-end) is Opus's: the main chat on Opus draws it, a Sonnet chat spawns the designer. If a session was opened before a definition existed it may not be offered (`traps.md`):
 say so, and never count a `general-purpose` or `Plan` fallback (inherits the session's model) as the
 final sensitive review; a `fork` inherits the session, so it is never a detached review.
 

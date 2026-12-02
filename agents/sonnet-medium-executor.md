@@ -1,6 +1,6 @@
 ---
 name: sonnet-medium-executor
-description: Sonnet at medium effort. For mechanical work inside a task that already clears the delegation threshold, where the brief says exactly what to write or check — doc and changelog updates from given facts, exact-spec changes, strings and translations from a list, browser checks (how a page looks, screenshots across viewports, loads and console errors), and run-and-report jobs (suites, gates, falsify runs, fact sweeps). A sweep or rename on its own is a script or done inline, never an agent. Not for sensitive code or deciding what to build: opus-medium-executor, or sonnet-high-executor where the brief is exact (a design canvas is drawn in the main chat).
+description: Sonnet at medium effort. For mechanical work inside a task that already clears the delegation threshold, where the brief says exactly what to write or check — doc and changelog updates from given facts, exact-spec changes, strings and translations from a list, browser checks (how a page looks, screenshots across viewports, loads and console errors), and run-and-report jobs (suites, gates, falsify runs, fact sweeps). A sweep or rename on its own is a script or done inline, never an agent. Not for sensitive code or deciding what to build: opus-medium-executor, or sonnet-high-executor where the brief is exact (a design canvas goes to opus-high-designer).
 model: sonnet
 effort: medium
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools

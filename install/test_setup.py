@@ -151,7 +151,7 @@ class RuleBudgets(unittest.TestCase):
     # purpose, here.
     BUDGET_KB = {
         "CLAUDE.shared.md": 7.25,
-        "skills/asdev-orchestrator/SKILL.md": 8.5,
+        "skills/asdev-orchestrator/SKILL.md": 9,
         "skills/asdev-planner/SKILL.md": 7.25,
         "skills/asdev-release/SKILL.md": 7,
         "skills/asdev-conventions/SKILL.md": 7.5,
@@ -210,7 +210,7 @@ class AgentDefinitions(unittest.TestCase):
         # The web tools stay only on the Fable agents: the common ones fetched a page about once
         # in a hundred runs.
         no_web = {"opus-medium-executor", "opus-high-executor", "sonnet-medium-executor", "sonnet-high-executor",
-                  "opus-high-reviewer", "opus-medium-reviewer"}
+                  "opus-high-reviewer", "opus-medium-reviewer", "opus-high-designer", "opus-xhigh-designer"}
         never_prefix = ("mcp__computer-use", "mcp__claude-in-chrome", "mcp__visualize", "mcp__ccd_")
         defs = self.shared_agents()
         self.assertTrue(defs, "no agent definitions found")
@@ -221,11 +221,16 @@ class AgentDefinitions(unittest.TestCase):
                 self.assertIn("tools", fields, "no explicit tools: list — the agent inherits every tool")
                 tools = {t.strip() for t in fields["tools"].split(",")}
                 self.assertLessEqual(needed, tools, "a core tool is missing")
-                self.assertFalse(tools & never, f"carries {tools & never}")
+                designer = path.stem.endswith("-designer")
+                # Only a designer draws canvases, so only it carries the Artifact tool (~14k tokens a turn).
+                banned = never - {"Artifact"} if designer else never
+                self.assertFalse(tools & banned, f"carries {tools & banned}")
+                if designer:
+                    self.assertIn("Artifact", tools, "a designer cannot draw a canvas")
                 self.assertFalse([t for t in tools if t.startswith(never_prefix)], "carries a dropped MCP group")
                 if path.stem in no_web:
                     self.assertFalse({"WebFetch", "WebSearch"} & tools, "a common agent carries the web tools")
-                if "executor" in path.name:
+                if "executor" in path.name or designer:
                     self.assertLessEqual({"Edit", "Write"}, tools, "an executor cannot edit")
                 else:
                     self.assertFalse({"Edit", "Write"} & tools, "reviewers never edit")

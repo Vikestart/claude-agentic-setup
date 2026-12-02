@@ -59,7 +59,11 @@ tested, committed and pushed on its own:
 **Added 2026-12-02 (owner): designer agents.** Design is always Opus (`CLAUDE.shared.md` §1, §6). The
 owner asked whether an Opus subagent could draw the canvases, so a Sonnet main chat need not switch:
 define `opus-high-designer` (the default) and `opus-xhigh-designer` (only when the owner overrides).
-Not built yet. Needs: the `Artifact` tool and the design skills in the definition; a designer case in
+**Built 2026-12-02:** `agents/opus-high-designer.md`, `agents/opus-xhigh-designer.md`, a designer case in
+`test_setup.py`, two falsified mutations in `agent-tools.spec` (RED for the right reason), roster row,
+`CLAUDE.shared.md` §1 wording, orchestrator budget raised to 9 kB. Not yet exercised by a real
+canvas; the first use shows whether a subagent can publish an Artifact (watch for a refusal).
+Originally needed: the `Artifact` tool and the design skills in the definition; a designer case in
 `install/test_setup.py` (the `never` set bans `Artifact`; non-executors must not carry Edit/Write);
 a roster row and §6 wording (the designer's spawn is a standing request, like plan review); the
 brief carries project context because the designer sees no conversation; the owner still picks the

@@ -28,13 +28,10 @@ current work is [`setup-audit.md`](setup-audit.md); decisions with reasons are i
 - Kept against the audit's list after a caller sweep: `token_analyzer`, `harness_parity`, `sync_agents_md`.
 
 ## Next
-1. **Designer agents (owner proposed, awaiting build):** `opus-high-designer` (default) and
-   `opus-xhigh-designer` (owner override) so a Sonnet main chat can have canvases drawn without
-   switching. They need the `Artifact` tool, which `test_setup.py` currently bans for every agent
-   (`never` set) and the reviewer branch forbids Edit/Write: the test needs a designer case, and the
-   brief must carry the project context and the design skills. Spawning one counts as a standing
-   request for design work (like plan review), by the owner's wish "Opus always does design".
-   Open question for the owner: should the designer also hand back the picked direction's build brief?
+1. **Designer agents (built 2026-12-02, unused so far):** `opus-high-designer` (default) and
+   `opus-xhigh-designer` (owner override); they alone carry the `Artifact` tool, spawning one is a
+   standing request. First real use: check that a subagent can publish an Artifact, and fix the
+   definition if it cannot. The designer also writes the build brief after the owner picks.
 2. **Part B, the lean trial:** ask the owner which project (recommended: Tilspire only). Rows:
    falsify only for sensitive guards, the simpler compaction routine, `task.md` merged into the plan
    with no walkthrough. Baseline: the week before (`session_cost.py`, owner corrections).
@@ -44,7 +41,6 @@ current work is [`setup-audit.md`](setup-audit.md); decisions with reasons are i
 
 ## Open questions for the owner
 - Part B project (Tilspire recommended).
-- Designer agents: go ahead as proposed? (Recommended: yes, `high` default, `xhigh` on request.)
 
 ## Read first
 - [`setup-audit.md`](setup-audit.md), [`reference/setup-architecture.md`](reference/setup-architecture.md),

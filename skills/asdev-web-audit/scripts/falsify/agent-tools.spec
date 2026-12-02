@@ -78,3 +78,21 @@ SendMessage, mcp__Claude_Browser,
 ======= NEW
 SendMessage, WebFetch, WebSearch, mcp__Claude_Browser,
 >>>>>>> END
+
+@@@ agents/opus-high-designer.md
+name: a designer loses the artifact tool
+expect: a designer cannot draw a canvas
+<<<<<<< OLD
+SendMessage, Artifact,
+======= NEW
+SendMessage,
+>>>>>>> END
+
+@@@ agents/opus-xhigh-designer.md
+name: a designer carries computer use
+expect: carries a dropped MCP group
+<<<<<<< OLD
+SendMessage, Artifact,
+======= NEW
+SendMessage, mcp__computer-use, Artifact,
+>>>>>>> END
