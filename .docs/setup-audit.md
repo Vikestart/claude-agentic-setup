@@ -44,7 +44,14 @@ tested, committed and pushed on its own:
   and "Proposing a roster" sections folded in), handover 8.9 -> 6.6, planner 7.7 -> 7.0. Budgets in
   `RuleBudgets` lowered to 13 / 8.5 / 7 / 7.25 kB. Short of the ~50% / ~40% targets on purpose: the rest
   was rules the owner's workflow uses.
-- [ ] 6. Find out why `general-purpose` ran 422 times instead of a definition.
+- [x] 6. Find out why `general-purpose` ran 422 times instead of a definition.
+  Done 2026-12-02 (mined every main-chat transcript: 12,259 Agent calls, 459 `general-purpose` or no
+  type). **It is history, not a habit:** 451 of them are July to September, before the definitions
+  were in use (first `opus-medium-executor` call 2026-10-08), 325 of them in Nebulingo; skill-creator
+  eval runs and early review runs account for most of the rest. Since October there are 8 calls, all
+  research (competitor research, Tilspire databases research) or a context probe. No definition
+  carries WebFetch/WebSearch on purpose, so web research is the one honest use left; the orchestrator
+  roster now says so in one row. No further roster change follows from it.
 - [ ] 7. FYI for running chats (skills and agents changed); the owner restarts the app for the mod.
 
 **Added 2026-12-02 (owner, after moving from the Ultra to the Max plan; limits now bind, not dollars).**

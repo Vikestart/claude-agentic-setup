@@ -32,6 +32,7 @@ when you propose a roster: outside a plan in one line (§6), at the Planning Gat
 | `opus-high-executor` | Only what an `opus-medium-executor` attempt could not crack: stubborn debugging. |
 | `opus-medium-reviewer` | Small and routine review: a round or fix, a quick plan attack, challenging work that is not sensitive, high-impact or cross-cutting. |
 | `opus-high-reviewer` | **The usual reviewer for sensitive, high-impact or cross-cutting work** and a sensitive plan's attack; ends sensitive work (see Reviews). |
+| `general-purpose` | **Web research only** (a page to read, a market check): no definition carries the web tools on purpose (`test_setup.py`). Set `model` in the call; effort inherits the session's. Everything else uses a definition. |
 | Gemini, `gemini.py` | Outside Claude, asked for like an agent: a second-opinion review beside the Claude one, or exact-brief work. Nothing sensitive. |
 | `fable-*` | **Only when the owner names them**, never proposed. |
 
