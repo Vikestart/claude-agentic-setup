@@ -56,6 +56,15 @@ tested, committed and pushed on its own:
   FYI handed to the owner 2026-12-02 (paste-ready block in the chat). Part A is complete; the app
   restart (mod guards) and `mdsched` stay the owner's. Next: part B, the lean trial.
 
+**Added 2026-12-02 (owner): designer agents.** Design is always Opus (`CLAUDE.shared.md` §1, §6). The
+owner asked whether an Opus subagent could draw the canvases, so a Sonnet main chat need not switch:
+define `opus-high-designer` (the default) and `opus-xhigh-designer` (only when the owner overrides).
+Not built yet. Needs: the `Artifact` tool and the design skills in the definition; a designer case in
+`install/test_setup.py` (the `never` set bans `Artifact`; non-executors must not carry Edit/Write);
+a roster row and §6 wording (the designer's spawn is a standing request, like plan review); the
+brief carries project context because the designer sees no conversation; the owner still picks the
+direction in the main chat. Falsify case for the agent-tools spec.
+
 **Added 2026-12-02 (owner, after moving from the Ultra to the Max plan; limits now bind, not dollars).**
 The main chat made ~92% of cached input and ~90% of output in the six weeks mined (211 B vs 16 B cache
 reads; 1.1 M turns vs 138 k), so the session model matters more than agent routing.
