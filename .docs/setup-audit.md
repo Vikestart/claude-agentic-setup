@@ -90,6 +90,25 @@ review per release; falsify only for sensitive guards; the simpler compaction; `
 plan, no walkthrough). Ask the owner which project, or all of them; take the week before as the
 baseline (`session_cost.py`, owner corrections); then the owner decides what stays.
 
+**B, chosen 2026-12-02 (owner took the recommendation): Tilspire only, one week from the day the owner
+pastes the block below into its chat.** Row 1 (effort floor) is already settled by the routing decision.
+- **Rules for the week** (Tilspire's chat, overriding the skills where they differ): (1) falsify only
+  guards on sensitive behaviour (§6's list); any other new guard gets a unit test seen red once;
+  (2) no `walkthrough.md` and no separate `task.md`: the plan's steps carry the checkboxes; the
+  changelog line, commit messages and reference docs are the record; (3) when the gate (`audit_all`
+  or `audit_delta`) reports NEW findings that lead to a fix, say `gate: fixed N` in that commit
+  message, so we can count whether the gate still earns its time (DECIDE §5).
+- **Not trialled per project:** the compaction routine (row 3) is the global mod, so it cannot be
+  switched for one project; it is decided on the hold counts instead (this session had 26
+  compactions in 9 days).
+- **Baseline snapshot, 2026-12-02 22:03 UTC** (`session_cost.py --project tilspire`, the one long
+  session `b036992d`, started 2026-11-23): total $531.95 at list prices, main 32% ($169.43, 2,647
+  turns, peak 287k), 99 agents, 26 compactions, agents' cost 15% fixed / 33% growth / 27% writes /
+  25% output. Rerun at the end of the week and subtract: that difference is the trial week; compare it
+  with the 9.3 days before (about $57 a day, about 3 compactions a day).
+- **At the end:** the owner's corrections in that chat (what it got wrong or had to be told twice),
+  the `gate: fixed` count, the figures above; then the owner decides what stays.
+
 **Verdicts:** KEEP (earns it) · TRIM (keep, shorter) · CUT · DECIDE (the owner's call; my
 recommendation given).
 

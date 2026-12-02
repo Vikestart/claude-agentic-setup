@@ -32,15 +32,16 @@ current work is [`setup-audit.md`](setup-audit.md); decisions with reasons are i
    `opus-xhigh-designer` (owner override); they alone carry the `Artifact` tool, spawning one is a
    standing request. First real use: check that a subagent can publish an Artifact, and fix the
    definition if it cannot. The designer also writes the build brief after the owner picks.
-2. **Part B, the lean trial:** ask the owner which project (recommended: Tilspire only). Rows:
-   falsify only for sensitive guards, the simpler compaction routine, `task.md` merged into the plan
-   with no walkthrough. Baseline: the week before (`session_cost.py`, owner corrections).
+2. **Part B, the lean trial: Tilspire only (owner, 2026-12-02), starts when the owner pastes the block
+   into the Tilspire chat; runs one week.** Rules, the baseline snapshot and the end-of-week steps are
+   in `setup-audit.md` (part B). At the end: rerun `session_cost.py --project tilspire`, subtract the
+   snapshot, count `gate: fixed` commits, ask the owner for corrections, then the owner decides.
 3. **Session-model measurement** with `get_usage`, then decide the Sonnet-for-routine-chats rule.
 4. **Second-brain phase** (plan and tasks in this folder): FYI to the Nebulingo, Tilspire and Framvis
    chats, worktree live check, completion routine.
 
 ## Open questions for the owner
-- Part B project (Tilspire recommended).
+- None; waiting on the owner to paste the trial block into the Tilspire chat.
 
 ## Read first
 - [`setup-audit.md`](setup-audit.md), [`reference/setup-architecture.md`](reference/setup-architecture.md),

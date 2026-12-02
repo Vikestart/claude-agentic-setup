@@ -3,7 +3,7 @@
 Outcomes and order only; active work goes in `implementation_plan.md` when a phase is ready.
 
 **Now: setup simplification** (owner approved 2026-11-27) — part A (the cuts) done 2026-12-02, with the designer agents (`opus-high-designer` default, `opus-xhigh-designer` on
-request, so a Sonnet chat can have canvases drawn); next part B, a one-week lean trial on one project. Checklist in
+request, so a Sonnet chat can have canvases drawn); next part B, the one-week lean trial in Tilspire (owner's pick, 2026-12-02; starts when pasted). Checklist in
 [setup-audit.md](setup-audit.md). The second-brain phase waits on the owner's restart.
 
 ## Next, in order (queued 2026-09-30)
