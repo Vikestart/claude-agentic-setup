@@ -36,7 +36,14 @@ tested, committed and pushed on its own:
   falsify case pin the home it looks in) and `sync_agents_md` (`expand_imports` is used by
   `share_bundle`, `harness_parity` and the setup tests). `gemini.py` and `share_bundle` stay (DECIDE).
   `verify` 32 checks green (was 34: the cut test file and spec).
-- [ ] 5. Skill trims: orchestrator, web-audit, handover (4b goes with `context_override.py`).
+- [x] 5. Skill trims: orchestrator, web-audit, handover (4b goes with `context_override.py`).
+  Done 2026-12-02, no behaviour rule dropped: web-audit 19.7 -> 12.5 kB (tool bullets cut to what
+  `--help` does not say; the CRLF `--fix` warning, the SQL_INJECTION note and the falsify spec format
+  stay; "Maintaining the setup" shrank to a pointer, the Compress-Archive trap lives in `traps.md`),
+  orchestrator 9.7 -> 8.2 (fork and stale-definition fallbacks merged into one sentence, the "Spawning"
+  and "Proposing a roster" sections folded in), handover 8.9 -> 6.6, planner 7.7 -> 7.0. Budgets in
+  `RuleBudgets` lowered to 13 / 8.5 / 7 / 7.25 kB. Short of the ~50% / ~40% targets on purpose: the rest
+  was rules the owner's workflow uses.
 - [ ] 6. Find out why `general-purpose` ran 422 times instead of a definition.
 - [ ] 7. FYI for running chats (skills and agents changed); the owner restarts the app for the mod.
 

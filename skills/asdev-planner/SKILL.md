@@ -49,8 +49,8 @@ specific to this work.
 
 ## Verification
 - <check> — <what it proves>. Expected values derived from the source of truth, never hardcoded.
-- Every new behaviour guard falsified (`falsify.py`; an advisory check needs only a unit test), its mutations kept as a file (`scripts/falsify/<phase>.json`
-  where the project has that folder) so a reviewer re-runs every proof in one command.
+- Every new behaviour guard falsified (`falsify.py`; an advisory check needs only a unit test), its
+  mutations kept as a file (`scripts/falsify/<phase>.json`) so a reviewer re-runs every proof at once.
 - Gate: `audit_all.py --changed`, or `--since main` for release scope.
 
 ## Subagents
@@ -68,30 +68,19 @@ local → staging → production (or which stage is excluded, and why)
 
 ## The roster question
 
-Put the roster to the owner in chat **as its own question**, separate from pointing at the plan:
-
-- one line per agent: the definition (e.g. `opus-medium-executor`), the exact model release with
-  its version (e.g. Opus 5.5), its task and the files it owns;
-- for a large phase, how many fresh continuation or correction agents it expects (only the
-  10-at-once cap applies, not a total; the `asdev-orchestrator` skill has the rule);
-- or "No subagents", with the one-line reason.
-
-Approving the roster IS the owner's request to spawn it (spawn mechanics and effort checks:
-`asdev-orchestrator`).
+Put the roster to the owner in chat **as its own question**, separate from pointing at the plan: one
+line per agent (definition, exact model release with its version, task, files owned), for a large
+phase how many continuation or correction agents it expects (`asdev-orchestrator`), or "No
+subagents" with the one-line reason. Approving the roster IS the owner's request to spawn it.
 
 ## Plan review — only for an intricate, sensitive or complex plan
 
-Most plans skip this, however long. For one that qualifies, spawn a detached reviewer:
-`opus-medium-reviewer`, `opus-high-reviewer` for a sensitive plan. This is a standing
-request from the owner; no separate ask.
-
-- **Give it** the plan's path and its goal, plus the output of any mechanical sweep you ran first
-  (callers of what changes, files that match a pattern). **Never** your reasoning or the conversation.
-- **Ask it to find:** a legitimate user flow the plan would break; a gap in verification (a claim
-  with no check, or a check that cannot fail); an irreversible step with no backup or rollback; a
-  step whose order is wrong.
-- **Then:** fix what holds up; for anything you reject, say why with evidence. Tell the owner in two
-  to four lines what it found and what changed.
+Most plans skip this, however long. For one that qualifies, spawn a detached reviewer
+(`opus-medium-reviewer`; `opus-high-reviewer` for a sensitive plan) — a standing request from the
+owner, no separate ask. Give it the plan's path, its goal and the output of any mechanical sweep you
+ran first, never your reasoning. Ask it to find a legitimate user flow the plan would break, a claim
+with no check or a check that cannot fail, an irreversible step with no rollback, and a step in the
+wrong order. Fix what holds up, say why for what you reject, and tell the owner in two to four lines.
 
 ## Presenting the plan
 
@@ -122,14 +111,12 @@ halt until the owner approves (what approval covers: CLAUDE.md §1).
 5. **`changelog.md`:** append one line, `Phase N — …`, linking the reference doc if there is one.
    Near ~100 lines or at a major release or year boundary, rotate the oldest block into a dated
    reference archive. Never delete release or audit history.
-6. **Trim.** Run `python $HOME/.claude/skills/asdev-web-audit/scripts/doc_hygiene.py`
-   from the project root and fix every `OVER_BUDGET` line before carrying on — each names the file,
-   its budget and how to trim it. Shipped roadmap items are deleted (the changelog keeps the
-   history), open follow-ups leave `task.md` for the roadmap as outcomes, detail moves to the plan
-   when its item is promoted, the changelog's oldest block rotates into a dated reference archive,
-   and occasional detail in `AGENTS.md` moves to `.docs/reference/` behind a one-line pointer. Never
-   delete a decision, an open question or unshipped work — move it. If something must stay over
-   budget, say why in the walkthrough.
+6. **Trim.** Run `python $HOME/.claude/skills/asdev-web-audit/scripts/doc_hygiene.py` from the project
+   root and fix every `OVER_BUDGET` line (each names the file, its budget and how to trim it).
+   Shipped roadmap items are deleted (the changelog keeps the history), open follow-ups move from
+   `task.md` to the roadmap, and occasional detail in `AGENTS.md` moves to `.docs/reference/` behind a
+   one-line pointer. Never delete a decision, an open question or unshipped work — move it. If
+   something must stay over budget, say why in the walkthrough.
 7. **Carry on.** No fresh-chat question: the docs just updated are what a compaction falls back
    on (CLAUDE.md §1, "Compaction, not fresh chats"). Start the next
    approved phase, if any — but after the mod's note, the phase end is a

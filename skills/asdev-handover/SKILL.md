@@ -7,89 +7,63 @@ description: Hand a project over to a fresh chat — bring every .docs working d
 
 **The goal:** a new chat that reads only files can carry on without the old transcript. Whatever is
 not written down is lost, and `handover.md` is replaced next time rather than archived — so durable
-material belongs in `.docs/reference/`, and the handover only points at it. Work through the steps
-in order: each one feeds the next.
+material belongs in `.docs/reference/`, and the handover only points at it. Work through the steps in
+order: each one feeds the next.
 
 ## Before you start
 
-- **Only when the owner asks** (CLAUDE.md §1): switching machines, handing to their partner, or
-  before a long break.
-- **List every repo this session touched** — a session on one project often edits another's docs,
-  hooks or shared skills. Each one whose state changed gets steps 0–3 in its own `.docs/`; the
-  handover itself goes where the work continues.
-- **A global-setup session** (`~/.claude` itself) hands over in `~/.claude/.docs/`, which is part of
-  the shared repo `~/.claude/claude-agentic-setup`: commit there and push to `main` (`git pull
-  --rebase` first; the other maintainer sees it at their next pull).
+- **Only when the owner asks** (CLAUDE.md §1): another machine, their partner, a long break.
+- **List every repo this session touched.** Each one whose state changed gets steps 0–3 in its own
+  `.docs/`; the handover itself goes where the work continues.
+- **A global-setup session** (`~/.claude`) hands over in `~/.claude/.docs/`, part of the shared repo
+  `~/.claude/claude-agentic-setup`: commit there and push to `main` (`git pull --rebase` first).
 
 ## 0. Establish the true state — from the source, not memory
 
-- **Nothing half-done:** finish or back out any edit in progress. If a phase is mid-flight, note
-  exactly where it stopped — what is done, what is not, which files are uncommitted. Never start the
-  next phase "to save time": that work lands in a context about to be discarded.
-- **Facts, checked now — never copied from the old handover,** which only supplies the last
-  handover's date: `git status`, the branch and its sync state, the commits since then, and the
-  deployment state of local, staging and production. Verify each level — "pushed" that was only
-  committed and "deployed" that was only pushed are the usual errors; a deploy is verified by the
-  running version on the site (`asdev-release`).
+- **Nothing half-done:** finish or back out any edit in progress; if a phase is mid-flight, note
+  what is done, what is not and which files are uncommitted. Never start the next phase "to save time".
+- **Facts, checked now — never copied from the old handover** (it only gives the last handover's
+  date): `git status`, the branch and its sync state, the commits since then, and the deployment
+  state of local, staging and production. "Pushed" that was only committed and "deployed" that was
+  only pushed are the usual errors; a deploy is verified by the running version (`asdev-release`).
 - **Let the script gather them:** `python $HOME/.claude/skills/asdev-web-audit/scripts/handover.py
-  --path . --stdout` prints the factual half — branch, commits, changed files, check results —
-  straight from git, and leaves decisions and next steps to you. Merge its output into step 4 (it
-  refuses to overwrite an existing `handover.md`; see `--help`). Outside a git repository
-  (`~/.claude` itself) it has nothing to gather: run the project's own checks and record their results.
+  --path . --stdout` prints the factual half from git and leaves decisions and next steps to you
+  (it never overwrites a `handover.md`). Outside a git repository, run the project's own checks and
+  record their results.
 
 ## 1. Working documents
 
-Bring each in line with what actually shipped — the handover inherits any staleness as fact. The
-rules are `asdev-planner`'s ("Working documents", "Completing a phase"); afterwards:
-
-| File | Must say |
-|---|---|
-| `implementation_plan.md` | The one active or ready-next phase, or plainly that no plan is active. Completed phases removed — their durable facts move in step 3. |
-| `task.md` | Only that phase's open tasks. |
-| `roadmap.md` | Remaining outcomes in order, shipped ones removed, newly found future work added. |
-| `changelog.md` | One line per phase completed since the last handover, rotated as in `asdev-planner` step 5. |
-| `walkthrough.md` | The most recent completed phase only. |
-
-Create `roadmap.md` if missing; the others only if the project already uses them. Then trim until
-`doc_hygiene.py` is clean, as in `asdev-planner` step 6 — move, never delete, anything still open.
+Bring each in line with what actually shipped, by `asdev-planner`'s rules ("Working documents",
+"Completing a phase"): `implementation_plan.md` holds the one active or ready-next phase (or says no
+plan is active), `task.md` only that phase's open tasks, `roadmap.md` the remaining outcomes in order
+(created if missing), `changelog.md` one line per phase since the last handover, `walkthrough.md` the
+most recent completed phase only. Then trim until `doc_hygiene.py` is clean — move, never delete,
+anything still open.
 
 ## 2. Any other `.md` directly in `.docs/`
 
-List every `.md` directly in `.docs/` besides the five above and `handover.md`. For each, decide:
-
-- **Still needed** → keep it and update it.
-- **Holds durable material** → move that material into the reference file that owns the subject, then retire the file.
-- **Obsolete** → retire it.
-
-"Retire" means delete only when git tracks the file, so history keeps it; otherwise move it to
-`.docs/reference/archive/` or the Recycle Bin — never hard-delete untracked material. Report each
-decision in one line.
+For each besides the five above and `handover.md`: **still needed** → update it; **durable material**
+→ move it into the reference file that owns the subject, then retire the file; **obsolete** → retire
+it. Retire means delete only when git tracks it; otherwise move it to `.docs/reference/archive/`.
+Report each decision in one line.
 
 ## 3. Sweep `.docs/reference/`
 
-1. **Collect** what changed since the last handover: the commits and diff stat, the new changelog
-   lines, and this session's decisions and traps.
-2. **Record and prune** as in `asdev-planner` step 2: each durable item, decisions *with their
-   reason*, in the file that owns its subject; stale facts corrected or removed; generated files
-   only through their tool; release and audit history never removed. Where no file owns a subject,
-   create one and link it from the project's index if it has one. Put first what a new session
-   would otherwise rediscover the hard way — commands, checks, traps that cost real time.
-3. **Test it:** could a new session act correctly from `reference/` alone? If it would have to ask
-   "why did we…?", the answer belongs there, with its reason.
+Collect what changed since the last handover (commits, changelog lines, this session's decisions and
+traps) and record it as in `asdev-planner` step 2: decisions *with their reason*, in the file that
+owns the subject; stale facts corrected; generated files only through their tool; history never
+removed. Put first what a new session would otherwise rediscover the hard way. **Test it:** could a
+new session act correctly from `reference/` alone? If it would have to ask "why did we…?", the answer
+belongs there.
 
 ## 3b. The brain — what this session learned
 
-For each lesson from this session, pick one home, never two (the `asdev-brain` skill's table):
-
-- a whole subject of this codebase → `reference/` (step 3);
-- a decision with its reason, a trap, an owner correction about this project → a note in
-  `.docs/brain/`, updating an existing one rather than adding a near-duplicate;
-- the owner as a person, or how they want every project worked → one line in
-  `~/.claude/CLAUDE.personal.md`;
-- already recorded in code, git history or an instruction file → nowhere.
-
-Correct or delete a note this session proved wrong, then run `brain.py check` until it is clean.
-Notes reach another device only through git: commit them, and list any still uncommitted in State.
+Each lesson gets one home, never two (the `asdev-brain` table): a whole subject → `reference/`; a
+decision with its reason, a trap or an owner correction about this project → a note in
+`.docs/brain/` (update an existing one); the owner as a person or a rule for every project → one line
+in `~/.claude/CLAUDE.personal.md`; already in code, git history or an instruction file → nowhere.
+Correct or delete a note this session proved wrong, then run `brain.py check` until clean. Notes
+reach another device only through git: commit them, and list any uncommitted in State.
 
 ## 4. Write `.docs/handover.md`
 
@@ -110,7 +84,6 @@ Short, and linking rather than repeating — anything written only here is lost 
 
 ## Next
 1. <the immediate next step>
-2. <then>
 
 ## Open questions for the owner
 - <or "none">
@@ -121,34 +94,23 @@ Short, and linking rather than repeating — anything written only here is lost 
 
 ## 5. The paste-ready message
 
-End with a very short message in a fenced markdown block, ready to paste into the new chat — about
-five lines: the project and its path, "read `.docs/handover.md` first", the immediate next step, and
-any question waiting on the owner. Everything else belongs in the files. For example:
-
-```markdown
-myapp (C:\xampp\htdocs\myapp). Read .docs/handover.md first, then the files it lists.
-Next: Phase 141 — the plan is written and approved, start at task 1.
-Waiting on the owner: whether the old export stays after launch.
-```
+End with about five lines in a fenced markdown block: the project and its path, "read
+`.docs/handover.md` first", the immediate next step, and any question waiting on the owner.
+Everything else belongs in the files.
 
 ## Finish
 
 - Check that every path `handover.md` links to exists.
-- If the project commits `.docs/`, commit the documentation as one docs-only commit, following the
-  project's branch rules, and report the true commit and push state.
-- If this session changed the global `CLAUDE.md`, a skill or `~/.claude/agents`, add a second
-  fenced block: an FYI for the owner's other running chats. They loaded the old instructions at
-  start, keep following them, hand the old text to their subagents, and may not be offered an agent
-  definition added since. State the new rules plainly, as information rather than tasks.
-- Report one line per step (what changed, what was retired), then the paste-ready block.
-- **Start the successor**, so the owner does not have to paste:
-  - `ToolSearch` `select:mcp__ccd_session__hand_off_to_session`. If it loads, hand off with a fresh
-    context (not a fork) and the paste-ready message as the prompt, then report where the successor
-    started. If it started on a new branch in a project bound to `main`/`staging`, say so.
-  - Otherwise, if the session folder is **not** a git repository, offer the successor as a
-    `spawn_task` chip: title "Continue: <project> handover", the paste-ready message as the prompt.
-    One click from the owner starts it. It starts as a side session of this one (`detach_session`
-    refuses it), so tell the owner to use "Detach to top level" in the sidebar, or not to archive
-    this chat while the successor runs.
-  - Otherwise, the paste-ready block is the hand-off. A chip in a git project starts its session in
-    a new worktree branch, which breaks the branch rule.
+- If the project commits `.docs/`, commit the documentation as one docs-only commit by the project's
+  branch rules, and report the true commit and push state.
+- If this session changed the global `CLAUDE.md`, a skill or `~/.claude/agents`, add a second fenced
+  block, an FYI for the owner's other running chats: they loaded the old instructions at start, keep
+  following them and may not be offered a new agent definition. State the new rules plainly, as
+  information rather than tasks.
+- Report one line per step, then the paste-ready block.
+- **Start the successor** so the owner need not paste: if `mcp__ccd_session__hand_off_to_session`
+  loads (`ToolSearch`), hand off with a fresh context and the paste-ready message as the prompt and say
+  where it started. Otherwise, outside a git repository, offer a `spawn_task` chip titled "Continue:
+  <project> handover" (it starts as a side session, so tell the owner to "Detach to top level" or not
+  to archive this chat meanwhile). In a git project the paste-ready block is the hand-off: a chip
+  there starts in a new worktree branch, which breaks the branch rule.
