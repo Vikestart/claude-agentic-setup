@@ -20,6 +20,22 @@ tested, committed and pushed on its own:
 - [ ] 6. Find out why `general-purpose` ran 422 times instead of a definition.
 - [ ] 7. FYI for running chats (skills and agents changed); the owner restarts the app for the mod.
 
+**Added 2026-12-02 (owner, after moving from the Ultra to the Max plan; limits now bind, not dollars).**
+The main chat made ~92% of cached input and ~90% of output in the six weeks mined (211 B vs 16 B cache
+reads; 1.1 M turns vs 138 k), so the session model matters more than agent routing.
+- **Session model:** Sonnet 5.5 for routine chats (mechanical work, exact-spec edits, docs, fixes inside a
+  planned project); Opus 5.5 for planning, design decisions, orchestrating a phase and sensitive work.
+  Main chat at `medium`. Measure with `get_usage` (5-hour % per hour of work) before making it a rule.
+- **Executors:** Sonnet `high` or Opus `medium` is enough. `sonnet-high-executor` is therefore KEPT
+  (it was a CUT row in §2); `opus-high-executor` shrinks to debugging a `medium` attempt could not
+  crack. Sensitive code is built at Opus `medium` (or Sonnet `high` where the brief is exact) and
+  caught by the review: this settles DECIDE row 1 (the effort floor) in the owner's favour.
+- **Reviewers:** Opus, and more often at `high`: `opus-high-reviewer` becomes the usual reviewer for
+  sensitive, high-impact or cross-cutting work, no longer one per release; `opus-medium-reviewer` stays
+  for small and routine review.
+- Applied with step 3 (agents), step 5 (orchestrator) and a rewrite of `CLAUDE.shared.md` §6's effort
+  and sensitive bullets, so the rules change once and agree.
+
 **B. The lean trial, one week** — DECIDE rows 1–4 (sensitive work at `medium` with the one `high`
 review per release; falsify only for sensitive guards; the simpler compaction; `task.md` into the
 plan, no walkthrough). Ask the owner which project, or all of them; take the week before as the
@@ -105,7 +121,8 @@ Estimated result: ~11 kB → ~5 kB, about 1.5k tokens less on every turn of ever
 | fable-xhigh-executor | 2 | DECIDE: fable-high-executor took its place |
 | haiku-high-helper | 8 | CUT: its routing never took |
 | Explore override (Haiku high) | 13 | CUT: the built-in Explore does the job |
-| sonnet-high-executor, sonnet-medium-reviewer, opus-xhigh-executor, opus-max-executor, fable-max-executor | 0 | CUT |
+| sonnet-high-executor | 0 | KEEP (owner, 2026-12-02: Sonnet `high` is a main executor now) |
+| sonnet-medium-reviewer, opus-xhigh-executor, opus-max-executor, fable-max-executor | 0 | CUT |
 | opus-xhigh-reviewer, opus-max-reviewer, fable-max-reviewer | 6, 2, 1 | CUT, unless the owner wants them |
 
 Cutting 10 saves ~2 kB of descriptions on every turn and a share of budget tests and parity checks.
