@@ -83,6 +83,9 @@ skill must still work without it.
 - **Project files never repeat a path into `~/.claude`.** Only the local, uncommitted
   `.git/hooks/pre-commit` holds the scanner path; committed files name the tool and point at the
   global instructions. Repeated paths had already rotted in two projects.
+- **Design is always Opus** (owner, 2026-12-02): canvases, artifacts and planning the look of new
+  front-end on sites and software, because Opus's taste is far better. A Sonnet chat asks the owner to
+  switch before drawing; Sonnet builds only from an approved design.
 - **Routing settled 2026-12-02 (owner; setup audit step 3), superseding the effort floor, the "one
   `high` review per release" and the Haiku, `xhigh` and `max` entries below.** The owner moved from the
   Ultra to the Max plan, so limits bind. The main chat made ~92% of cached input in six weeks, agents

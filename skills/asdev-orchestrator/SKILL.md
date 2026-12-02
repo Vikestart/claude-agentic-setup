@@ -36,8 +36,8 @@ when you propose a roster: outside a plan in one line (§6), at the Planning Gat
 | Gemini, `gemini.py` | Outside Claude, asked for like an agent: a second-opinion review beside the Claude one, or exact-brief work. Nothing sensitive. |
 | `fable-*` | **Only when the owner names them**, never proposed. |
 
-Nothing that needs judgement runs below Opus: volume is not triviality. Only the main chat draws
-canvases. If a session was opened before a definition existed it may not be offered (`traps.md`):
+Nothing that needs judgement runs below Opus: volume is not triviality. Design (canvases, artifacts,
+the look of new front-end) is Opus's, and only the main chat draws canvases. If a session was opened before a definition existed it may not be offered (`traps.md`):
 say so, and never count a `general-purpose` or `Plan` fallback (inherits the session's model) as the
 final sensitive review; a `fork` inherits the session, so it is never a detached review.
 
