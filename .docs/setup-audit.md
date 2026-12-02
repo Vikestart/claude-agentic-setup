@@ -52,7 +52,9 @@ tested, committed and pushed on its own:
   research (competitor research, Tilspire databases research) or a context probe. No definition
   carries WebFetch/WebSearch on purpose, so web research is the one honest use left; the orchestrator
   roster now says so in one row. No further roster change follows from it.
-- [ ] 7. FYI for running chats (skills and agents changed); the owner restarts the app for the mod.
+- [x] 7. FYI for running chats (skills and agents changed); the owner restarts the app for the mod.
+  FYI handed to the owner 2026-12-02 (paste-ready block in the chat). Part A is complete; the app
+  restart (mod guards) and `mdsched` stay the owner's. Next: part B, the lean trial.
 
 **Added 2026-12-02 (owner, after moving from the Ultra to the Max plan; limits now bind, not dollars).**
 The main chat made ~92% of cached input and ~90% of output in the six weeks mined (211 B vs 16 B cache
