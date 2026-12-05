@@ -10,7 +10,10 @@ current work is [`setup-audit.md`](setup-audit.md); decisions with reasons are i
 - **The narrower guards (audit step 2) are not live until the owner restarts the app.** Until then the
   old guards refuse a shell heredoc holding a backslash and piped suite runners: use the Write tool,
   `patch.py` specs, `git commit -F <file>` and `quiet.py -- <cmd>`.
-- Owner-side, not done: app restart, `mdsched` (BIOS is updated, no crash since 2026-11-27).
+- Owner-side, not done: `mdsched`. The app restarted with the PC on 2026-12-04, so the narrower guards
+  should now be live (unconfirmed). PC: no blue screen since the BIOS update (last 2026-11-27), but it
+  froze in sleep (Modern Standby) twice, 2026-12-02 14:06 and 2026-12-04 19:07: unclean shutdown,
+  bugcheck 0, no dump.
 
 ## Since the last handover (one line each in [`changelog.md`](changelog.md) where a phase)
 - **Setup audit, part A done (A1 to A7):** rules cut 11.3 to 7.2 kB, narrower guards, 9 agent
