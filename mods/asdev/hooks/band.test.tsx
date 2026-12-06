@@ -754,6 +754,16 @@ for (const surface of ['terminal', 'desktop'] as const) {
     })
   }
 
+  // The Week bar's pace counts only the 09-23 hours (owner, 2026-12-06). The window is Mon 2 Nov 10:00 to
+  // Mon 9 Nov 10:00: 13 + 6 x 14 + 1 = 98 waking hours. By Wed 02:00 and Wed 08:00 alike 13 + 14 = 27 are
+  // gone (28%, where plain elapsed time says 24% and 27%), by Wed 23:30 13 + 14 + 14 = 41 (42%, not 37%).
+  for (const [hour, pace] of [[2, '28%'], [8, '28%'], [23.5, '42%']] as const) {
+    test(`${surface}: the Week pace at Wed ${hour}:00 counts only waking hours: ${pace}`, async ($: any, on) => {
+      const ui = await mount($, on, 43, morning(40), undefined, new Date(2026, 10, 4).getTime() + hour * 3600_000)
+      expect(await paced(ui, surface, '43%', pace)).toBeDefined()
+    })
+  }
+
   test(`${surface}: a plan with a 5-hour window shows no Today row`, async ($: any, on) => {
     const ui = await mount($, on, 43, morning(40), 50)
     expect(await ui.find({ text: /^Today\b/ })).toBeUndefined()

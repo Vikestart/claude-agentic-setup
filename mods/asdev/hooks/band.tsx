@@ -130,6 +130,21 @@ function dayPaceAt(now: number, from: number, to: number): number {
   const d = new Date(now)
   return Math.min(1, Math.max(0, (d.getHours() + d.getMinutes() / 60 - from) / (to - from)))
 }
+// The milliseconds of [from, to] that fall inside the 09-23 hours of a local day.
+function wakingMs(from: number, to: number): number {
+  let ms = 0
+  for (const d = new Date(from); d.setHours(0, 0, 0, 0) < to; d.setDate(d.getDate() + 1)) {
+    const a = new Date(d).setHours(DAY_FROM, 0, 0, 0), b = new Date(d).setHours(DAY_TO, 0, 0, 0)
+    ms += Math.max(0, Math.min(b, to) - Math.max(a, from))
+  }
+  return ms
+}
+// The week bar's pace: the share of the window's 09-23 hours gone, so the line stands still at night
+// like the Today rows' (owner, 2026-12-06). The 5-hour bar stays on plain elapsed time.
+function weekPaceAt(now: number, resets: number, span: number): number | undefined {
+  const start = resets - span, total = wakingMs(start, resets)
+  return total > 0 ? Math.min(1, Math.max(0, wakingMs(start, Math.min(now, resets)) / total)) : undefined
+}
 // Days whose hours start before `end`, from the day of `from`.
 function daysBefore(from: number, end: number): number {
   let n = 0
@@ -624,9 +639,10 @@ export const register: Register = on => {
     for (const r of rateLimits) {
       const resets = r.resetsAt ? Date.parse(r.resetsAt) : NaN
       const span = windowMs(r.kind, resets)
-      const pace = span && !Number.isNaN(resets)
+      const waking = r.kind === 'seven_day' && span && !Number.isNaN(resets) ? weekPaceAt(now, resets, span) : undefined
+      const pace = waking ?? (span && !Number.isNaN(resets)
         ? Math.min(1, Math.max(0, 1 - (resets - now) / span))
-        : undefined
+        : undefined)
       // A figure from a window that has since reset says nothing about the new one.
       const gone = resets <= now
       const used = gone ? 0 : r.percentUsed / 100
@@ -650,7 +666,7 @@ export const register: Register = on => {
         alt: (when ? `resets in ${when}` : '') + (pace === undefined ? '' : `, pace ${Math.round(pace * 100)}%${ahead ? ', ahead of pace' : ''}`),
         tip: `${gone ? 'Reset since the last figure' : `${r.percentUsed}% used`}${when ? `, resets in ${when}` : ''}`
           + (old && !gone ? ' (last known)' : '')
-          + (pace === undefined ? '' : ` · second figure and arrow: ${Math.round(pace * 100)}% of the window gone · `
+          + (pace === undefined ? '' : ` · second figure and arrow: ${Math.round(pace * 100)}% of the ${waking === undefined ? 'window' : `week's ${DAY_FROM}:00-${DAY_TO}:00 hours`} gone · `
             + (ahead ? 'ahead of pace: at this rate it runs out before the reset' : 'left of it, it lasts until the reset')),
       })
     }
