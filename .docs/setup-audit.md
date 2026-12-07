@@ -191,7 +191,7 @@ Estimated result: ~11 kB → ~5 kB, about 1.5k tokens less on every turn of ever
 | Explore override (Haiku high) | 13 | CUT: the built-in Explore does the job |
 | sonnet-high-executor | 0 | KEEP (owner, 2026-12-02: Sonnet `high` is a main executor now) |
 | sonnet-medium-reviewer, opus-xhigh-executor, opus-max-executor, fable-max-executor | 0 | CUT |
-| opus-xhigh-reviewer, opus-max-reviewer, fable-max-reviewer | 6, 2, 1 | CUT, unless the owner wants them |
+| opus-xhigh-reviewer, opus-max-reviewer, fable-max-reviewer | 6, 2, 1 | CUT, unless the owner wants them (`opus-xhigh-reviewer` restored 2026-12-07) |
 
 Cutting 10 saves ~2 kB of descriptions on every turn and a share of budget tests and parity checks.
 

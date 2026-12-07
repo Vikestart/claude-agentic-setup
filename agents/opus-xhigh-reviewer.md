@@ -1,6 +1,6 @@
 ---
 name: opus-xhigh-reviewer
-description: Read-only detached review at Opus xhigh effort. Only when the user names it — opus-medium-reviewer is the default reviewer, opus-high-reviewer the one that ends sensitive work.
+description: Read-only detached review at Opus xhigh effort. Only when the user asks for it — never proposed; opus-high-reviewer is the usual reviewer for sensitive work, opus-medium-reviewer for small and routine review.
 model: opus
 effort: xhigh
 tools: Bash, Read, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools
