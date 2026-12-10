@@ -6,6 +6,25 @@ Outcomes and order only; active work goes in `implementation_plan.md` when a pha
 request, so a Sonnet chat can have canvases drawn); next part B, the one-week lean trial in Tilspire (owner's pick, 2026-12-02; starts when pasted). Checklist in
 [setup-audit.md](setup-audit.md). The second-brain phase waits on the owner's restart.
 
+## Privacy and legal rules for `asdev-blueprints` and the audit (owner, 2026-12-10)
+
+Principles every project follows, now and later, even where none applies yet. To be written into the
+blueprint contracts, with a scanner check where code can show a breach.
+- **Age at sign-up** (COPPA and similar): an age check, the minimum age set in the admin panel.
+- **No third-party fonts:** all fonts served from our own server; nothing sent to an outside provider
+  without consent. Scanner candidate (no rule today; house style already says self-host).
+- **Unsubscribe in every email we send,** leading to a page to unsubscribe or manage subscriptions.
+- **Renewal terms beside every price** (pricing page and anywhere else): "Renews automatically until
+  cancelled."
+- **Analytics stays coarse:** never keystrokes or detail that could count as wiretapping.
+- **Uploads:** steps that reduce the risk of users uploading copyrighted material we answer for.
+- **GDPR and similar laws, in full.** `privacy-legal.md` covers consent, export, deletion, retention and
+  legal pages; it says nothing on breach notice, processor agreements, the record of processing, lawful
+  basis, correction and objection, impact assessments, transfers abroad, children, or US rules (CCPA, the
+  Global Privacy Control signal).
+- Open: whether security and receipt emails carry a "manage preferences" link instead of a switch that
+  would turn them off (recommended).
+
 ## Next, in order (queued 2026-09-30)
 
 1. **Self-started fresh sessions** (owner request 2026-09-30) — waiting on the vendor. Found
