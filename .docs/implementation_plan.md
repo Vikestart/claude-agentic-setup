@@ -164,6 +164,11 @@ recommended default age (16 would have refused 13–15-year-olds where the law a
   no nudging) apply to every account. Step 3 reads Nebulingo's `wip/l2-unsubscribe` (its /email
   page) the same way before writing `notify.email-preferences`.
 - Model: done, the owner switched this chat back to Opus 5.5 (2026-12-10).
+- **Built differently from step 3 as written (2026-12-10), following Nebulingo's L2 /email page:**
+  *every* email carries the footer, so there are no named exceptions (mail with no account behind it
+  links to the plain preferences page); the token does not expire (bound to the secret and base URL),
+  which meets CASL's 60 days; always-sent kinds carry no `List-Unsubscribe` header. Step 2's contracts
+  went into a new `references/compliance.md`, since `privacy-legal.md` would have passed ~45 kB.
 - Later: whether the scanner becomes blocking, once the projects have their allowlists.
 
 Step 1's other findings go into steps 2–4 as written in

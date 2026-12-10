@@ -1,6 +1,6 @@
 # Notifications — platform contract
 *Part of the `asdev-blueprints` skill. Tier 1. Read this before scaffolding, auditing, or building
-any of: notify.user, notify.admin, notify.email.*
+any of: notify.user, notify.admin, notify.email, notify.email-preferences.*
 
 ## 1. Scope and timing
 
@@ -41,6 +41,87 @@ to the same recipient about the same thing (a queue that keeps filling up) coale
 an incrementing count, rather than flooding the inbox with duplicates. The "who is currently an admin"
 predicate is re-checked at the moment of every privileged write, not only when the notification was
 first considered — a demotion, lock, or deletion between the check and the write must win.
+
+### `notify.email-preferences` — every email carries a way to manage it
+
+**Every email the platform sends carries a footer link,** whatever triggered it, support-mailbox replies
+included. The one sender (`mail.transport`) appends it, so no caller can forget it.
+
+**Kinds live in one registry,** for example a constant. Each kind has a label, a line saying what it is,
+and whether a user may switch it off. A test fails when a send call names no registered kind. An
+unknown kind is sent as "always sent", and the test is what catches it.
+
+**Always-sent kinds** are sign-up, address checks, password resets, security and sign-in notices, and
+receipts.
+- Their footer says the email is about the account and so is always sent, and links to "Manage your
+  emails".
+- They carry **no** `List-Unsubscribe` header: an inbox Unsubscribe button on a password reset would
+  promise something the service does not do.
+
+**Switchable kinds** are ticket updates, notifications and digests.
+- Their footer has "Unsubscribe from these emails" and "Manage your emails".
+- They carry `List-Unsubscribe` (an HTTPS URI) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+
+**Marketing** is opt-in first: an unticked box, separate from accepting the terms, recorded in the
+consent store (`privacy.consent`). It is also one-click to leave, and every message carries the
+sender's postal address.
+
+**Mail with no account behind it** (a guest's request, the final deletion receipt) links to the plain
+preferences page, which explains each kind.
+
+**The signed link:** `/email?u=<id>&t=<token>[&k=<kind>]`.
+- **The token is the only authority.** It is an HMAC under a subkey of a dedicated server secret, over
+  the site's base URL and the user id, so a staging link never works on production. The page needs no
+  sign-in.
+- **It does not expire.** It must work for at least 60 days after sending. Rotating the secret or
+  changing the base URL voids every link already sent, so plan either knowing that. The plain page and
+  the signed-in settings still work.
+- `k` only picks the first question. It is not signed, and it cannot reach an always-sent kind.
+
+**The endpoint:**
+- **A GET only reads.** Mail scanners and link previews open every link.
+- `set` (POST) switches one kind.
+- The one-click `unsubscribe` takes the single field `List-Unsubscribe=One-Click`, as `multipart/form-data`
+  or urlencoded. It switches that one kind off and answers directly: no redirect, and no cookie or
+  sign-in expected.
+- **Its CSRF carve-out is written down and as narrow as the request:** this endpoint, this action, POST,
+  the two body types matched exactly, and a body cap of about 1 KiB. A request that carries a session
+  still needs its CSRF token.
+- A bad, missing, other-user or deleted-account token gets the same refusal, word for word, so the
+  endpoint cannot probe for accounts.
+- Only failed token checks are rate-limited. One-click POSTs arrive from a few shared mail-provider
+  addresses, so metering them all would block real unsubscribes.
+- **No feature kill switch covers it** (`admin.kill-switches`). Switching a feature off never switches
+  off a person's way to stop mail.
+
+**The page:**
+- It opens on one question ("Unsubscribe from ticket updates?") with one button. After it comes
+  "You're unsubscribed", with Undo and "Manage all emails", which lists every kind; always-sent kinds
+  are shown as such, with the reason.
+- It shows no full email address: a forwarded email carries the link.
+- It sets `<meta name="referrer" content="same-origin">` on this route only. That keeps the token in
+  the URL from every other site.
+
+**Honoured at once.** The sender reads the preference when it sends, not when the email was queued.
+
+**A suppression list,** wherever marketing is sent. An address that left marketing, bounced hard or
+complained is kept as a keyed hash of the normalised address. The list outlives account deletion, has
+its own retention row and its own entry in the records register (`privacy.records`).
+
+**The inbox's Unsubscribe button needs DKIM to sign both headers.** That is a mail-server setting, an
+owner action. The footer link works either way.
+
+| Duty | Law | Level |
+|---|---|---|
+| Marketing: opt-out works at least 30 days after sending, honoured within 10 business days; the sender's postal address | CAN-SPAM, 15 U.S.C. 7704; FTC compliance guide | L |
+| Canada: unsubscribe works at least 60 days, honoured within 10 business days | CASL s.11 | L |
+| Australia: a functional unsubscribe; 30 days and 5 business days | Spam Act 2003 s.18 | U |
+| Norway: prior consent for marketing email, with a narrow existing-customer exception | markedsføringsloven § 15 | S |
+| One-click: `List-Unsubscribe` (HTTPS) and `List-Unsubscribe-Post`, both under DKIM; no cookies or sign-in; no redirect | RFC 8058 | L |
+| Open pixels and tracked links need consent | ePrivacy Directive Art. 5(3); EDPB Guidelines 2/2023 | L |
+| Objection to direct marketing is absolute | GDPR Art. 21 | C |
+
+*Checked 2026-12-10. Levels as in [compliance.md](compliance.md) §1.*
 
 ## 3. Invariants
 
@@ -100,6 +181,23 @@ first considered — a demotion, lock, or deletion between the check and the wri
    new user-owned data: route it through `privacy-legal.md`'s export/erasure inventory rather than
    assuming it's exempt because it "is just a notification."
 
+9. **The one sender appends the email footer, and a test ties every send call to a registered kind.**
+   A footer left to each caller is missing from the next new email, and nobody sees that from inside.
+
+10. **A GET never changes an email preference.** Mail scanners and link previews open every link in a
+    message. A GET that unsubscribes would unsubscribe every reader whose provider scans mail.
+
+11. **An always-sent email carries no `List-Unsubscribe` header.** The inbox would show an Unsubscribe
+    button on a password reset, promising something the service will not do.
+
+12. **The one-click carve-out takes both RFC 8058 body types, and nothing wider.** A first carve-out
+    accepted only the urlencoded form. Providers using the RFC's preferred multipart encoding got a 405,
+    and their readers stayed subscribed while believing they had left (a release review, 2026-12-10).
+
+13. **The preferences page uses `same-origin` as its referrer policy, never `no-referrer`.** Under
+    `no-referrer` browsers send `Origin: null` on the page's own POSTs. An origin check refuses that as
+    cross-origin, so every button on the page fails.
+
 ## 4. Reference implementations
 
 *Pointers into the author's own repositories live in the optional `local/pointers/<name>.md` overlay,
@@ -121,6 +219,10 @@ build and why, not where one team's copy happens to sit.*
 4. **Optional email channel.** See `notify.email` below — default off until a project has an actual
    need for out-of-band delivery, because every email channel added is a consent/quota surface that
    has to be maintained (see §6).
+5. **Marketing email.** Default: none. If a project sends any: opt-in first, the suppression list, the
+   postal address, and a minimum age of 16 (`privacy.age-gate`).
+6. **Link lifetime.** Default: no expiry; the token is bound to the secret and the base URL. A
+   project that wants an expiry keeps it above 60 days.
 
 ## 6. Gaps and design briefs — notify.email
 
@@ -133,9 +235,8 @@ The shape, if a project needs it: treat the email send as an optional side effec
 emission call, gated by three independent conditions, all of which must hold — (a) the notification's
 `kind` is on a small allowlist of kinds worth an email (most in-app notifications are not urgent
 enough to also justify an email); (b) the recipient has not opted out of email for that kind or
-globally (a `notification_email_opt_out` style column or table — this is exactly the consent surface
-`privacy-legal.md` governs, so route the toggle and its default through that file's consent model
-rather than inventing a second one); (c) the project's `mail.transport` capability (`foundation.md`)
+globally (the `notify.email-preferences` registry and its switches — the one preferences surface,
+never a second one); (c) the project's `mail.transport` capability (`foundation.md`)
 reports mail as actually configured. The send itself goes through `mail.transport`'s one `send()`
 function like every other outbound mail, is best-effort exactly like the in-app emission (a failed
 email must never fail the notification, which must never fail the domain write), and is rate-limited
@@ -151,3 +252,4 @@ the existing seam, not a parallel feature.
 | `notify.user` | 1 | a signed-in user can see and clear unread notifications about events staff or the system triggered on their behalf, with emission that never rolls back the domain write it reports |
 | `notify.admin` | 1 | the same persistence seam, addressed to a re-checked current-admin audience, covering at minimum a failure/attention condition a background process can reach on its own |
 | `notify.email` | 1 | an optional, opt-in, best-effort email side effect on a small allowlist of kinds, routed through `mail.transport` and `privacy-legal.md`'s consent model — design brief only (see §6) |
+| `notify.email-preferences` | 1 | every email carries a footer link from the one sender; kinds in one tested registry; always-sent kinds say so and carry no `List-Unsubscribe`; switchable and marketing kinds carry RFC 8058 one-click; a signed, non-expiring, signed-out link whose GET changes nothing; a narrow written CSRF carve-out; uniform refusals; no kill switch over it; marketing opt-in first with a postal address and a suppression list |

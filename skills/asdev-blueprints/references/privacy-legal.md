@@ -22,6 +22,10 @@ slip to Tier 2:
   `/terms`, `/privacy` and `/refund` with a crawler that does not run JavaScript. If billing (Tier 3) is anywhere on the
   roadmap, the legal set is on the critical path long before the first checkout.
 
+The other privacy duties — third-party requests, analytics limits, the age gate, minors' defaults, the records register,
+the remaining data-subject rights, breaches, privacy signals, and notice and takedown — are in
+[compliance.md](compliance.md), with a duties table per contract.
+
 Out of scope here: pricing copy ([billing.md](billing.md)), auth/session/rate-limit mechanics (`identity.md`), the admin
 audit log and admin views of this data (`admin.md`), notification delivery (`notifications.md`), support-ticket storage
 (`support.md`). Code style is `asdev-conventions`; planning gates, `.docs/` layout and deploy topology are the global
@@ -199,6 +203,12 @@ worth listing. Pricing is [billing.md](billing.md)'s.
 - **Licence attribution is derived from what was actually rendered**, not from a static source→licence table. A
   per-surface credit driven by the rendered rows' own provenance column is correct in both directions; a lookup table is
   wrong in both.
+- **Who runs the service, permanently reachable:** the operator's name, geographic address, email address, and company
+  register and VAT numbers where they exist, on a page every footer links to. The EU requires this of any online service
+  (e-Commerce Directive Art. 5, read in the official text 2026-12-10); marketing email also carries the postal address
+  (`notify.email-preferences`).
+- **The privacy page reads the records register** (`privacy.records`) for its purposes, processors and hosts, rather
+  than keeping its own list.
 
 ### 2.6 `legal.reconciliation`
 
@@ -342,6 +352,8 @@ build and why, not where one team's copy happens to sit.*
 | Statutory accounting period | **Unpromised until an accountant confirms it** | Leave it blank rather than inventing a number. |
 | Who publishes the subprocessor list | **A maintained page**, not inline policy text | Vendor facts move; a linked page changes without a policy revision. |
 | Arming the retention runner | **Owner → counsel → supervised dry run → arm** | Then schedule daily apply. Removing the env flag is the kill switch. |
+| A representative abroad | **Owner asks a lawyer** | A controller outside the UK offering services there may need a UK representative (UK GDPR Art. 27; not checked). A controller outside the EU needs an EU one (GDPR Art. 27, official text) unless its processing is occasional and low-risk; whether the EEA Agreement makes a Norwegian operator "inside" for this was not checked. The DSA representative is `content.notice-action`'s. |
+| Data protection impact assessment | **Only for high risk** | See [compliance.md](compliance.md) §5. |
 
 ## 6. Gaps and design briefs
 
@@ -388,5 +400,5 @@ other jobs. Coordinate with `identity.md`, which owns the token tables themselve
 | `privacy.export` | 1 | One declared inventory shared with deletion, a throwing parity assertion, every user-referencing column classified or explicitly excluded, password-re-authenticated, preflighted, streamed, containing no credentials or third-party identities. |
 | `privacy.deletion` | 1 | Request → re-auth → cancellable grace → database-clock due date → snapshot/erase/strict-anonymise/verify/delete in one transaction that rolls back on any failed postcondition, files purged post-commit, receipt recorded, legal hold pseudonymised under a dedicated fail-closed secret. |
 | `privacy.retention` | 1 | A committed retention matrix, a CLI runner dry by default and armed only by a machine-local flag, bounded restartable batches under a schema-namespaced advisory lock, a counts-only status record, and an orphan/PII scan that reports its own coverage. |
-| `legal.pages` | 1 | Terms, Privacy, Refund and Licences server-rendered from single-source copy, routed in every routing layer, working with JavaScript disabled, each carrying a last-updated date. |
+| `legal.pages` | 1 | Terms, Privacy, Refund and Licences server-rendered from single-source copy, routed in every routing layer, working with JavaScript disabled, each carrying a last-updated date; the operator's name, address, email and register numbers reachable from every page; the privacy page reads the records register. |
 | `legal.reconciliation` | 1 | A reconciliation document exists, and the project's phase checklist requires any logging/retention/export/provider change to update the affected policy sections in the same phase. |

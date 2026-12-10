@@ -59,9 +59,18 @@ PWA <yes/no> · admin i18n <yes/no>
 | `privacy.retention` | todo | | | |
 | `legal.pages` | todo | | | |
 | `legal.reconciliation` | todo | | | |
+| `privacy.third-party` | todo | | | |
+| `privacy.analytics` | todo | | | |
+| `privacy.age-gate` | todo | | | |
+| `privacy.minors` | todo | | | |
+| `privacy.records` | todo | | | |
+| `privacy.rights` | todo | | | |
+| `privacy.breach` | todo | | | |
+| `privacy.signals` | todo | | | |
 | `notify.user` | todo | | | |
 | `notify.admin` | todo | | | |
 | `notify.email` | todo | | | |
+| `notify.email-preferences` | todo | owner action: DKIM signs List-Unsubscribe and List-Unsubscribe-Post | | |
 
 ## Tier 2 — before public launch
 
@@ -93,6 +102,7 @@ PWA <yes/no> · admin i18n <yes/no>
 | `billing.referrals` | todo | | | |
 | `auth.sso` | todo | no reference implementation yet — see identity.md §6 | | |
 | `support.email` | todo | see support.md §6 | | |
+| `content.notice-action` | todo | n/a when nothing user-made is shown beyond staff; owner actions: US agent (renew every 3 years), EU representative, abuse-material reporting | | |
 | `game.xp-levels` | todo | | | |
 | `game.achievements` | todo | | | |
 | `game.streaks` | todo | | | |

@@ -161,9 +161,18 @@ reference file before touching the capability.
 | `privacy.retention` | committed retention matrix + runner with dry-run default and bounded batches | privacy-legal.md |
 | `legal.pages` | terms, privacy, refund, licences, cookie policy — server-rendered, JS-off | privacy-legal.md |
 | `legal.reconciliation` | policy and code change in the same phase | privacy-legal.md |
+| `privacy.third-party` | no outside host before consent bar a per-page necessary class; all else self-hosted | [compliance.md](references/compliance.md) |
+| `privacy.analytics` | aggregate counters only; no keystrokes, replay or trackers | compliance.md |
+| `privacy.age-gate` | neutral age screen on every account door; nothing kept | compliance.md |
+| `privacy.minors` | high-privacy, no-nudge defaults for every account | compliance.md |
+| `privacy.records` | committed register of purposes and parties the pages read | compliance.md |
+| `privacy.rights` | correction, objection, withdrawal; request log on the DB clock | compliance.md |
+| `privacy.breach` | runbook, 72-hour clock, a log of every breach | compliance.md |
+| `privacy.signals` | Global Privacy Control declines consented categories | compliance.md |
 | `notify.user` | one persistence seam, best-effort emitters, inbox + badge + mark-read | [notifications.md](references/notifications.md) |
 | `notify.admin` | same seam, admin audience | notifications.md |
 | `notify.email` | optional email channel under consent and quotas | notifications.md |
+| `notify.email-preferences` | a manage link in every email; one-click unsubscribe | notifications.md |
 
 **Tier 2 — before public launch**
 
@@ -197,6 +206,7 @@ verification read `/terms`, `/privacy`, `/refund` and `/pricing` without JavaScr
 | `billing.referrals` | reward on the friend's first paid invoice, clawback, self-referral refused | billing.md |
 | `auth.sso` | Google / Apple sign-in — **design brief only** | identity.md §6 |
 | `support.email` | support mailbox in Admin — live IMAP/SMTP view, stores nothing, no delete | support.md §6 |
+| `content.notice-action` | report, takedown queue, reasons, counter-notice; owner registrations | compliance.md |
 | `game.xp-levels` | events ledger → derived XP and level, server-computed | engagement.md |
 | `game.achievements` | idempotent awards keyed by (user, achievement), evaluated from the ledger | engagement.md |
 | `game.streaks` | daily-activity calendar in the user's timezone, optional freezes | engagement.md |
@@ -228,6 +238,8 @@ first thing an audit checks the code against:
 16. **Consuming a single-use thing — a reset token, a recovery code, a claim, an invite seat — is a conditional write judged on affected rows, under the row lock.** A read-then-update produced findings in three separate codebases independently. *(identity, machine-api, billing)*
 17. **Anything enforced lives in a committed machine-readable artifact the code loads, never only in prose.** The read policy's prose copy drifted from its JSON (33 vs 34 blocked tables) while the JSON stayed right; the same rule is why the secrets policy is a test and the retention matrix has a runner. *(machine-api, foundation, privacy-legal)*
 18. **The master key lives in `.env`; the individual secrets live encrypted in the database.** Operator configuration — mailbox credentials, provider keys, integration tokens — is admin-editable and diagnosable in the panel, stored under a per-purpose key derived from the master secret, with the `.env` value as a field-by-field fallback. "Secrets live in the `.env`" was a mis-statement; plaintext in the database is the defect. *(admin, foundation; owner decision 2026-08-23)*
+19. **No browser request to another host before consent,** except what an action the user asked for needs, on that page only and named in the records register. *(compliance)*
+20. **Every email carries a link to manage it,** appended by the one sender. *(notifications)*
 
 ## 7. Decisions already taken (defaults — the owner overrides per project)
 
@@ -251,28 +263,9 @@ first thing an audit checks the code against:
   verifies that every repository path the overlay cites still exists (`--projects-root` says where to
   look). It checks that pointers *exist*, not that they are right. Run it after editing any reference,
   and whenever a pointed-to file moves.
-- **Editing the frontmatter description:** keep it under ~1,500 characters — the harness truncates
-  the skills listing at roughly 1,535, and anything past the cut (measured 2026-08-23, when the
-  exclusions fell off the end) is invisible to triggering. Re-measure after an edit that changes
-  what the description **claims** — its scope, its trigger conditions, its exclusions or the
-  capability list. A pure wording or tone change does not earn a 63-run probe. When it does, run
-  `python scripts/trigger_probe.py local/evals/trigger-eval.json --skill asdev-blueprints --runs 3`
-  (threads, sandboxed `claude -p`, only the Skill tool allowed — the runs can decide but not act).
-  The probe is generic and takes any query file; the query set itself lives in the `local/` overlay,
-  so point it at your own file if you do not have that overlay installed.
-  Baseline to beat: **21/21** (measured 2026-08-27, 3 runs/query, fable-5) — every should-trigger
-  query at 100%, and every should-not query either using no skill or correctly deferring to
-  `asdev-conventions` / `asdev-web-audit`, which the probe reports per row. ⚠️ A score only means something
-  if the runs reached the model: an expired CLI session turned every run into a 7-second auth error
-  and the probe published **10/21**, which reads exactly like a description regression and invites a
-  "fix" to something that was never broken. `trigger_probe.py` now detects an errored run and
-  **aborts with exit 2** rather than scoring it — if it aborts, sign in again and re-run. Three
-  measurement traps, all
-  paid for: skill-creator's `run_loop.py` is useless on Windows (it waits on pipes with `select()`
-  and scores every run not-triggered), and a detector that asks "was *a* skill used and does this
-  skill's name appear in the output" is wrong in both halves — the name is in every run's
-  available-skills list, and another skill's invocation reads as this one's. Compare the actual
-  `input.skill` of the `Skill` tool call, as `trigger_probe.py` now does.
+- **Editing the frontmatter description:** keep it under ~1,500 characters, and read
+  [MAINTENANCE.md](MAINTENANCE.md) first: when to re-run the trigger probe, its baseline, and three
+  measurement traps.
 - **The skill is self-contained; project paths are examples, never dependencies.** Everything needed
   to scaffold, audit or build — every contract, invariant, procedure and template — lives in this
   directory and must be usable with no project open. The paths in §4 of each reference and in
