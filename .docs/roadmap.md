@@ -2,7 +2,7 @@
 
 Outcomes and order only; active work goes in `implementation_plan.md` when a phase is ready.
 
-**Now: privacy and legal rules** in the blueprints and the audit (owner, approved 2026-12-10; next step 1, checking the law), in [implementation_plan.md](implementation_plan.md). **Then: setup simplification** (owner approved 2026-11-27) — part A (the cuts) done 2026-12-02, with the designer agents (`opus-high-designer` default, `opus-xhigh-designer` on
+**Now: privacy and legal rules** in the blueprints and the audit (owner, approved 2026-12-10; law checked, next step 2, after the plan's open decisions), in [implementation_plan.md](implementation_plan.md). **Then: setup simplification** (owner approved 2026-11-27) — part A (the cuts) done 2026-12-02, with the designer agents (`opus-high-designer` default, `opus-xhigh-designer` on
 request, so a Sonnet chat can have canvases drawn); next part B, the one-week lean trial in Tilspire (owner's pick, 2026-12-02; starts when pasted). Checklist in
 [setup-audit.md](setup-audit.md). The second brain's project part is under Waiting.
 

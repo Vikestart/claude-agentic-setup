@@ -1,11 +1,13 @@
 # Tasks — privacy and legal rules in the blueprints and the audit
 
 The plan is [implementation_plan.md](implementation_plan.md). Written 2026-12-10; waiting for the
-detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 1.
+detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 2,
+after the two open decisions in the plan.
 
 - [x] Plan review (`opus-high-reviewer`), findings taken in
 - [x] Owner approval (decisions in the plan's "Decided")
-- [ ] 1. Check the law: sources and dates for every claim
+- [x] 1. Check the law: sources and dates for every claim
+      ([privacy-legal-sources.md](reference/privacy-legal-sources.md))
 - [ ] 2. `privacy-legal.md`: age gate, analytics, third party, records, rights, breach, signals, takedown
 - [ ] 3. `notifications.md`: email preferences and unsubscribe
 - [ ] 4. `billing.md`: renewal terms and cancellation

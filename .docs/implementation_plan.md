@@ -151,4 +151,13 @@ recommended default age (16 would have refused 13–15-year-olds where the law a
 - An age screen can be lied to; the contract says so rather than claiming verification.
 
 ## Open decisions
+- **Before step 2 (asked 2026-12-10):** the age screen also keeps "16 or over" as a yes/no, and only
+  those accounts are offered consent-based extras such as marketing email (recommended). The minors'
+  defaults (no profiling, no nudging, most private setting) then apply to every account, so no
+  "under 18" is stored; a project that wants profiling must add that flag first.
+- **Before step 2 (asked 2026-12-10):** switch this chat back to Opus for writing the rules
+  (recommended, as decided above; it is on Sonnet at `high` since the compaction).
 - Later: whether the scanner becomes blocking, once the projects have their allowlists.
+
+Step 1's other findings go into steps 2–4 as written in
+[privacy-legal-sources.md](reference/privacy-legal-sources.md), "What step 1 changes in the plan".
