@@ -1,8 +1,8 @@
 # Tasks — privacy and legal rules in the blueprints and the audit
 
 The plan is [implementation_plan.md](implementation_plan.md). Written 2026-12-10; waiting for the
-detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 2,
-after the two open decisions in the plan.
+detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 2 (both
+decisions settled 2026-12-10: Nebulingo's age check is the reference; this chat is on Opus).
 
 - [x] Plan review (`opus-high-reviewer`), findings taken in
 - [x] Owner approval (decisions in the plan's "Decided")

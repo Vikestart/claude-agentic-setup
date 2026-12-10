@@ -151,12 +151,19 @@ recommended default age (16 would have refused 13–15-year-olds where the law a
 - An age screen can be lied to; the contract says so rather than claiming verification.
 
 ## Open decisions
-- **Before step 2 (asked 2026-12-10):** the age screen also keeps "16 or over" as a yes/no, and only
-  those accounts are offered consent-based extras such as marketing email (recommended). The minors'
-  defaults (no profiling, no nudging, most private setting) then apply to every account, so no
-  "under 18" is stored; a project that wants profiling must add that flag first.
-- **Before step 2 (asked 2026-12-10):** switch this chat back to Opus for writing the rules
-  (recommended, as decided above; it is on Sonnet at `high` since the compaction).
+- **Decided (owner, 2026-12-10, "I agree"), supersedes the age-gate bullet in step 2:**
+  `privacy.age-gate` takes Nebulingo's L1 age check (merged to its staging 2026-12-10;
+  `.docs/reference/accounts.md` there, § The age check at sign-up) as the reference: month and year
+  selects listing every year from this one back (neutral), on both the password and the SSO door
+  (asked again on the SSO completion screen if the answer was lost on the way); **nothing about the
+  answer is kept**, not even "confirmed at or above N" (replaces the plan's line); a signed cookie
+  holding only when a block began, its length an admin setting where lowering it or 0 frees blocked
+  browsers; admin-made and test accounts exempt. The GDPR Art. 8 gap is closed by the minimum, not a
+  stored flag: a project that offers anything consent-based (a marketing opt-in) sets its minimum to
+  16, as Nebulingo does; 13 stays the floor for a project with none. Minors' defaults (no profiling,
+  no nudging) apply to every account. Step 3 reads Nebulingo's `wip/l2-unsubscribe` (its /email
+  page) the same way before writing `notify.email-preferences`.
+- Model: done, the owner switched this chat back to Opus 5.5 (2026-12-10).
 - Later: whether the scanner becomes blocking, once the projects have their allowlists.
 
 Step 1's other findings go into steps 2–4 as written in
