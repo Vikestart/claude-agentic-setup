@@ -14,6 +14,11 @@ analytics only, a notice-and-takedown route for uploads, and the GDPR (and simil
   turns them off; marketing email needs opt-in first and a one-click unsubscribe.
 - One planned phase, written on Opus; a detached `opus-high-reviewer` review of the plan first
   (done 2026-12-10, see "Review").
+- **Approved 2026-12-10** with the open decisions settled: §8's trigger-probe paragraph moves to a
+  tracked `MAINTENANCE.md`; default minimum age 13; the scanner stays advisory until the projects
+  have their allowlists. The owner's projects serve the whole world, the US included, so the US
+  takedown agent registration (and its three-year renewal) is an owner action for **every** project
+  that hosts user uploads.
 
 ## Scope
 - In: `asdev-blueprints` contracts, invariants, manifest rows, `self_test.py` and the local reference
@@ -146,11 +151,4 @@ recommended default age (16 would have refused 13–15-year-olds where the law a
 - An age screen can be lied to; the contract says so rather than claiming verification.
 
 ## Open decisions
-- **SKILL.md budget:** move §8's trigger-probe paragraph to a tracked `MAINTENANCE.md`
-  (recommended, keeps it shared), or raise the 27 kB budget by ~1.5 kB.
-- **Default minimum age:** 13, the legal floor for a contract-based sign-up (recommended); a project
-  that relies on consent or targets one country raises it in the admin.
-- **US takedown agent:** an owner action only where a project serves the US and hosts user uploads
-  (recommended), or for every project with uploads.
-- **Scanner blocking:** stays advisory until the projects have their allowlists (recommended), then
-  the owner decides.
+- Later: whether the scanner becomes blocking, once the projects have their allowlists.
