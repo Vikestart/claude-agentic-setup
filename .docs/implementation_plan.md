@@ -1,147 +1,156 @@
-# Implementation plan — a second brain in each project's `.docs/`
+# Implementation plan — privacy and legal rules in the blueprints and the audit
 
-**Goal:** what Claude learns about a project lives in that project's `.docs/brain/`, as linked notes
-you can read, search and open as a graph in Obsidian, and travels with the repo to every device.
-Today it is scattered over 14 hidden memory folders under `~/.claude/projects/` (193 files, 515 kB;
-Nebulingo 66, Tilspire 55), outside git, and partly duplicating `.docs/reference/`.
+**Goal:** every project, now and later, follows a written set of privacy and legal rules: age at
+sign-up, no third-party requests without consent (except what an action the user asked for needs),
+an unsubscribe or preferences link in automated email, renewal terms beside recurring prices, coarse
+analytics only, a notice-and-takedown route for uploads, and the GDPR (and similar) duties
+`privacy-legal.md` does not cover yet. The rules live where projects already look
+(`asdev-blueprints`); the scanner flags what code can show.
 
-**Decided (owner, 2026-11-17):**
-- A second brain inside each project's `.docs/`, like Obsidian or Graphify. The open decisions were
-  settled on the recommendations: the harness's own memory pointed at `.docs/brain/`, committed to
-  git, a code graph on the roadmap.
-- The reason the owner gave: in the repo, the brain is not tied to one device.
-- No agents: Nebulingo, Tilspire and Framvis do their judgement pass in their own chats.
-- The plan review (`opus-high-reviewer`, 2026-11-17) changed steps 2, 4–6 and the checks; see "Review".
+**Decided (owner, 2026-12-10):**
+- The six principles and "everything GDPR and similar laws need", as rules for all projects, even
+  where none applies yet.
+- Security, sign-in and receipt emails carry a "Manage email preferences" link, not a switch that
+  turns them off; marketing email needs opt-in first and a one-click unsubscribe.
+- One planned phase, written on Opus; a detached `opus-high-reviewer` review of the plan first
+  (done 2026-12-10, see "Review").
 
-## Facts (2026-11-17, CLI 2.1.325)
-- `autoMemoryDirectory` is honoured in a project's git-ignored `.claude/settings.local.json`, but
-  never in the committed `settings.json`. It must be an absolute path. The harness resolves it once
-  per session, so a change takes effect from the next session.
-- On Windows the local settings file is read from the session's own folder, so a worktree or a
-  subfolder session does not see the project root's file.
-- The note format is already Obsidian-like: one note per file, frontmatter, `[[name]]` links, and a
-  `MEMORY.md` index loaded every turn. The harness treats `type: user` notes as always private.
-- `recurlex` and `anti-video` have memory folders but no project folder on this machine. TSWDB's
-  `legacy-wp` folder has no git and no `.docs/`.
-- `autoDreamEnabled` (background memory consolidation) is not set in `settings.json`.
-- The owner works alone on their projects; the partner has separate projects and shares only this
-  setup repo (owner, 2026-11-17). So `merge=union` guards one person's devices, and this repo's brain
-  is the only one both write to.
+## Scope
+- In: `asdev-blueprints` contracts, invariants, manifest rows, `self_test.py` and the local reference
+  map; one new advisory scanner; a paste-ready audit instruction for each project's chat.
+- Out: changes to project code (each project's chat, from its own roadmap); a lawyer's review and any
+  registration with an authority (owner); the brain phase's leftovers (roadmap, "Waiting").
 
 ## Steps
-1. **Skill `asdev-brain`** (new, about 5 kB). The rules it sets:
-   - **Where things go.** Brain notes hold decisions with their reason, traps, owner corrections
-     about this project, and outside pointers. Long-form subject documents stay in `reference/`, and
-     notes link to them.
-   - **Never in a committed brain:**
-     - notes about the person, which go to `CLAUDE.personal.md`;
-     - secrets.
-   - **Commit habit.** New notes go into the next commit.
-   - **Obsidian.** `.obsidian/` is git-ignored.
-2. **`brain.py`** (audit suite), one verdict line per step, with tests:
-   - **`setup`** finds the main repo root (`git rev-parse --git-common-dir`) and writes that root's
-     absolute `.docs/brain` path into the session folder's `settings.local.json`, so worktrees share
-     one brain. It also:
-     - keeps every other key in the file;
-     - adds `settings.local.json` and `.obsidian/` to the project's `.gitignore` and checks they are
-       ignored;
-     - adds `.docs/brain/MEMORY.md merge=union` to `.gitattributes`, so two devices' index lines
-       merge instead of conflicting.
-   - **`migrate`** copies the old memory folder into the brain. Its safeguards:
-     - It never overwrites. Index lines are merged, and a note whose name already exists in the
-       brain arrives under a new name and is reported.
-     - It renames the old folder `memory.migrated-<date>-<time>` only after every copy is verified
-       by hash.
-     - It refuses when the target repo does not exist.
-     - It never deletes.
-   - **`check`** fails on:
-     - an index line pointing at no note, and a note the index cannot reach, directly or through
-       `[[links]]` (built: a lost note is the real breakage, because the harness loads only the
-       index; a `[[link]]` to a note not yet written is listed, not failed, since the harness's
-       own instructions and Obsidian both use those as "worth writing");
-     - an index over 40 lines, or with lines over 150 characters;
-     - `type: user` notes;
-     - a secrets-scanner finding in a note;
-     - a hidden `memory/` folder the harness recreated for this project, which is the real sign that
-       the setting is not taking effect.
-
-     `doc_hygiene.py` shows its findings, so `audit_all --changed` scans new notes at every gate.
-   - Built: `setup` adds an ignore rule only where the file is not already ignored. Claude Code puts
-     `settings.local.json` in each person's global git ignore, and setup runs on every device.
-3. **This repo:**
-   - `setup` and `migrate`, then the judgement pass.
-   - Notes about the owner personally go to `CLAUDE.personal.md`. Notes about the shared setup stay,
-     committed.
-   - asdev-blueprints' and the `htdocs`/`xampp` root folders' notes are sorted into this brain or a
-     project's brain by subject.
-4. **The hook, so every device and project manages itself.** In the asdev mod's `classic.SessionStart`,
-   in a folder inside a repo with `.docs/` and no setting:
-   - it runs `setup`, then `migrate` whenever an old memory folder holds notes, which covers the
-     partner's own notes and later recreated folders;
-   - it adds the brain's index to this session's context, with the line "write new notes to
-     `.docs/brain/` this session", because the harness still uses the old folder until the next
-     session.
-
-   With that, `recurlex` and `anti-video` migrate the first time a session opens in them, wherever
-   they exist. Building and testing the hook are separate steps (orchestrator rule), and the hook is
-   falsified.
-5. **Rules:**
-   - In CLAUDE.shared.md, "Project facts go there, not memory" becomes a pointer to the brain, with no
-     net growth (the file is at 11,261 of 11,264 bytes).
-   - `asdev-handover` step 3b is rewritten. The handover and the compaction routine report
-     uncommitted `.docs/brain/` changes.
-   - `asdev-planner` step 2 gets a one-line pointer (7,930 of 7,936 bytes, so something is trimmed).
-   - `asdev-release` §2 step 1 commits brain changes before any branch switch, so a release cannot
-     strand or split notes.
-   - `autoDreamEnabled: false` is set in `settings.json`, so no background job rewrites the brain
-     unattended.
-6. **The three big projects** (paste-ready instruction, after steps 1–5 ship and the app restarts):
-   the hook has already migrated each one. Its own chat does the judgement pass: it merges
-   near-duplicates, replaces facts that `reference/` already states with a link, corrects anything
-   stale, runs `check` until clean, and makes one docs-only commit on `staging`. ⟲
+1. **Check the law first** (this chat has web search). Every legal duty the contracts state goes into
+   a duties table in its reference file: the duty, the statute by name and section (the skill never
+   cites URLs, SKILL.md §8), the date checked, and "unconfirmed" where no official source was found.
+   Topics: COPPA as amended in 2025 (neutral age screen, compliance date); GDPR Art. 6, 7(3), 8, 12(6),
+   15–22, 27, 28, 30, 33–35, 44–49; the UK Children's Code and the DSA's minor protection (under 18);
+   ePrivacy, UK PECR, CAN-SPAM (postal address, 30-day opt-out life, 10 business days), RFC 8058;
+   Consumer Rights Directive withdrawal (Art. 9, 16(m)) and the 2023/2673 withdrawal function
+   (date, and Norway's transposition); ROSCA, the vacated FTC cancellation rule, California's
+   automatic renewal law as amended by AB 2863; CIPA and pixel claims; DMCA §512 (agent, counter-
+   notice, three-year renewal), DSA Arts. 11, 12, 14, 16, 17, Art. 17 of the copyright directive,
+   18 U.S.C. 2258A; e-Commerce Directive Art. 5; CCPA/CPRA and Global Privacy Control.
+2. **`references/privacy-legal.md`** (32.9 kB; split into a second file past ~45 kB):
+   - `privacy.third-party`: no request from the browser to another host before consent, except
+     **what an action the user asked for needs** (a captcha on a form, the payment provider's checkout
+     script): loaded only on that page, each host in the records register with its reason, never
+     blocked by a declined banner or the Global Privacy Control signal. Fonts, icons, scripts and
+     styles otherwise self-hosted; maps, videos and other embeds behind click-to-load.
+   - `privacy.analytics`: first-party, aggregate, cookieless (as now); never keystrokes, field
+     contents, mouse paths, session replay, a third-party tracker, or email open pixels and
+     per-recipient click tracking.
+   - `privacy.age-gate`: a neutral age screen on **every** account-creation path (sign-up, SSO,
+     invites, admin-created accounts): asks the birth year or age without showing the cutoff; a
+     refusal sets a short-lived cookie so the form cannot be retried at once; only "confirmed at or
+     above N" and the date are kept. The minimum is an admin setting, floor 13. Existing accounts are
+     not re-gated. Says plainly that it screens and does not verify.
+   - `privacy.minors`: for users under 18 where a project admits them: high-privacy defaults, no
+     profiling or nudging (UK Children's Code, DSA).
+   - `privacy.records`: a committed, machine-readable register (invariant 17): each purpose with its
+     lawful basis, data and retention; each processor and "necessary" third-party host with its
+     contract, location and transfer safeguard. Export, deletion and the privacy page read it.
+   - `privacy.rights`: correction, objection and restriction beside export and deletion; consent
+     withdrawn as easily as given; a request log with the one-month clock; identity checks
+     proportionate (a signed-in user is not asked for ID); automated decisions (Art. 22) named for
+     any AI feature.
+   - `privacy.breach`: a runbook and a breach log: assess, notify the authority within 72 h where
+     required, tell users when the risk is high, log every breach either way.
+   - `privacy.signals`: Global Privacy Control honoured as an opt-out of the consented categories
+     (not of the "necessary" class).
+   - `content.notice-action`: notices for any illegal content, not only copyright: a report button on
+     every public upload, a takedown queue in admin with an audit trail, a statement of reasons to
+     the uploader, a counter-notice and restore path, a repeat-infringer rule, published contact
+     points; terms that put the rights warranty on the user. Owner actions: the US agent
+     registration and its three-year renewal; whether CSAM reporting duties apply.
+   - `legal.pages` gains the operator's identity and contact details; decision points: an impact
+     assessment, a UK or EU representative, when a project counts as "for children".
+3. **`references/notifications.md`:** `notify.email-preferences`, scoped to **automated email to
+   account holders and marketing** (guest support replies, hand-written mailbox replies and the
+   deletion receipt are named exceptions):
+   - every such email links to a preferences page that works signed out through a signed,
+     single-purpose token valid at least 30 days; the page shows only a masked address, and its GET
+     asks for a click (mail scanners open links);
+   - marketing and digests: opt-in first, one-click `List-Unsubscribe` plus `List-Unsubscribe-Post`
+     (a cookieless POST, so a written CSRF exception for that one endpoint), DKIM covering those
+     headers, the sender's postal address, honoured at once;
+   - a suppression list that outlives account deletion, with its own retention row;
+   - security, sign-in and receipt emails link to the same page, which says why they stay on.
+4. **`references/billing.md`:** `billing.renewal-terms`, for **recurring prices only**:
+   - "Renews automatically until cancelled", with the renewal price and period, beside every
+     recurring price, at checkout and in the confirmation email, all from the one plans reader;
+   - express consent to the renewal terms, recorded; cancellation steps in the confirmation email;
+     cancelling online, as easy as signing up;
+   - the EU 14-day withdrawal right and the consent to start a digital service at once; the online
+     withdrawal function if step 1 confirms its date;
+   - which of these a merchant of record (Paddle) already carries, so projects neither repeat nor
+     contradict its checkout.
+5. **`SKILL.md`:** inventory rows for the new ids, and cross-domain invariants: no third-party
+   request without consent except the "necessary" class; automated email carries the preferences
+   link; renewal terms beside recurring prices. The file is at 27.5 of its 27 kB budget: §8's
+   trigger-probe paragraph moves to a tracked `MAINTENANCE.md` beside `SKILL.md`, linked from §8, so
+   it stays shared (open decision).
+6. **Scanner `third_party_audit.py`, advisory** (non-blocking in `audit_all`; blocking only later,
+   on the owner's word): stylesheets, fonts (`@import`, `@font-face`, CSS `url()`), scripts
+   (`src`, ES `import ... from`, dynamic `import()`), iframes, preconnects and images from another
+   host, and known session-replay and tracker hosts in any form. The allowlist and the project's own
+   hosts come from a committed `hosts:` section in the project's `.auditignore`, so it travels with
+   the repo. Its limits are stated in the skill: one line at a time; URLs built at run time or stored
+   in a database stay review work. Unit tests; falsified.
+7. **Manifest template, `self_test.py` and `local/reference-map.md`** (a row per new id, as
+   `self_test` requires with the overlay installed); `self_test` green.
+8. **Projects:** a paste-ready instruction for the Nebulingo, Tilspire, Framvis, TSWDB, xampp-pulse
+   and tilspire-com chats: add their `hosts:` allowlist, audit against the new contracts, put the gaps
+   on their own roadmap with the owner's priority; no code changes in that pass. Astole is skipped.
+9. **Docs:** decision in `setup-architecture.md`, changelog line, FYI for running chats.
 
 ## Verification
-- `brain.py` tests, falsified with `falsify.py`:
-  - `setup` keeps the existing keys (Nebulingo's file has some);
-  - worktree resolution;
-  - `migrate` never overwrites, on a re-run and on a name clash, and renames uniquely;
-  - `migrate` refuses a missing target;
-  - `merge=union` holds with two clones adding index lines at once.
-- The hook, tested and falsified: it runs only where it should, and adds the index once.
-- After migration, each project's set of note names and content hashes equals the old folder's,
-  apart from the merges listed in the walkthrough.
-- Live, in one project after a restart: a note written by a new session lands in `.docs/brain/`, and
-  no hidden `memory/` folder is recreated (`check` confirms it). A worktree session writes to the
-  same brain.
-- `check` is clean in every project. `.docs/` is already deployed and blocked from the web in the
-  three big projects; a URL check on production confirms `.docs/brain/` is not served.
-- Gate: `audit_all.py --changed` in each repo touched; plugin test, plugin validate and doc hygiene
-  here.
+- Every new or changed contract carries its duties table; the final review reads the text for any
+  legal claim not in a table (a grep cannot find an untagged claim).
+- Cross-contract check: a grep of `references/` for each outside host the blueprints recommend
+  (Turnstile, Paddle, Gravatar and any other found) — each is either in the "necessary" class or
+  removed. Expected: none left unclassified.
+- `self_test.py` green with the overlay installed.
+- `third_party_audit.py`: unit tests for each form, the allowlist, the project's own host and
+  same-host cases, and that it is not blocking; a mutations file (`falsify/third-party.spec`), each
+  RED for the right reason.
+- The scanner run read-only on the six projects: findings counted and reported, nothing written there.
+- `install/test_setup.py` (rule budgets), `verify.py`, `doc_hygiene.py`, `audit_all.py --changed`.
+- Ends with a detached `opus-high-reviewer` review of the built work (privacy is sensitive).
 
 ## Subagents
-None (owner, 2026-11-17). This chat builds steps 1–5. The three big projects do step 6 in their own
-chats.
+None for building: one writer keeps the legal judgement in one place. Reviews: `opus-high-reviewer`
+(Opus 5.5) on the plan (done) and on the built work before it is pushed.
 
 ## Release
-- This repo: commit and push to `main`.
-- Projects: one docs-only commit on `staging` each, which rides the next release to `main`.
+This repo: commit and push to `main`. Projects: nothing written from this chat.
 
-## Review (opus-high-reviewer, 2026-11-17)
-It found:
-1. the partner's notes, and a device's first session, silently skipped;
-2. `MEMORY.md` conflicts stalling releases;
-3. a re-run of `migrate` overwriting reviewed notes;
-4. worktree and subfolder sessions bypassing the brain;
-5. private `user` notes committed;
-6. missing project folders;
-7. checks that could not fail;
-8. the release checkout splitting the brain;
-9. the commit habit, ignore rules and background consolidation.
-
-All nine are taken into the steps and checks above.
+## Review (opus-high-reviewer, 2026-12-10)
+Taken in: the "necessary" third-party class (Turnstile and checkout would otherwise break sign-up and
+payment for anyone declining consent); the scanner advisory first with a committed allowlist (it
+would have blocked every project's gate, its rules file being git-ignored); email scope, RFC 8058,
+CSRF exception, scanner-safe GET, DKIM, CAN-SPAM, suppression list; renewal terms for recurring
+prices only, withdrawal right, California consent, ROSCA, merchant of record; a neutral age screen on
+every account path and protections for 13–17; notice-and-action for all illegal content; operator
+identity, representative, pixels, consent withdrawal, Art. 22, proportionate ID checks; statutes
+cited by name, not URL; the reference-map rows; MAINTENANCE.md instead of `local/`. Changed: the
+recommended default age (16 would have refused 13–15-year-olds where the law allows 13).
 
 ## Residual risks
-- Notes written after a session's last commit reach the other device only once something commits
-  them. The handover and compaction routines report them.
-- A CLI update could rename or drop `autoMemoryDirectory`. `check`'s "hidden memory/ recreated"
-  failure is what would show it.
+- This is not legal advice; laws differ by country and change. Each duty carries its source and date
+  so a stale one can be found; a lawyer's read before relying on it is the owner's call.
+- The scanner misses URLs built at run time or stored in a database; the contract names them as
+  review work.
+- An age screen can be lied to; the contract says so rather than claiming verification.
+
+## Open decisions
+- **SKILL.md budget:** move §8's trigger-probe paragraph to a tracked `MAINTENANCE.md`
+  (recommended, keeps it shared), or raise the 27 kB budget by ~1.5 kB.
+- **Default minimum age:** 13, the legal floor for a contract-based sign-up (recommended); a project
+  that relies on consent or targets one country raises it in the admin.
+- **US takedown agent:** an owner action only where a project serves the US and hosts user uploads
+  (recommended), or for every project with uploads.
+- **Scanner blocking:** stays advisory until the projects have their allowlists (recommended), then
+  the owner decides.
