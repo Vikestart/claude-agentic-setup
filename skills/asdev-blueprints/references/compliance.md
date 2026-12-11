@@ -59,6 +59,9 @@ before any choice was offered.
   or payment for everyone who said no;
 - disclosed on the privacy page as necessary, not asked about.
 
+A product others install lists in `hosts:` only the hosts every install contacts. A host behind an
+optional feature stays unlisted, so the scanner (advisory) keeps naming it.
+
 **Embeds** (maps, videos, social posts) sit behind **click-to-load**: a placeholder names the host, and
 nothing is fetched until the click. The click is consent for that one embed.
 
@@ -92,8 +95,12 @@ counters too.
 - keystrokes or field contents, even unsent ones;
 - mouse movement, scroll maps, heatmaps or session replay;
 - fingerprinting;
-- a third-party tracker, pixel or tag;
+- a third-party advertising or cross-site tracking pixel;
 - open pixels in email, or per-recipient click tracking (a redirect link carrying the recipient's id).
+
+**A third-party analytics tag is off by default.** The owner may choose one for a site they run: it
+loads only after consent, is named in the register and on the manifest row, and records nothing on the
+list above. A product others install adds none itself; a site's admin may, held until consent.
 
 **Client error reports** carry message, file, line and version only. Strip query strings, which can hold
 tokens. Never include field values.
@@ -438,7 +445,7 @@ project to build one becomes the reference. Record its paths in the `local/` ove
 | Capability id | Tier | Done means |
 |---|---|---|
 | `privacy.third-party` | 1 | No browser request to another host before consent except the necessary class, which is per page, in the register and the `hosts:` allowlist, and never blocked by a decline; fonts, icons, scripts and styles self-hosted; embeds click-to-load; the CSP enforces it. |
-| `privacy.analytics` | 1 | First-party aggregate counters only: no keystrokes, field contents, mouse paths, replay, fingerprinting, third-party trackers, open pixels or per-recipient click tracking; error reports carry no field values or query strings. |
+| `privacy.analytics` | 1 | First-party aggregate counters only: no keystrokes, field contents, mouse paths, replay, fingerprinting, advertising or cross-site trackers, a third-party analytics tag unless chosen for that site (held until consent, recorded), open pixels or per-recipient click tracking; error reports carry no field values or query strings. |
 | `privacy.age-gate` | 1 | A neutral month-and-year question in the one registration gate on every account-creating door (SSO asked only for a new account, and again if lost); nothing about the answer kept; a signed cookie holding the block's start, its length an admin setting where 0 frees all; minimum an admin setting, floor 13, 16 with anything consent-based. |
 | `privacy.minors` | 1 | High-privacy defaults, no profiling, no nudging toward less privacy, engagement features that can be switched off with opt-in reminders, for every account. |
 | `privacy.records` | 1 | A committed machine-readable register of purposes (basis, data, retention row) and parties (role, location, safeguard, hosts), read by the privacy pages, with a test tying it to the `hosts:` allowlist. |

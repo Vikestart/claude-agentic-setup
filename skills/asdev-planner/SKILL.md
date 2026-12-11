@@ -102,7 +102,7 @@ halt until the owner approves (what approval covers: CLAUDE.md §1).
 2. **Reference docs:** record durable architecture, decisions *with their reason*, invariants and
    caveats in `.docs/reference/`, in the file that owns the subject; a smaller lesson is a brain
    note (`asdev-brain`). Correct or remove only what has gone stale. Generated files
-   (`platform-manifest.md`, dated audit reports) change only through their tool. If this touches
+   (`platform-manifest.md`, dated audit reports) change only through the tool or skill that owns them. If this touches
    `CLAUDE.md` / `AGENTS.md`, keep it within its budget in `asdev-conventions`.
 3. **Clear** the phase from `implementation_plan.md` and its tasks from `task.md` (`tasks_done.py`). If the approved
    plan listed another phase, promote it; otherwise the plan says no plan is active.

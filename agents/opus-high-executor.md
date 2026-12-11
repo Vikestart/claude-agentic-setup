@@ -1,6 +1,6 @@
 ---
 name: opus-high-executor
-description: Opus at high effort. Only for debugging, or code, that resisted an opus-medium-executor attempt; every first attempt, sensitive code included, goes to opus-medium-executor or, on an exact brief, sonnet-high-executor.
+description: Opus at high effort. Only for debugging, or code, that resisted an opus-medium-executor attempt; a first attempt goes to sonnet-high-executor (non-sensitive) or opus-medium-executor (sensitive, vague or debugging).
 model: opus
 effort: high
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools

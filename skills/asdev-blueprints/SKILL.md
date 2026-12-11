@@ -74,8 +74,9 @@ read, not a build; a Tier-3 capability the project has marked `n/a` is not "miss
    the mechanism (a table, a route, a runner, a test) is the cheap first check; read when it hits.
 3. Classify each row: `done` · `partial` (say what is missing) · `todo` · `deferred` (why, and what
    changes the decision) · `n/a` (why). Note the reference the project would port from.
-4. Rewrite `.docs/reference/platform-manifest.md` in full (it is generated, not hand-curated) and
-   append an "Audit history" line. Create it if absent — an existing project gets the same file.
+4. Rewrite `.docs/reference/platform-manifest.md` in full (this skill writes it, no script does) and
+   append an "Audit history" line. Create it if absent — an existing project gets the same file. One
+   split for size keeps that file as the index, rows in `platform-manifest/`: rewrite both.
 5. Write the report **into the project**, as `.docs/reference/platform-audit-<YYYY-MM-DD>.md`, and
    link it from the manifest's Audit-history row: per tier, what blocks the next tier, the
    highest-value gaps with their pointers, and every invariant from §6 the code contradicts — each a
@@ -162,7 +163,7 @@ reference file before touching the capability.
 | `legal.pages` | terms, privacy, refund, licences, cookie policy — server-rendered, JS-off | privacy-legal.md |
 | `legal.reconciliation` | policy and code change in the same phase | privacy-legal.md |
 | `privacy.third-party` | no outside host before consent bar a per-page necessary class; all else self-hosted | [compliance.md](references/compliance.md) |
-| `privacy.analytics` | aggregate counters only; no keystrokes, replay or trackers | compliance.md |
+| `privacy.analytics` | aggregate counters; no keystrokes or replay; a third-party tag only by choice, after consent | compliance.md |
 | `privacy.age-gate` | neutral age screen on every account door; nothing kept | compliance.md |
 | `privacy.minors` | high-privacy, no-nudge defaults for every account | compliance.md |
 | `privacy.records` | committed register of purposes and parties the pages read | compliance.md |

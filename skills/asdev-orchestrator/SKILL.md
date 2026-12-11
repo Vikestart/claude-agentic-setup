@@ -20,24 +20,25 @@ to start, plus a brief, its result and your verification. Never spawn one for a 
 
 ## The agent definitions (`~/.claude/agents/`)
 
-Each definition fixes model and effort; set neither in the Agent call (`general-purpose` below takes `model`). A built-in type inherits the
+Each definition fixes model and effort; set neither in the Agent call (a guard refuses `model`). A built-in type inherits the
 session's. Name each agent's definition and the **exact model release, version included** (Opus 5.5)
 when you propose a roster: outside a plan in one line (§6), at the Planning Gate in `asdev-planner`.
 
 | Definition | Use it for |
 |---|---|
 | `sonnet-medium-executor` | Any job the brief can state exactly: docs and changelog from given facts, browser checks, strings from a list, exact-spec changes, run-and-report jobs (suites, gates, falsify runs, sweeps). Never sensitive code or judgement. |
-| `sonnet-high-executor` | Code the brief states exactly, sensitive code included (the review catches what the brief missed); exact-spec work a `sonnet-medium-executor` attempt got wrong. |
-| `opus-medium-executor` | **The default where judgement is needed:** implementation, discovery, plans, tests, fix rounds, sensitive code (§6's list). |
+| `sonnet-high-executor` | **The default builder for non-sensitive work:** features, fixes and tests with a clear goal; exact-spec work a `sonnet-medium-executor` attempt got wrong. Never sensitive code (§6's list). |
+| `opus-medium-executor` | **Sensitive code**, and judgement work: vague tasks, debugging, discovery, plans, Sonnet misses. |
 | `opus-high-executor` | Only what an `opus-medium-executor` attempt could not crack: stubborn debugging. |
 | `opus-high-designer` | **Design, always:** canvases, artifacts, the look of new front-end (the only definition with the `Artifact` tool). Draws 2–4 directions, one recommended; the owner picks in the main chat; then it writes the build brief. Spawning it is a standing request. Brief it with the project's context and look: it sees no conversation. `opus-xhigh-designer` or `fable-high-designer` only when the owner asks. |
 | `opus-medium-reviewer` | Small and routine review: a round or fix, a quick plan attack, challenging work that is not sensitive, high-impact or cross-cutting. |
-| `opus-high-reviewer` | **The usual reviewer for sensitive, high-impact or cross-cutting work** and a sensitive plan's attack; ends sensitive work (see Reviews). `opus-xhigh-reviewer` only when the owner asks. |
-| `general-purpose` | **Web research only** (a page to read, a market check): only the `fable-*` definitions carry the web tools, on purpose (`test_setup.py`). Set `model` in the call; effort inherits the session's. Everything else uses a definition. |
+| `opus-high-reviewer` | **The usual reviewer for sensitive, high-impact or cross-cutting work** and a sensitive plan's attack; ends sensitive work (see Reviews), except the next row's. |
+| `opus-xhigh-reviewer` | The review that ends work on auth, payments, deleting user data or schema migrations; otherwise only when the owner asks. |
+| `general-purpose` | **Web research only** (a page to read, a market check): only the `fable-*` definitions carry the web tools. It runs at the session's model and effort. Everything else uses a definition. |
 | Gemini, `gemini.py` | Outside Claude, asked for like an agent: a second-opinion review beside the Claude one, or exact-brief work. Nothing sensitive. |
 | `fable-*` | **Only when the owner names them**, never proposed. |
 
-Nothing that needs judgement runs below Opus: volume is not triviality. Design (canvases, artifacts,
+Sensitive code, vague work and review never run below Opus: volume is not triviality. Design (canvases, artifacts,
 the look of new front-end) is Opus's: the main chat on Opus draws it, a Sonnet chat spawns the designer. If a session was opened before a definition existed it may not be offered (`traps.md`):
 say so, and never count a `general-purpose` or `Plan` fallback (inherits the session's model) as the
 final sensitive review; a `fork` inherits the session, so it is never a detached review.
@@ -106,7 +107,7 @@ files owned vs forbidden, invariants, "do not commit", and the verification to r
 
 - **Small work:** check it yourself. **Challenging, routine work:** `opus-medium-reviewer`.
 - **Sensitive, high-impact or cross-cutting work** ends with a **detached review**: a fresh read-only
-  `opus-high-reviewer` given only the commits and the claimed properties, never your reasoning, told
+  `opus-high-reviewer` (`opus-xhigh-reviewer` for its table row's four) given only the commits and the claimed properties, never your reasoning, told
   to break the claims and above all to find a legitimate user flow the change breaks. Run it when the
   wave's work is built, and always before production; routine rounds in between get
   `opus-medium-reviewer`.

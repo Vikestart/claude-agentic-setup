@@ -105,6 +105,14 @@ skill must still work without it.
   `sonnet-medium-reviewer`, the Opus and Fable `max` and the Opus `xhigh` agents (0 to 6 runs each).
   Run-and-report jobs go to `sonnet-medium-executor`. To bring one back: `git mv` it into `agents/`.
   `opus-xhigh-reviewer` came back on 2026-12-07 (owner), run only when the owner asks.
+- **Routing changed 2026-12-11 (owner), over the entry above where they differ.** `sonnet-high-executor`
+  is the default builder for non-sensitive work (half Opus's price, and limits bind); Opus `medium` for
+  vague work, debugging, Sonnet's misses and all sensitive code, which Sonnet no longer builds. Builders
+  stay at `medium`: the independent review is the protection. `opus-xhigh-reviewer` now ends work where
+  a miss cannot be undone (auth, payments, deleting user data, schema migrations); nothing measured says
+  `xhigh` catches more, hence only those. `max` and Fable only on the owner's word. Refused: a
+  `sonnet-high-reviewer` (a browser check is `sonnet-medium-executor`'s; review needs Opus) and a Haiku
+  `max` helper (a suite is a background script; the Haiku helper ran 8 times in six weeks).
 - **`xhigh` is the highest effort proposed, for Opus and Fable** (2026-09-28; superseded 2026-12-02: no
   `max` agent remains, and the Opus `xhigh` designer and reviewer run only on the owner's word). `max`
   spent more than twice the tokens of `xhigh` for next to no gain.

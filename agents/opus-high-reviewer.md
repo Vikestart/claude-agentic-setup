@@ -1,6 +1,6 @@
 ---
 name: opus-high-reviewer
-description: Read-only review at Opus high effort. The usual reviewer for sensitive (CLAUDE.md §6), high-impact or cross-cutting work and for a sensitive plan's attack, and the review that ends sensitive work before production; small and routine review goes to opus-medium-reviewer. Tries to break the claimed properties and find a legitimate user flow the change breaks.
+description: Read-only review at Opus high effort. The usual reviewer for sensitive (CLAUDE.md §6), high-impact or cross-cutting work and for a sensitive plan's attack, and the review that ends sensitive work before production (opus-xhigh-reviewer for auth, payments, deleting user data and schema migrations); small and routine review goes to opus-medium-reviewer. Tries to break the claimed properties and find a legitimate user flow the change breaks.
 model: opus
 effort: high
 tools: Bash, Read, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools
