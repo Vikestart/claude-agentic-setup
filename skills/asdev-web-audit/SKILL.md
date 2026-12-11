@@ -96,6 +96,10 @@ proof belongs in the commit message.
   `.docs/reference/` is exempt.
 - `unused_css_detector.py` — selectors with no visible usage. Classes built at runtime
   (`'btn-' + kind`) are invisible to it, and it says so; check the JS before deleting.
+- `third_party_audit.py` — browser requests to another host (`privacy.third-party`), and tracker or
+  session-replay hosts. Accepted hosts, the project's own included, are indented under `hosts:` in
+  `.auditignore` (`*.name` for subdomains). One line at a time: a URL built at run time or stored in
+  the database is review work.
 
 **Tools** (on demand, never in the gate; read-only unless noted):
 - `quiet.py [--summary REGEX] [--tail N] -- <cmd>` — runs any command with all output to a log and

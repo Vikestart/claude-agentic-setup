@@ -5,3 +5,9 @@
 _t*.html
 _test*.html
 *.scratch.*
+
+# Hosts the browser may call (third_party_audit.py). Indent each; give the reason. `*.name` covers
+# subdomains. Every one outside our own is also named in the records register (privacy.records).
+# hosts:
+#   your-domain.no               # our own
+#   challenges.cloudflare.com    # captcha on the sign-up form

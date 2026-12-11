@@ -187,6 +187,12 @@ skill must still work without it.
   `notes.ts`, needed only for managed plugins. This engine refuses `$` passed to an imported function
   and a second `session.start`/`session.compact` hook per plugin, so `compaction.ts` clears the
   stored rules and the next prompt re-baselines.
+- **Privacy and legal rules are blueprint contracts for every project, law or no law** (owner,
+  2026-12-10): building once to the strictest common rule costs less than a variant per country or a
+  retrofit. Duties sit in tables with the statute and how well it was checked; the links stay in
+  [`privacy-legal-sources.md`](privacy-legal-sources.md), since the skill cites no URLs. The scanner
+  `third_party_audit.py` is advisory until each project has its `hosts:` list: blocking at once would
+  have failed every project's gate. Not legal advice; the projects change only through their own chats.
 
 ## Agent policy — the owner's reasons (2026-09-25 to 09-30)
 

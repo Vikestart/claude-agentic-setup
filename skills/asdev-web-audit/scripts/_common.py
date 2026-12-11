@@ -19,6 +19,8 @@ Per-project tuning lives in an optional `.auditignore` at the project root:
 
     build/            # trailing slash: a directory NAME, excluded anywhere
     *.generated.css   # anything else: a glob matched against the relative path
+    hosts:            # outside hosts third_party_audit accepts, indented below
+      example.no
 """
 
 from __future__ import annotations
@@ -231,20 +233,42 @@ def load_ignore_file(root: str = ".") -> tuple[set[str], list[str]]:
     if not os.path.exists(path):
         _IGNORE_CACHE[cache_key] = (set(dirs), list(globs))
         return dirs, globs
+    for line, is_host in _auditignore_lines(path):
+        if is_host:
+            continue
+        if line.endswith("/"):
+            dirs.add(line.rstrip("/"))
+        else:
+            globs.append(line)
+    _IGNORE_CACHE[cache_key] = (set(dirs), list(globs))
+    return dirs, globs
+
+
+def _auditignore_lines(path: str):
+    """Yield (entry, is_host): indented lines under `hosts:` are hosts, the rest are paths."""
+    in_hosts = False
     try:
         with open(path, "r", encoding="utf-8") as fh:
             for raw in fh:
-                line = raw.split("#", 1)[0].strip()
+                body = raw.split("#", 1)[0].rstrip()
+                line = body.strip()
                 if not line:
                     continue
-                if line.endswith("/"):
-                    dirs.add(line.rstrip("/"))
-                else:
-                    globs.append(line)
+                if line == "hosts:":
+                    in_hosts = True
+                    continue
+                in_hosts = in_hosts and body[0] in " \t"
+                yield line, in_hosts
     except OSError as exc:
         print(f"warning: could not read .auditignore ({exc})", file=sys.stderr)
-    _IGNORE_CACHE[cache_key] = (set(dirs), list(globs))
-    return dirs, globs
+
+
+def load_hosts(root: str = ".") -> list[str]:
+    """The hosts a project's .auditignore accepts, lower-cased."""
+    path = os.path.join(root, ".auditignore")
+    if not os.path.exists(path):
+        return []
+    return [line.lower() for line, is_host in _auditignore_lines(path) if is_host]
 
 
 def iter_files(exts, root: str = ".", extra_ignore_dirs=None,

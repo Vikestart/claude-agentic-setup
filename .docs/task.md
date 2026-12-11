@@ -1,8 +1,8 @@
 # Tasks — privacy and legal rules in the blueprints and the audit
 
 The plan is [implementation_plan.md](implementation_plan.md). Written 2026-12-10; waiting for the
-detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 6
-(the scanner). Steps 2–5 committed, with the parts of 7 they need, so `self_test` stays green.
+detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 9's
+detached review of the built work (commits after 89a91e7), then fixes, the walkthrough and the push.
 
 - [x] Plan review (`opus-high-reviewer`), findings taken in
 - [x] Owner approval (decisions in the plan's "Decided")
@@ -14,11 +14,11 @@ detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-
 - [x] 4. `billing.md` §2.8 `billing.renewal-terms` (2026-12-11), with a sixth provider method, the
       refund default raised from 7 to 14 days, and deletion cancelling the subscription first
 - [x] 5. `SKILL.md`: rows for the eleven new ids, invariants 19–21, `MAINTENANCE.md`
-- [ ] 6. Advisory scanner `third_party_audit.py`, allowlist in `.auditignore`, tests, falsified
+- [x] 6. Advisory scanner `third_party_audit.py`, `hosts:` in `.auditignore`, 8 tests, 12 mutations RED;
+      run read-only on the six projects
 - [ ] 7. Manifest template, `self_test.py`, `local/reference-map.md`. Done for all eleven ids; left:
       prefixing the L1/L2 paths in the map with `nebulingo/` once this machine's Nebulingo checkout
       has them (they are on its `origin/staging`; unprefixed, they are `self_test` warnings rather
       than failures)
-- [ ] 8. Paste-ready audit instruction for the project chats (include: refund pages promising less
-      than 14 days, and account deletion that leaves a subscription renewing)
-- [ ] 9. Docs, detached review of the built work, commit and push
+- [x] 8. [Paste-ready audit instruction](reference/privacy-legal-project-pass.md) for the project chats
+- [ ] 9. Docs (decision and changelog done), detached review of the built work, fixes, push
