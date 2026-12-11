@@ -83,7 +83,10 @@ the links live here, so a stale duty can be rechecked. This is not legal advice.
 | US federal: disclose before billing details, express informed consent, simple way to stop charges | ROSCA, 15 U.S.C. 8403 | L |
 | US: the FTC click-to-cancel rule was vacated (July 2025); new rulemaking opened March 2026 | 91 FR 12318 | S |
 | California: express consent to the renewal terms, click to cancel, annual reminder, free-trial conversions covered (from 1 July 2025) | Bus. & Prof. Code 17601–17602 (AB 2863) | S |
-| Germany: cancel button, no sign-in required to reach it (since July 2022) | § 312k BGB | S |
+| Germany: "Verträge hier kündigen" and "jetzt kündigen", a confirmation page, always available and easy to reach, immediate confirmation; otherwise cancel any time (read 2026-12-11) | § 312k BGB | L |
+| Germany: no sign-in needed to reach it (the section's text does not say so) | § 312k BGB | S |
+| California: consent record kept 3 years or 1 year after the end; offer only beside a click-to-cancel; price change 7–30 days ahead (read 2026-12-11; leginfo and Justia refuse fetches) | AB 2863 | S |
+| Paddle (its own pages, 2026-12-11): consent box for California only; renewal reminders only where required and for terms of 180 days or more; portal and paddle.net cancelling; online withdrawal button for EU buyers | vendor pages | L |
 | France: online cancel button | Code de la consommation L215-1-1 | S |
 | UK: new subscription regime for contracts from 1 January 2027 | DMCC Act 2024 | S |
 
@@ -106,6 +109,14 @@ the links live here, so a stale duty can be rechecked. This is not legal advice.
 - CAN-SPAM guide: <https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business>
 - CASL s.11: <https://laws-lois.justice.gc.ca/eng/acts/E-1.6/section-11.html>
 - RFC 8058: <https://www.rfc-editor.org/rfc/rfc8058>
+- § 312k BGB: <https://www.gesetze-im-internet.de/bgb/__312k.html>
+- AB 2863 summaries: <https://fenwick.com/insights/publications/california-tightens-requirements-for-automatically-renewing-subscriptions>,
+  <https://dwt.com/insights/2024/10/ab-2863-updates-california-automatic-renewal-law>
+- Paddle: <https://developer.paddle.com/changelog/2025/explicit-consent-negative-option/>,
+  <https://www.paddle.com/help/manage/your-customers/which-emails-will-customers-receive-on-paddle-billing>,
+  <https://www.paddle.com/help/manage/your-customers/enhanced-billing-notifications-location-list>,
+  <https://developer.paddle.com/concepts/customer-portal>, <https://www.paddle.com/legal/refund-policy>,
+  <https://www.paddle.com/legal/buyer-terms>
 - 17 U.S.C. 512: <https://www.law.cornell.edu/uscode/text/17/512>; 2258A: <https://www.law.cornell.edu/uscode/text/18/2258A>
 - ICO code: <https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/>
 - Australia: <https://www.esafety.gov.au/about-us/industry-regulation/social-media-age-restrictions>

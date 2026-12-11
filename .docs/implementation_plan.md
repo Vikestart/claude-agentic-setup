@@ -170,6 +170,12 @@ recommended default age (16 would have refused 13–15-year-olds where the law a
   which meets CASL's 60 days; always-sent kinds carry no `List-Unsubscribe` header. Step 2's contracts
   went into a new `references/compliance.md`, since `privacy-legal.md` would have passed ~45 kB.
 - Later: whether the scanner becomes blocking, once the projects have their allowlists.
+- Step 4 was written on Sonnet 5.5 at high effort (the owner switched models, 2026-12-11); the closing
+  Opus review covers it.
+- **Owner's call, a default is written in billing.md §5 meanwhile:** (a) the signed-out cancel page
+  applies at the period's end and tells the account holder, so someone who knows a subscriber's email
+  can end the renewal, visibly and reversibly; (b) a monthly plan sends its own yearly reminder to
+  California buyers, since Paddle's skip terms under 180 days (a lawyer decides whose duty it is).
 
 Step 1's other findings go into steps 2–4 as written in
 [privacy-legal-sources.md](reference/privacy-legal-sources.md), "What step 1 changes in the plan".

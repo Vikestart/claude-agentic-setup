@@ -1,11 +1,12 @@
 # Billing — platform contract
 
-*Part of the `asdev-blueprints` skill. Tier 3. Read this before scaffolding, auditing, or building any of: `billing.provider`, `billing.plans`, `billing.webhooks`, `billing.entitlements`, `billing.referrals`.*
+*Part of the `asdev-blueprints` skill. Tier 3. Read this before scaffolding, auditing, or building any of: `billing.provider`, `billing.plans`, `billing.webhooks`, `billing.entitlements`, `billing.referrals`, `billing.renewal-terms`.*
 
 ## Contents
 
 1. Scope and timing · 2. The contract (provider · plans · checkout · webhooks · entitlements · customer surface · refunds
-· referrals) · 3. Invariants · 4. Reference implementations · 5. Decision points · 6. Gaps · 7. Manifest rows
+· referrals · renewal terms and cancelling) · 3. Invariants · 4. Reference implementations · 5. Decision points ·
+6. Gaps · 7. Manifest rows
 
 ## 1. Scope and timing
 
@@ -32,14 +33,15 @@ Architecture-agnostic. "Endpoint" means a routable action in whatever shape the 
 
 ### 2.1 `billing.provider`
 
-One interface, one adapter per provider, one factory. Five methods cover everything two independent implementations
-needed:
+One interface, one adapter per provider, one factory. Six methods: five cover everything two independent
+implementations needed, and cancelling (§2.8) adds the sixth.
 
 ```php
 interface PaymentInterface {
     public function isLive(): bool;
     public function createCheckoutLink(int $userId, string $email, string $returnUrl, array $plan): string;
     public function createPortalLink(int $userId, string $returnUrl): string;
+    public function cancelAtPeriodEnd(string $subscriptionId): bool;
     public function handleWebhook(string $payload, string $sigHeader): bool;
     public function webhookSignatureFromRequest(): string;
 }
@@ -220,12 +222,14 @@ renews-at, ends-at) **plus** manual grants with an expiry.
 
 ### 2.6 The customer-facing surface, and refunds
 
-One page showing current tier, plan and price, renewal or end date, cancel, update payment method, invoices. Cancel /
+One page showing current tier, plan and the price **this** subscriber pays (from the mirror, not the plan row), renewal
+or end date, cancel, update payment method, invoices. Cancel /
 payment method / invoices all route to the **provider's hosted portal** — do not rebuild them; portal session URLs are
 **single-use: mint on demand, never store**. Surface the upgrade path for free accounts, and when the upgrades switch is
 off say so rather than showing a button that 403s.
 
-The refund policy is a legal page (privacy-legal.md §2.5) stating the window, how often it may be used, how
+The refund policy is a legal page (privacy-legal.md §2.5) stating the window (never below the statutory 14 days, §2.8),
+how often a refund beyond that right may be had, how
 digital-content delivery interacts with statutory withdrawal rights, how to request one, and what cancelling does to
 access already paid for. The refund executes at the provider; the resulting event arrives as a webhook and moves the
 mirror through the normal path. Decide explicitly whether a refund revokes access immediately or at period end, and make
@@ -255,6 +259,83 @@ and a `referred_by` pointer.
   months per referrer per period; expire an unconverted attribution after a window; claw back on a refund or chargeback
   inside the window. Notify the referrer through the project's notification seam — best-effort, never rolling back the
   billing write.
+
+### 2.8 `billing.renewal-terms` — recurring prices and cancelling
+
+For every price that renews by itself. A one-off sale needs only the order button and the withdrawal rules below.
+**The owner's rule: the renewal terms appear wherever the price does**, whether or not a law there asks for it.
+
+**The renewal line.** "Renews automatically until cancelled", with the renewal price and period, beside every recurring
+price: the pricing page, the plan picker, upgrade prompts, the button that opens checkout, any email quoting a price.
+- The plans reader (§2.2) returns the line together with the price, so no surface can have one without the other. A test
+  fails when a surface formats `price_cents` itself.
+- A trial or introductory price says what follows it and when: "7 days free, then €9 a month".
+
+**Consent is collected by whoever sells.**
+- *Direct processor (we are the seller):* our own box, unticked, separate from accepting the terms, naming the amount,
+  the period and how to cancel. Record the text version, price, period and time; keep the record for three years, or for
+  one year after the subscription ends if that is later.
+- *Merchant of record:* its checkout collects it. Add no second box that could disagree. Record what our page showed
+  when checkout started: plan code, price, period, time.
+
+**Confirmation.** The buyer gets an email with the renewal terms and how to cancel: the merchant of record's receipt, or
+ours for a direct processor. No email of ours states other terms.
+
+**Cancelling online.**
+- From the account page, in no more steps than signing up took. No phone call, no mail to support, no question that
+  must be answered.
+- A retention offer may be shown only while the cancel button stays visible on the same screen.
+- It takes effect at the period's end. The end date is shown and confirmed by email at once, with the date and time the
+  cancellation arrived.
+- **A public page that needs no sign-in** (`/cancel`), linked in the footer of every page, server-rendered. Its entry
+  button reads "Cancel subscription" (in German, "Verträge hier kündigen"), its submit button "Cancel now" ("jetzt
+  kündigen"). It asks for: an email address (to find the account and to confirm to), which subscription, ordinary or
+  for cause (with the reason), and when it should end (default: the earliest date).
+  - Submitting stores the declaration with date and time, shows it so it can be saved, and emails it back.
+  - The answer is the same whether the address has a subscription or not. Rate limited like any public form.
+  - A match is cancelled at the period's end (`cancelAtPeriodEnd`), and the account holder is told how to keep the
+    subscription if it was not them. No match goes to an admin queue: the declaration still counts if a person can
+    identify the sender.
+- **Deleting an account cancels its subscription first** ([privacy-legal.md](privacy-legal.md) §2.3).
+
+**Withdrawal (EU and EEA, UK).** Consumers have 14 days. A service started at once on the buyer's express request is
+paid pro rata up to the withdrawal. The right to withdraw from digital content ends early only with the buyer's prior
+consent, their acknowledgement, and our confirmation. The EU requires an online withdrawal function: "Withdraw from
+contract here", then "Confirm withdrawal", a receipt by email, available for the whole period. A direct processor builds
+it on the `/cancel` page; with a merchant of record that has one, link to it instead of building a second.
+
+**The order button** says plainly that pressing it creates a duty to pay, with the price and renewal right above it.
+With a merchant of record the button is theirs: look at it once on a sandbox checkout with an EU address.
+
+**A price change for existing subscribers** is a deliberate act, announced 7 to 30 days before it applies, with how to
+cancel. Editing a plan's price changes what new buyers see, nothing else.
+
+**What Paddle already does** (read on its own pages, 2026-12-11; recheck before relying on it):
+
+| Duty | Paddle | The project still does |
+|---|---|---|
+| Renewal consent | A checkbox, shown to California buyers only | The renewal line; the checkout record |
+| Confirmation | Subscription confirmation and receipt emails, with a link to manage or cancel | Send nothing that states other terms |
+| Reminders | Renewal (7 or 30 days before, only where the law requires, only for terms of 180 days or more), end of a trial longer than 7 days, end of a discount | A monthly plan gets no renewal reminder: see §5 |
+| Cancelling | Hosted portal (a link emailed to the buyer, or one we mint) and paddle.net. Its default cancel flow adds a survey and a retention offer. Paddle says the seller must offer a way to cancel too | Cancel on the account page; the public `/cancel` page; check the offer leaves cancel visible |
+| Withdrawal | 14 days on one-off and first payments (EU, EEA, Switzerland, UK), again after a free trial and on UK annual renewals. An online button in the portal for EU buyers; UK buyers contact Paddle | A refund page that promises no less; a link to the portal; entitlement follows the refund webhook |
+| Order button wording, prices on our pages, price-change notice | Not covered by the pages read | Check the button; the rest is ours |
+
+| Duty | Law | Level |
+|---|---|---|
+| EU: the order button states the duty to pay, or the buyer is not bound; price and renewal shown right before | CRD 2011/83 Art. 8(2) | L |
+| EU: 14 days to withdraw; pro rata for a service started early; digital content needs consent, acknowledgement and confirmation | CRD Arts. 8(8), 9, 14(3), 16(a), 16(m) | L |
+| EU: online "withdraw from contract here" and "confirm withdrawal", from 19 June 2026 | CRD Art. 11a | L (date: S) |
+| Norway: the same function adopted, no start date set | angrerettloven § 20 a | S |
+| US: terms disclosed before billing details, express informed consent, a simple way to stop charges | ROSCA, 15 U.S.C. 8403 | L |
+| US: the federal click-to-cancel rule was vacated (July 2025); new rulemaking opened March 2026 | 91 FR 12318 | S |
+| California: express consent to the renewal terms and its record; online cancelling, an offer only beside the cancel button; yearly reminder; price-change notice 7 to 30 days before; free trials covered | Bus. & Prof. Code 17601–17602 (AB 2863) | S |
+| Germany: the two labelled buttons and the page between them, always available and easy to reach; immediate confirmation; without them the consumer may cancel any time | § 312k BGB | L |
+| Germany: reaching the button needs no sign-in | § 312k BGB, as read by summaries | S |
+| France: online cancellation | Code de la consommation L215-1-1 | S |
+| UK: a new subscription regime for contracts from 1 January 2027 | DMCC Act 2024 | S |
+
+*Checked 2026-12-10; the German section 2026-12-11. Levels as in [compliance.md](compliance.md) §1.*
 
 ## 3. Invariants
 
@@ -338,6 +419,15 @@ Each rule, then the reasoning that produced it.
     defence intact after a deletion — and it is exactly the row privacy-legal.md requires to be pseudonymised and
     minimised. Losing a chart row must never fail a webhook the provider would retry; losing an entitlement write must.
 
+18. **No recurring price without its renewal line, from the same reader.** A surface that formats a price itself is the
+    one that leaves the terms out.
+
+19. **Cancelling is never harder than buying, and never needs a support ticket.** Where Germany's buttons are missing,
+    the consumer may cancel at any time without notice.
+
+20. **Deleting an account cancels the subscription first.** The provider does not know our row is gone: the card keeps
+    being charged, and the webhooks arrive for nobody.
+
 ## 4. Reference implementations
 
 *Pointers into the author's own repositories live in the optional `local/pointers/<name>.md` overlay,
@@ -356,7 +446,9 @@ build and why, not where one team's copy happens to sit.*
 | Retry ceiling | **~6 attempts over ~4.5 hours** | Long enough to ride out a database restart, short enough that an operator sees a genuinely broken event the same working day. |
 | Comp / manual grants | **A separate expiry column the webhook always clears** | The invariant that keeps expiry from ever dropping a subscriber. |
 | Downgrade behaviour | **Refuse new work; never delete** | Deleting a lapsed customer's content is a support incident. |
-| Refund window | **7 days, once per rolling 12 months** | With the digital-content withdrawal-rights wording spelled out in the policy. |
+| Refund window | **14 days from the first payment** | Never shorter: it is the statutory withdrawal period (§2.8), which no "once a year" limit can cap. A merchant of record's refund policy applies to its sales; ours must not promise less. |
+| Signed-out cancellation | **Apply at the period's end and tell the account holder** | Anyone who knows a subscriber's email can end their renewal; the notice makes it visible and reversible. Asking for an emailed confirmation first adds a step the German rule does not provide for. |
+| Yearly reminder on a monthly plan | **Send our own for California buyers** | California asks for one (S) and Paddle's reminders skip terms under 180 days. Whether the duty is the merchant of record's or ours is a lawyer's question. |
 | Referral reward | **1 free month to the referrer, on the friend's first paid invoice** | Credit accrues from `max(existing, now)`. |
 | Referral stacking cap | **Cap it** (e.g. 12 months per referrer per year) | Commonly left uncapped — see §6. |
 | Provider column naming | **Provider-neutral (`sub_*`)** | A vendor-named prefix leaks the vendor into the entitlement layer and out to client JSON, and the rename is free only while the columns are empty. |
@@ -407,8 +499,9 @@ disappears the moment a successful payment event lands. Route through `notificat
 
 | Capability id | Tier | Done means |
 |---|---|---|
-| `billing.provider` | 3 | One provider behind a five-method interface with no SDK, selected by a pure function of configuration, failing closed with 503 in production and to a keyless mock outside it; sandbox by default; sandbox keys on local and staging, live keys only in production. |
+| `billing.provider` | 3 | One provider behind a six-method interface with no SDK, selected by a pure function of configuration, failing closed with 503 in production and to a keyless mock outside it; sandbox by default; sandbox keys on local and staging, live keys only in production. |
 | `billing.plans` | 3 | A `plans` table where code and duration are identity, one reader shared by the API, the server-rendered pricing page and the admin editor, derived per-month/saving figures, a coded fallback, and unconfigured durations hidden rather than half-sold. |
 | `billing.webhooks` | 3 | Bounded read → signature verified over those exact bytes → durable insert keyed on the provider event id → 200; a five-state retry machine with a dead letter and admin visibility; account-scoped ordering plus a current-plan check under a per-account lock; payload minimised at ingestion. |
 | `billing.entitlements` | 3 | Server-enforced at every paid write, resolved from the subscription mirror plus manual grants whose expiry the webhook always clears, one shared "paid right now" predicate, payer resolved per resource where teams exist, and a downgrade that refuses new work without deleting anything. |
 | `billing.referrals` | 3 | Unambiguous codes, once-only server-side attribution with self-referral refusal, the reward granted on the friend's first paid invoice by a compare-and-swap whose result is checked and which reports retryable failure distinctly, with clawback and a stacking cap. |
+| `billing.renewal-terms` | 3 | The renewal line from the plans reader beside every recurring price; consent recorded by whoever sells; cancelling online from the account page and from a public signed-out page, confirmed by email; the 14-day right and its online withdrawal function covered by us or the merchant of record; account deletion cancels first. |

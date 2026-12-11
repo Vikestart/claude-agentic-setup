@@ -100,6 +100,7 @@ PWA <yes/no> · admin i18n <yes/no>
 | `billing.webhooks` | todo | | | |
 | `billing.entitlements` | todo | | | |
 | `billing.referrals` | todo | | | |
+| `billing.renewal-terms` | todo | | | |
 | `auth.sso` | todo | no reference implementation yet — see identity.md §6 | | |
 | `support.email` | todo | see support.md §6 | | |
 | `content.notice-action` | todo | n/a when nothing user-made is shown beyond staff; owner actions: US agent (renew every 3 years), EU representative, abuse-material reporting | | |

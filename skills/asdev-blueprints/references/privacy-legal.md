@@ -113,7 +113,8 @@ request ── password re-auth (under a row lock) ──► scheduled(+grace)
 ```
 
 1. **Request** requires the password, verified under a lock on the account row. Scheduling also revokes anything granting
-   continued access on the subject's behalf (API credentials; sessions, if your model calls for it).
+   continued access on the subject's behalf (API credentials; sessions, if your model calls for it), and cancels a paid
+   subscription at the provider (`billing.renewal-terms`): the account is not deleted while the provider still renews it.
 2. **Grace** is a stored due date, not a timer. The user can cancel from the same surface, and both the profile and the
    global chrome show a standing notice while it is pending.
 3. **Past-due is decided by the database**, in one comparison the database evaluates

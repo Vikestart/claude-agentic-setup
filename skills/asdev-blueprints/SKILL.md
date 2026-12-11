@@ -204,6 +204,7 @@ verification read `/terms`, `/privacy`, `/refund` and `/pricing` without JavaScr
 | `billing.webhooks` | signature → durable insert → ack → retryable domain step; idempotent by event id | billing.md |
 | `billing.entitlements` | server-side resolution, manual grants, payer resolved per resource, non-prod mock only | billing.md |
 | `billing.referrals` | reward on the friend's first paid invoice, clawback, self-referral refused | billing.md |
+| `billing.renewal-terms` | renewal line by each price, online and signed-out cancel, withdrawal | billing.md |
 | `auth.sso` | Google / Apple sign-in — **design brief only** | identity.md §6 |
 | `support.email` | support mailbox in Admin — live IMAP/SMTP view, stores nothing, no delete | support.md §6 |
 | `content.notice-action` | report, takedown queue, reasons, counter-notice; owner registrations | compliance.md |
@@ -240,6 +241,7 @@ first thing an audit checks the code against:
 18. **The master key lives in `.env`; the individual secrets live encrypted in the database.** Operator configuration — mailbox credentials, provider keys, integration tokens — is admin-editable and diagnosable in the panel, stored under a per-purpose key derived from the master secret, with the `.env` value as a field-by-field fallback. "Secrets live in the `.env`" was a mis-statement; plaintext in the database is the defect. *(admin, foundation; owner decision 2026-08-23)*
 19. **No browser request to another host before consent,** except what an action the user asked for needs, on that page only and named in the records register. *(compliance)*
 20. **Every email carries a link to manage it,** appended by the one sender. *(notifications)*
+21. **No recurring price without its renewal terms,** from the same reader. *(billing)*
 
 ## 7. Decisions already taken (defaults — the owner overrides per project)
 
