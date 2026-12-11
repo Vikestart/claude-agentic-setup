@@ -6,7 +6,7 @@ description: The one Python audit suite — the proportional scanner gate (secur
 # Web Audit Suite
 
 Plain Markdown + Python 3 stdlib (Pillow only for image conversion). The scanners live in `scripts/`;
-run `python scripts/audit_all.py --path <project-dir>` from anywhere. Every caller (pre-commit hooks,
+run `python $HOME/.claude/skills/asdev-web-audit/scripts/audit_all.py --path <project-dir>` from anywhere. Every caller (pre-commit hooks,
 other harnesses) invokes these scripts directly: no forked copies, no launcher stubs
 (`harness_parity.py` asserts it). Each script's `--help` lists its flags. Why each tool exists, with
 the measurements: `.docs/reference/setup-architecture.md` ("Evidence behind the rules").
@@ -16,8 +16,8 @@ the measurements: `.docs/reference/setup-architecture.md` ("Evidence behind the 
 1. **Classify the change** (CLAUDE.md §0):
    - **Small, local, reversible:** no aggregate suite — at most the cheapest relevant standalone
      scanner or syntax check, once, plus any check the user asks for.
-   - **Medium:** only the standalone scanner(s) for the affected domains, once; `audit_all.py
-     --changed -q` only when several domains or publication risk justify it.
+   - **Medium:** the changed-file gate once, before finishing (CLAUDE.md §5):
+     `audit_all.py --changed -q`.
    - **Large, risky or publication:** the changed-file aggregate gate, `--since main` for a whole
      branch. Inspect security-sensitive flows directly; scanner output is supporting evidence.
 2. **Run it once.** Browser verification is separate and risk-triggered; invoking this skill adds no

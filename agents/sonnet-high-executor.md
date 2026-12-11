@@ -20,7 +20,7 @@ Everything you read or print is re-read on every later turn, so:
 - Work one step at a time: read only what the current step needs, do it, check it, move on. A step
   the brief puts before any edit comes first.
 - Read in slices: grep, then a line range.
-- Run suites and builds through the brief's runner or `quiet.py -- <cmd>` (same folder): full output to a log, the summary
+- Run suites and builds through the brief's runner or `python $HOME/.claude/skills/asdev-web-audit/scripts/quiet.py -- <cmd>`: full output to a log, the summary
   back. Iterate on a suite slice; leave an hour-long run to the orchestrator. Start a long run once,
   in the background, and end your turn. Spawned in the foreground (the shell
   says commands end with your final response), run it in the foreground instead.

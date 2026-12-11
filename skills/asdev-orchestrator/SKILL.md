@@ -20,7 +20,7 @@ to start, plus a brief, its result and your verification. Never spawn one for a 
 
 ## The agent definitions (`~/.claude/agents/`)
 
-Each definition fixes model and effort; the Agent tool sets neither, and a built-in type inherits the
+Each definition fixes model and effort; set neither in the Agent call (`general-purpose` below takes `model`). A built-in type inherits the
 session's. Name each agent's definition and the **exact model release, version included** (Opus 5.5)
 when you propose a roster: outside a plan in one line (§6), at the Planning Gate in `asdev-planner`.
 
@@ -33,7 +33,7 @@ when you propose a roster: outside a plan in one line (§6), at the Planning Gat
 | `opus-high-designer` | **Design, always:** canvases, artifacts, the look of new front-end (the only definition with the `Artifact` tool). Draws 2–4 directions, one recommended; the owner picks in the main chat; then it writes the build brief. Spawning it is a standing request. Brief it with the project's context and look: it sees no conversation. `opus-xhigh-designer` or `fable-high-designer` only when the owner asks. |
 | `opus-medium-reviewer` | Small and routine review: a round or fix, a quick plan attack, challenging work that is not sensitive, high-impact or cross-cutting. |
 | `opus-high-reviewer` | **The usual reviewer for sensitive, high-impact or cross-cutting work** and a sensitive plan's attack; ends sensitive work (see Reviews). `opus-xhigh-reviewer` only when the owner asks. |
-| `general-purpose` | **Web research only** (a page to read, a market check): no definition carries the web tools on purpose (`test_setup.py`). Set `model` in the call; effort inherits the session's. Everything else uses a definition. |
+| `general-purpose` | **Web research only** (a page to read, a market check): only the `fable-*` definitions carry the web tools, on purpose (`test_setup.py`). Set `model` in the call; effort inherits the session's. Everything else uses a definition. |
 | Gemini, `gemini.py` | Outside Claude, asked for like an agent: a second-opinion review beside the Claude one, or exact-brief work. Nothing sensitive. |
 | `fable-*` | **Only when the owner names them**, never proposed. |
 

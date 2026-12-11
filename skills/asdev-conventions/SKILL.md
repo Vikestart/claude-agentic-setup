@@ -31,8 +31,8 @@ arbitrary until they break, and the deep references for first-of-kind work with 
   the clipped gradient; such an icon needs its own `-webkit-text-fill-color`. Too judgement-heavy to
   scan — give any new decorative icon a browser look, since structure-only checks miss geometry.
 - **Comment the *why*, never the *what* — and do not imitate comment density.** This is the one
-  place "match the surrounding code" actively misleads: the codebase runs ~18% comment lines, and
-  its longest file headers earn every line, because each records something that went wrong once —
+  place "match the surrounding code" actively misleads: the longest file headers earn every line,
+  because each records something that went wrong once —
   a lock namespace that stalled a deploy for 900 seconds, a webhook that returned `200` for work it
   never did. **Never "tidy" those.** They are also not a template. A new function needs no docblock
   restating its signature and no `@param` repeating a type the signature already gives. Durable
@@ -85,7 +85,7 @@ author's.
 
 ## A project's CLAUDE.md / AGENTS.md
 
-**A project's `CLAUDE.md` / `AGENTS.md` stays under ~20 kB and 100 lines.** It is re-read every turn there, and past a point the rules that matter drown — the limit is attention, not disk. When it outgrows that, split it as nebulingo was: a short core (invariants, environment, routing) plus one `.docs/reference/` file per system, read only when that system is touched; never re-inline them. The global `~/.claude/CLAUDE.md` is exempt.
+**A project's `CLAUDE.md` / `AGENTS.md` stays under ~20 kB and 100 lines.** It is re-read every turn there, and past a point the rules that matter drown — the limit is attention, not disk. When it outgrows that, split it: a short core (invariants, environment, routing) plus one `.docs/reference/` file per system, read only when that system is touched; never re-inline them. The global `~/.claude/CLAUDE.md` is exempt.
 
 ## Where the rules live
 
