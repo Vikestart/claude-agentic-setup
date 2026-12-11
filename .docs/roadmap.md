@@ -2,12 +2,24 @@
 
 Outcomes and order only; active work goes in `implementation_plan.md` when a phase is ready.
 
-**Now: privacy and legal rules** in the blueprints and the audit (owner, approved 2026-12-10), in [implementation_plan.md](implementation_plan.md), steps in [task.md](task.md). **Then: setup simplification** (owner approved 2026-11-27) — part A (the cuts) done 2026-12-02, with the designer agents (`opus-high-designer` default, `opus-xhigh-designer` on
+**Now: setup simplification** (owner approved 2026-11-27) — part A (the cuts) done 2026-12-02, with the designer agents (`opus-high-designer` default, `opus-xhigh-designer` on
 request, so a Sonnet chat can have canvases drawn); next part B, the one-week lean trial in Tilspire (owner's pick, 2026-12-02; starts when pasted). Checklist in
 [setup-audit.md](setup-audit.md). The second brain's project part is under Waiting.
 
 ## Waiting
 
+- **Privacy and legal rules, what is left** (phase shipped 2026-12-11):
+  - Owner: paste [the audit instruction](reference/privacy-legal-project-pass.md) into each project
+    chat; each puts its own gaps and owner actions (DMCA agent, EU representative and the like) on
+    its roadmap.
+  - Owner's calls, a default is written in `billing.md` §5 meanwhile: (a) the signed-out cancel page
+    applies at the period's end and tells the account holder, so someone who knows a subscriber's
+    email can end the renewal, visibly and reversibly; (b) a monthly plan sends its own yearly
+    reminder to California buyers, since Paddle's skips terms under 180 days (a lawyer decides whose
+    duty it is).
+  - Later: whether the scanner becomes blocking, once the projects have their `hosts:` lists.
+  - Once this machine's Nebulingo checkout has them, prefix the L1/L2 paths in
+    `local/reference-map.md` with `nebulingo/` (they are `self_test` warnings until then).
 - **Second brain, the projects' part** (plan of 2026-11-17, steps 1–5 shipped): the Nebulingo,
   Tilspire and Framvis chats do their judgement pass and commit `.docs/brain/`; then a live check of
   the hook after a restart and a worktree chat, and the walkthrough and changelog. Seen 2026-12-10:
