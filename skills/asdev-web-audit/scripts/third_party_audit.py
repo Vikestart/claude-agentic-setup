@@ -37,7 +37,14 @@ UNSERVED = {"tests", ".docs"}
 
 # An absolute or protocol-relative URL; group 1 is the host. A host built by a template
 # (`https://<?= $host ?>`) has no dotted name here and is skipped.
-_URL = r"""(?:https?:)?//([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)"""
+# Anything before an `@` is a user name, not the host the browser goes to.
+_URL = r"""(?:(?:https?|wss?):)?//(?:[^/\s"'`<>@]*@)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)"""
+_ANCHOR = re.compile(r"<a\b[^>]*>", re.I)
+_SRCSET = re.compile(r"""\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
+_IMPORT_MAP = re.compile(r'"[^"]+"\s*:\s*"' + _URL + r'[^"]*\.m?js"')
+# A font service in any quoted address: a stylesheet added by script has no file extension.
+_FONTS = re.compile(r"""["'`](?:https?:)?//(fonts\.googleapis\.com|fonts\.gstatic\.com|"""
+                    r"""fonts\.bunny\.net|use\.typekit\.net)(?![A-Za-z0-9.-])""", re.I)
 
 _TAGS = [
     ("script", re.compile(r"""<script\b[^>]*?\bsrc\s*=\s*["']?""" + _URL, re.I)),
@@ -63,12 +70,14 @@ _JS = [
     ("module import", re.compile(r"""\bimport\s*\(?\s*["'`]""" + _URL)),
     ("script src", re.compile(r"""\.src\s*=\s*["'`]""" + _URL)),
     ("script src", re.compile(r"""setAttribute\(\s*["']src["']\s*,\s*["'`]""" + _URL)),
+    ("browser request", re.compile(r"""\.open\(\s*["'](?:GET|POST|PUT|PATCH|DELETE|HEAD)["']"""
+                                   r"""\s*,\s*["'`]""" + _URL, re.I)),
     ("browser request", re.compile(r"""\b(?:fetch|sendBeacon|importScripts|WebSocket|"""
                                    r"""EventSource)\s*\(\s*["'`]""" + _URL)),
 ]
 # A script, style or font address held in a string, to be attached later.
-_ASSET = re.compile(r"""["'`](?:https?:)?//([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)"""
-                    r"""[^"'`\s]*\.(?:js|mjs|css|woff2?|ttf|otf)(?:[?#][^"'`\s]*)?["'`]""")
+_ASSET = re.compile(r"""["'`]""" + _URL
+                    + r"""[^"'`\s]*\.(?:js|mjs|css|woff2?|ttf|otf)(?:[?#][^"'`\s]*)?["'`]""")
 
 TRACKERS = (
     "google-analytics.com", "googletagmanager.com", "googlesyndication.com", "doubleclick.net",
@@ -78,8 +87,11 @@ TRACKERS = (
     "mxpnl.com", "api.mixpanel.com", "cdn.amplitude.com", "api.amplitude.com", "cdn.segment.com",
     "posthog.com",
 )
-_TRACKER = re.compile(r"(?<![A-Za-z0-9-])(" + "|".join(re.escape(t) for t in TRACKERS)
-                      + r")(?![A-Za-z0-9-])", re.I)
+_NAMES = "(" + "|".join(re.escape(t) for t in TRACKERS) + r")(?![A-Za-z0-9-])"
+# In an address or a quoted string; a name in page text is only a mention.
+_TRACKER = re.compile(r"""(?://|["'`])(?:[A-Za-z0-9*-]+\.)*""" + _NAMES, re.I)
+# A content security policy lists hosts bare.
+_TRACKER_BARE = re.compile(r"(?<![A-Za-z0-9-])" + _NAMES, re.I)
 
 
 def is_local(host: str) -> bool:
@@ -109,6 +121,11 @@ def requests_in(line: str, ext: str):
             if _LINK_REL.search(tag):
                 for match in _HREF.finditer(tag):
                     yield "link", match.group(1)
+        for double, single in _SRCSET.findall(line):
+            for match in re.finditer(_URL, double or single):
+                yield "media", match.group(1)
+        for match in _IMPORT_MAP.finditer(line):
+            yield "import map", match.group(1)
     if ext in MARKUP or ext in STYLE:
         for kind, rx in _CSS:
             for match in rx.finditer(line):
@@ -117,6 +134,8 @@ def requests_in(line: str, ext: str):
         for kind, rx in _JS:
             for match in rx.finditer(line):
                 yield kind, match.group(1)
+        for match in _FONTS.finditer(_ANCHOR.sub("", line)):
+            yield "font service", match.group(1)
     if ext in SCRIPT or ext in (".html", ".htm"):
         for match in _ASSET.finditer(line):
             yield "script or font address", match.group(1)
@@ -139,7 +158,8 @@ def run(args) -> Report:
             stripped = line.strip()
             if is_comment_line(stripped, ext) or stripped.startswith("<!--"):
                 continue
-            trackers = {m.group(1).lower() for m in _TRACKER.finditer(line)}
+            rx = _TRACKER_BARE if "-src " in line else _TRACKER
+            trackers = {m.group(1).lower() for m in rx.finditer(_ANCHOR.sub("", line))}
             for tracker in sorted(trackers):
                 report.add(rel, number, "TRACKER_HOST",
                            f"{tracker}: tracker or session replay, forbidden by privacy.analytics")

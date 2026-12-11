@@ -49,6 +49,20 @@ class Forms(unittest.TestCase):
         "set attribute": ("a.js", "tag.setAttribute('src', 'https://cdn.one.io/api');"),
         "fetch": ("a.js", "fetch(`https://cdn.one.io/v1/${id}`);"),
         "held address": ("a.js", "const API = 'https://cdn.one.io/api.js?v=1';"),
+        "beacon": ("a.js", "navigator.sendBeacon('https://cdn.one.io/b', d);"),
+        "event source": ("a.js", "new EventSource('https://cdn.one.io/e');"),
+        "worker import": ("a.js", "importScripts('https://cdn.one.io/w');"),
+        "web socket": ("a.js", 'new WebSocket("wss://cdn.one.io/chat");'),
+        "xhr": ("a.js", "xhr.open('GET', 'https://cdn.one.io/api');"),
+        "userinfo": ("a.js", 'fetch("https://cdn.paddle.com@cdn.one.io/x");'),
+        "second srcset": ("a.html", '<img alt="" srcset="/a.png 1x, https://cdn.one.io/b.png 2x">'),
+        "poster": ("a.html", '<video poster="https://cdn.one.io/p.jpg"></video>'),
+        "embed": ("a.html", '<embed src="https://cdn.one.io/p">'),
+        "preload": ("a.html", '<link rel="preload" href="https://cdn.one.io/p" as="font">'),
+        "modulepreload": ("a.html", '<link rel="modulepreload" href="https://cdn.one.io/m">'),
+        "icon": ("a.html", '<link rel="icon" href="https://cdn.one.io/i">'),
+        "manifest": ("a.html", '<link rel="manifest" href="https://cdn.one.io/m">'),
+        "import map": ("a.php", '{"imports": {"lit": "https://cdn.one.io/lit.js"}}'),
     }
 
     def test_each_form_is_reported_once(self):
@@ -57,7 +71,8 @@ class Forms(unittest.TestCase):
                 found = scan({name: line + "\n"})
                 self.assertEqual(len(found), 1, f"FAIL third-party form {label}: {found}")
                 self.assertEqual(found[0][0], "THIRD_PARTY")
-                self.assertTrue(found[0][1].endswith("from cdn.one.io"), found)
+                self.assertTrue(found[0][1].endswith("from cdn.one.io"),
+                                f"FAIL third-party form {label}: {found}")
 
     def test_what_sends_nothing_is_left_alone(self):
         quiet = {
@@ -85,6 +100,20 @@ class Forms(unittest.TestCase):
                          "FAIL third-party unserved folder")
 
 
+class Mentions(unittest.TestCase):
+    def test_a_font_service_in_a_string_is_a_request(self):
+        found = scan({"a.js": "link.href = 'https://fonts.googleapis.com/css2?family=Inter';\n"})
+        self.assertEqual(found, [("THIRD_PARTY", "font service from fonts.googleapis.com")],
+                         "FAIL third-party font service")
+
+    def test_a_link_or_a_sentence_about_a_tracker_is_not_one(self):
+        page = ('<p>We never use google-analytics.com or hotjar.com.</p>\n'
+                '<a href="https://posthog.com/">PostHog</a> <a href="https://fonts.bunny.net">fonts</a>\n')
+        self.assertEqual(scan({"a.html": page}), [], "FAIL third-party mention")
+        policy = scan({"a.php": '<?php $csp = "script-src \'self\' *.hotjar.com";\n'})
+        self.assertEqual([rule for rule, _ in policy], ["TRACKER_HOST"], "FAIL third-party policy line")
+
+
 class Allowlist(unittest.TestCase):
     PAGE = ('<script src="https://our.no/a.js"></script>\n'
             '<script src="https://challenges.cloudflare.com/api.js"></script>\n'
@@ -108,6 +137,13 @@ class Allowlist(unittest.TestCase):
                              "FAIL third-party ignore parsing")
             self.assertEqual(_common.load_hosts(root),
                              ["our.no", "challenges.cloudflare.com", "*.paddle.com"])
+
+    def test_an_indented_path_under_hosts_stays_a_path(self):
+        with tempfile.TemporaryDirectory() as root:
+            Path(root, ".auditignore").write_text("hosts:\n  our.no\n  build2/\n", encoding="utf-8")
+            _common._IGNORE_CACHE.clear()
+            self.assertEqual(_common.load_ignore_file(root)[0], {"build2"}, "FAIL third-party indented path")
+            self.assertEqual(_common.load_hosts(root), ["our.no"])
 
 
 class Trackers(unittest.TestCase):

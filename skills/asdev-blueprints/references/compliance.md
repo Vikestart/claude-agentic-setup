@@ -76,7 +76,8 @@ review work.
 
 | Duty | Law | Level |
 |---|---|---|
-| Storing or reading anything on the device needs consent unless strictly necessary; covers pixels and tracked links | ePrivacy Directive Art. 5(3); EDPB Guidelines 2/2023 | L |
+| Storing or reading anything on the device needs consent unless strictly necessary; covers pixels and tracked links | ePrivacy Directive Art. 5(3); EDPB Guidelines 2/2023 | L (scope only) |
+| A captcha is strictly necessary for the form it protects, so it loads there without consent | ePrivacy Directive Art. 5(3) | U |
 | Norway: cookie consent to the GDPR standard since 1 January 2025; refusing as easy as accepting | ekomloven § 3-15 | S |
 | A transfer outside the EEA needs adequacy or safeguards | GDPR Arts. 44–46 | C |
 | UK: analytics-only and appearance cookies exempt since 5 February 2026 (this contract stays stricter) | Data (Use and Access) Act 2025 | S |
@@ -105,7 +106,7 @@ US wiretap suits target. Pixels and tracked links fall under the ePrivacy consen
 
 | Duty | Law | Level |
 |---|---|---|
-| Email tracking pixels and tracked links need consent | ePrivacy Directive Art. 5(3); EDPB Guidelines 2/2023 | L |
+| Email tracking pixels and tracked links need consent | ePrivacy Directive Art. 5(3); EDPB Guidelines 2/2023 | L (scope only) |
 | California wiretap suits over site tracking continue; from 2027 only the state may sue over "pen register" tracking | Penal Code § 631; SB 690 (signed 30 September 2026) | S |
 
 ### 2.3 `privacy.age-gate`
@@ -124,8 +125,10 @@ by tests are exempt: whoever makes them answers for them.
 - A date under the minimum gets one neutral refusal ("Sorry, you can't create an account yet.") that
   ends the attempt. It never says why or what age would pass.
 
-**SSO.** Ask before the hop to the provider. Carry the answer in the tab's session storage, short-lived
-and deleted when read. The completion screen asks again when the answer is missing.
+**SSO.** The question is for new accounts only; neither it nor a block ever stops someone signing in. A
+button that only registers asks before the hop to the provider; one that does both asks on the completion
+screen, once the account turns out to be new. Carry a pre-hop answer in the tab's session storage,
+short-lived and deleted when read, and ask again whenever it is missing.
 
 **Nothing is kept:** not the date, not "confirmed at or above N", not a row, a log line or a counter for
 a refusal. A test checksums the tables and the error log around a refused attempt on every door.
@@ -181,7 +184,7 @@ as a minor's, and defaults that suit a 13-year-old cost an adult nothing.
 | Duty | Law | Level |
 |---|---|---|
 | Under 18: high privacy by default, profiling off, no nudging | ICO Age Appropriate Design Code (Children's Code) | L (in force since: U) |
-| Platforms accessible to minors: protect them, no profiled ads to minors, no data collected just to find out age | DSA Art. 28; Commission guidelines 14 July 2025 | L |
+| Platforms accessible to minors: protect them, no profiled ads to minors, they need not collect extra data just to find out age | DSA Art. 28; Commission guidelines 14 July 2025 | L |
 | DSA Art. 28 does not bind micro or small enterprises | DSA Art. 19 | L |
 
 ### 2.5 `privacy.records`
@@ -317,7 +320,8 @@ only copyright.
 - A report button on every public item opens a notice form that works signed out (captcha and rate
   limit, as `support.public`).
 - The form asks why the content is illegal, its exact location, the notifier's name and email, and a
-  statement of good faith.
+  statement of good faith. Name and email are optional for a report of child sexual abuse material
+  (DSA Art. 16(2)(c)).
 - A copyright notice adds the work claimed and a statement, under penalty of perjury, that the
   notifier is the owner or acts for them.
 - The notifier gets a receipt, and later the decision.
@@ -435,7 +439,7 @@ project to build one becomes the reference. Record its paths in the `local/` ove
 |---|---|---|
 | `privacy.third-party` | 1 | No browser request to another host before consent except the necessary class, which is per page, in the register and the `hosts:` allowlist, and never blocked by a decline; fonts, icons, scripts and styles self-hosted; embeds click-to-load; the CSP enforces it. |
 | `privacy.analytics` | 1 | First-party aggregate counters only: no keystrokes, field contents, mouse paths, replay, fingerprinting, third-party trackers, open pixels or per-recipient click tracking; error reports carry no field values or query strings. |
-| `privacy.age-gate` | 1 | A neutral month-and-year question in the one registration gate on every account-creating door (SSO asked before the hop and again if lost); nothing about the answer kept; a signed cookie holding the block's start, its length an admin setting where 0 frees all; minimum an admin setting, floor 13, 16 with anything consent-based. |
+| `privacy.age-gate` | 1 | A neutral month-and-year question in the one registration gate on every account-creating door (SSO asked only for a new account, and again if lost); nothing about the answer kept; a signed cookie holding the block's start, its length an admin setting where 0 frees all; minimum an admin setting, floor 13, 16 with anything consent-based. |
 | `privacy.minors` | 1 | High-privacy defaults, no profiling, no nudging toward less privacy, engagement features that can be switched off with opt-in reminders, for every account. |
 | `privacy.records` | 1 | A committed machine-readable register of purposes (basis, data, retention row) and parties (role, location, safeguard, hosts), read by the privacy pages, with a test tying it to the `hosts:` allowlist. |
 | `privacy.rights` | 1 | Correction, objection, restriction and consent withdrawal beside export and deletion; a request log on the database clock with the one-month deadline; proportionate identity checks; a published channel and a complaints route. |

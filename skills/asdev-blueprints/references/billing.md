@@ -33,8 +33,8 @@ Architecture-agnostic. "Endpoint" means a routable action in whatever shape the 
 
 ### 2.1 `billing.provider`
 
-One interface, one adapter per provider, one factory. Six methods: five cover everything two independent
-implementations needed, and cancelling (§2.8) adds the sixth.
+One interface, one adapter per provider, one factory. Seven methods: five cover everything two independent
+implementations needed, and cancelling and resuming (§2.8) add two.
 
 ```php
 interface PaymentInterface {
@@ -42,6 +42,7 @@ interface PaymentInterface {
     public function createCheckoutLink(int $userId, string $email, string $returnUrl, array $plan): string;
     public function createPortalLink(int $userId, string $returnUrl): string;
     public function cancelAtPeriodEnd(string $subscriptionId): bool;
+    public function resumeSubscription(string $subscriptionId): bool; // only while that cancellation is pending
     public function handleWebhook(string $payload, string $sigHeader): bool;
     public function webhookSignatureFromRequest(): string;
 }
@@ -223,8 +224,8 @@ renews-at, ends-at) **plus** manual grants with an expiry.
 ### 2.6 The customer-facing surface, and refunds
 
 One page showing current tier, plan and the price **this** subscriber pays (from the mirror, not the plan row), renewal
-or end date, cancel, update payment method, invoices. Cancel /
-payment method / invoices all route to the **provider's hosted portal** — do not rebuild them; portal session URLs are
+or end date, cancel, update payment method, invoices. Cancelling is ours (§2.8), so it never sits behind the provider's
+survey; payment method and invoices route to the **provider's hosted portal** — do not rebuild them; portal session URLs are
 **single-use: mint on demand, never store**. Surface the upgrade path for free accounts, and when the upgrades switch is
 off say so rather than showing a button that 403s.
 
@@ -290,13 +291,20 @@ ours for a direct processor. No email of ours states other terms.
 - **A public page that needs no sign-in** (`/cancel`), linked in the footer of every page, server-rendered. Its entry
   button reads "Cancel subscription" (in German, "Verträge hier kündigen"), its submit button "Cancel now" ("jetzt
   kündigen"). It asks for: an email address (to find the account and to confirm to), which subscription, ordinary or
-  for cause (with the reason), and when it should end (default: the earliest date).
-  - Submitting stores the declaration with date and time, shows it so it can be saved, and emails it back.
-  - The answer is the same whether the address has a subscription or not. Rate limited like any public form.
-  - A match is cancelled at the period's end (`cancelAtPeriodEnd`), and the account holder is told how to keep the
-    subscription if it was not them. No match goes to an admin queue: the declaration still counts if a person can
-    identify the sender.
-- **Deleting an account cancels its subscription first** ([privacy-legal.md](privacy-legal.md) §2.3).
+  for cause (with the reason), and when it should end (default: the earliest date). All but the address and the
+  reason are choices from a list.
+  - Submitting stores the declaration with date and time and shows it so it can be saved.
+  - **The page must not become a way to send mail to strangers.** The email to the typed address is a fixed template
+    with the choices and the time, never the typed reason; only the account's own address gets the reason. Sends are
+    limited per recipient and per client. No captcha: the German rule wants the page easy to reach.
+  - The answer is the same whether the address has a subscription or not.
+  - A match is cancelled at the period's end at once (`cancelAtPeriodEnd`), so it cannot renew, and the account holder
+    gets a way to keep the subscription if it was not them (`resumeSubscription`, behind sign-in). A cancellation for
+    cause, or to a chosen date, also goes to an admin queue, and the confirmation says an earlier end is being
+    reviewed. No match goes to the same queue: the declaration still counts if a person can identify the sender.
+- **Requesting account deletion cancels the subscription** ([privacy-legal.md](privacy-legal.md) §2.3), and
+  withdrawing the request resumes it. A failed provider call is retried, an admin is told, and the deletion waits.
+- A paying team owner's cancellation or deletion tells the other members when paid access ends.
 
 **Withdrawal (EU and EEA, UK).** Consumers have 14 days. A service started at once on the buyer's express request is
 paid pro rata up to the withdrawal. The right to withdraw from digital content ends early only with the buyer's prior
@@ -499,7 +507,7 @@ disappears the moment a successful payment event lands. Route through `notificat
 
 | Capability id | Tier | Done means |
 |---|---|---|
-| `billing.provider` | 3 | One provider behind a six-method interface with no SDK, selected by a pure function of configuration, failing closed with 503 in production and to a keyless mock outside it; sandbox by default; sandbox keys on local and staging, live keys only in production. |
+| `billing.provider` | 3 | One provider behind a seven-method interface with no SDK, selected by a pure function of configuration, failing closed with 503 in production and to a keyless mock outside it; sandbox by default; sandbox keys on local and staging, live keys only in production. |
 | `billing.plans` | 3 | A `plans` table where code and duration are identity, one reader shared by the API, the server-rendered pricing page and the admin editor, derived per-month/saving figures, a coded fallback, and unconfigured durations hidden rather than half-sold. |
 | `billing.webhooks` | 3 | Bounded read → signature verified over those exact bytes → durable insert keyed on the provider event id → 200; a five-state retry machine with a dead letter and admin visibility; account-scoped ordering plus a current-plan check under a per-account lock; payload minimised at ingestion. |
 | `billing.entitlements` | 3 | Server-enforced at every paid write, resolved from the subscription mirror plus manual grants whose expiry the webhook always clears, one shared "paid right now" predicate, payer resolved per resource where teams exist, and a downgrade that refuses new work without deleting anything. |

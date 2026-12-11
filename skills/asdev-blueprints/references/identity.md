@@ -125,7 +125,7 @@ build and why, not where one team's copy happens to sit.*
 | Remember-me lifetime | 30 days in every implementation | 30 days, absolute |
 | MFA availability | all users / admins only | all users; optionally *require* it for admins via a setting that gates only the admin surface, so it can never lock anyone out of the product itself (`admin.md`) |
 | "Remember this device" for MFA | not implemented anywhere; the remember-me cookie is used as the trusted-device signal instead | inherit the remember-me approach — a second trusted-device store is a second thing to revoke and forget |
-| Captcha provider | Cloudflare Turnstile / reCAPTCHA v3 | Turnstile — pass/fail, no score to threshold, privacy-first |
+| Captcha provider | Cloudflare Turnstile / reCAPTCHA v3 | Turnstile — pass/fail, no score to threshold, privacy-first, loaded only on its form. reCAPTCHA v3 is meant to run on every page, so it needs consent first (`privacy.third-party`) |
 | Captcha surfaces | register, forgot-password, support, login-above-threshold | all four, each with its own toggle, all inert until keys exist |
 | Login lockout | hard block after N in a window; keying on IP alone is the usual mistake (invariant 12) | 10 failures per (ip, identifier) per 15 min, with captcha engaging earlier at 3 |
 | Where the revocation counter lives | account row | account row — one query already being read |

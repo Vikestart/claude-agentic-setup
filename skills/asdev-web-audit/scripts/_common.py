@@ -244,8 +244,11 @@ def load_ignore_file(root: str = ".") -> tuple[set[str], list[str]]:
     return dirs, globs
 
 
+_HOST_ENTRY = re.compile(r"^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
+
+
 def _auditignore_lines(path: str):
-    """Yield (entry, is_host): indented lines under `hosts:` are hosts, the rest are paths."""
+    """Yield (entry, is_host): indented host names under `hosts:` are hosts, the rest are paths."""
     in_hosts = False
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -258,7 +261,8 @@ def _auditignore_lines(path: str):
                     in_hosts = True
                     continue
                 in_hosts = in_hosts and body[0] in " \t"
-                yield line, in_hosts
+                # `  build2/` under the section is still a path: losing it would scan what was excluded.
+                yield line, in_hosts and bool(_HOST_ENTRY.match(line))
     except OSError as exc:
         print(f"warning: could not read .auditignore ({exc})", file=sys.stderr)
 

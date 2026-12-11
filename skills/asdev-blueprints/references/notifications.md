@@ -77,6 +77,8 @@ preferences page, which explains each kind.
   changing the base URL voids every link already sent, so plan either knowing that. The plain page and
   the signed-in settings still work.
 - `k` only picks the first question. It is not signed, and it cannot reach an always-sent kind.
+- **Through the link, marketing can be switched off, never on.** A forwarded or reassigned mailbox holds the
+  link for good, so it is no proof of an opt-in: that needs sign-in.
 
 **The endpoint:**
 - **A GET only reads.** Mail scanners and link previews open every link.
@@ -96,7 +98,7 @@ preferences page, which explains each kind.
 
 **The page:**
 - It opens on one question ("Unsubscribe from ticket updates?") with one button. After it comes
-  "You're unsubscribed", with Undo and "Manage all emails", which lists every kind; always-sent kinds
+  "You're unsubscribed", with Undo (not for marketing) and "Manage all emails", which lists every kind; always-sent kinds
   are shown as such, with the reason.
 - It shows no full email address: a forwarded email carries the link.
 - It sets `<meta name="referrer" content="same-origin">` on this route only. That keeps the token in
@@ -118,7 +120,7 @@ owner action. The footer link works either way.
 | Australia: a functional unsubscribe; 30 days and 5 business days | Spam Act 2003 s.18 | U |
 | Norway: prior consent for marketing email, with a narrow existing-customer exception | markedsføringsloven § 15 | S |
 | One-click: `List-Unsubscribe` (HTTPS) and `List-Unsubscribe-Post`, both under DKIM; no cookies or sign-in; no redirect | RFC 8058 | L |
-| Open pixels and tracked links need consent | ePrivacy Directive Art. 5(3); EDPB Guidelines 2/2023 | L |
+| Open pixels and tracked links need consent | ePrivacy Directive Art. 5(3); EDPB Guidelines 2/2023 | L (scope only) |
 | Objection to direct marketing is absolute | GDPR Art. 21 | C |
 
 *Checked 2026-12-10. Levels as in [compliance.md](compliance.md) §1.*

@@ -79,7 +79,103 @@ expect: FAIL third-party unserved folder
     for rel in iter_files(MARKUP + SCRIPT + STYLE, args.path):
 >>>>>>> END
 
+name: a web socket address is missed
+expect: FAIL third-party form web socket
+<<<<<<< OLD
+_URL = r"""(?:(?:https?|wss?):)?//
+======= NEW
+_URL = r"""(?:https?:)?//
+>>>>>>> END
+
+name: a user name before the @ is taken for the host
+expect: FAIL third-party form userinfo
+<<<<<<< OLD
+//(?:[^/\s"'`<>@]*@)?([A-Za-z0-9-]+
+======= NEW
+//([A-Za-z0-9-]+
+>>>>>>> END
+
+name: an XHR request is missed
+expect: FAIL third-party form xhr
+<<<<<<< OLD
+r"""\.open\(\s*["'](?:GET|
+======= NEW
+r"""\.never\(\s*["'](?:GET|
+>>>>>>> END
+
+name: a font service in a string is missed
+expect: FAIL third-party font service
+<<<<<<< OLD
+            yield "font service", match.group(1)
+======= NEW
+            pass
+>>>>>>> END
+
+name: an import map is missed
+expect: FAIL third-party form import map
+<<<<<<< OLD
+            yield "import map", match.group(1)
+======= NEW
+            pass
+>>>>>>> END
+
+name: later srcset candidates are not read
+expect: FAIL third-party form second srcset
+<<<<<<< OLD
+            for match in re.finditer(_URL, double or single):
+======= NEW
+            for match in []:
+>>>>>>> END
+
+name: a beacon is missed
+expect: FAIL third-party form beacon
+<<<<<<< OLD
+\b(?:fetch|sendBeacon|importScripts|WebSocket|
+======= NEW
+\b(?:fetch|WebSocket|
+>>>>>>> END
+
+name: a module preload is missed
+expect: FAIL third-party form modulepreload
+<<<<<<< OLD
+modulepreload|prefetch|prerender|icon|
+======= NEW
+prefetch|prerender|icon|
+>>>>>>> END
+
+name: a video poster is missed
+expect: FAIL third-party form poster
+<<<<<<< OLD
+<(?:img|source|video|audio|track|input)\b
+======= NEW
+<(?:img|source|audio|track|input)\b
+>>>>>>> END
+
+name: an embed is missed
+expect: FAIL third-party form embed
+<<<<<<< OLD
+<(?:iframe|frame|embed)\b
+======= NEW
+<(?:iframe|frame)\b
+>>>>>>> END
+
+name: a tracker named in page text is reported
+expect: FAIL third-party mention
+<<<<<<< OLD
+            rx = _TRACKER_BARE if "-src " in line else _TRACKER
+======= NEW
+            rx = _TRACKER_BARE
+>>>>>>> END
+
 @@@ skills/asdev-web-audit/scripts/_common.py
+name: an indented path under hosts is read as a host
+expect: FAIL third-party indented path
+<<<<<<< OLD
+                yield line, in_hosts and bool(_HOST_ENTRY.match(line))
+======= NEW
+                yield line, in_hosts
+>>>>>>> END
+
 name: the hosts section is read as path globs
 expect: FAIL third-party ignore parsing
 <<<<<<< OLD
