@@ -23,7 +23,9 @@ audit pass: no application code changes.
    that leaves a subscription renewing; a recurring price without its renewal terms; an email without
    the link to manage it.
 5. Put each gap on our roadmap with the priority you recommend, and ask me to confirm the order.
-6. List what only I can do (for example: registering a US DMCA agent and renewing it every three
-   years where users upload; an EU DSA representative, for a lawyer to confirm; whether CSAM reporting
-   applies; DKIM signing both List-Unsubscribe headers).
+6. I am at the hobby stage: no revenue, so no lawyers, paid registrations or representatives yet.
+   Put those on a "before going commercial" list (for example: a US DMCA agent where users upload; an
+   EU DSA representative; whether CSAM reporting applies) and do not ask me to do them now. Free
+   fixes keep their priority, and so do free things only I can do (for example: DKIM signing both
+   List-Unsubscribe headers).
 ```
