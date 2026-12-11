@@ -1,6 +1,6 @@
 ---
 name: opus-xhigh-designer
-description: Opus at xhigh effort. The designer only when the owner asks for it (a hard or high-stakes design), never the default and never proposed; opus-high-designer is the default. Same job: draws design canvases and artifacts and plans the look of new front-end, 2–4 directions with pros and cons and one recommended.
+description: Opus at xhigh effort. The designer only when the owner asks for it (a hard or high-stakes design), never the default and never proposed; opus-high-designer is the default. Same job — draws design canvases and artifacts and plans the look of new front-end, 2–4 directions with pros and cons and one recommended.
 model: opus
 effort: xhigh
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, Artifact, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools

@@ -3,6 +3,9 @@
 Run with `/doctor prompt-audit`. **Applied 2026-12-11 (owner approved):** findings 1, 2, 3, 4, 6, and 5
 resolved by keeping the global rule (the audit skill now says medium changes run the gate).
 **Refused:** 7, report word limits stay. The text below is the audit as first written.
+**Later the same day (`/doctor`, owner's choice):** the six third-party skills, `grilling` included, were
+never used and were removed from this machine (folders in the Recycle Bin; sources `mattpocock/skills`
+and, for `find-skills`, `vercel-labs/skills`).
 
 ## Assumptions
 

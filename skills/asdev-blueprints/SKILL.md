@@ -1,6 +1,6 @@
 ---
 name: asdev-blueprints
-description: The capability inventory a web project should have — tiered contracts, invariants and definitions of done for environments, auth, admin and RBAC, GDPR, legal pages, notifications, support, a machine API, billing, search and gamification. Use ONLY to decide whether a capability exists and meets the standard: scaffolding a new project, auditing what a project is missing or whether it is launch-, production- or GDPR-ready, or adding a capability it lacks. Not for work on existing code, styling, debugging, running scanners or test suites, or a project's own domain features.
+description: The capability inventory a web project should have — tiered contracts, invariants and definitions of done for environments, auth, admin and RBAC, GDPR, legal pages, notifications, support, a machine API, billing, search and gamification. Use ONLY to decide whether a capability exists and meets the standard — scaffolding a new project, auditing what a project is missing or whether it is launch-, production- or GDPR-ready, or adding a capability it lacks. Not for work on existing code, styling, debugging, running scanners or test suites, or a project's own domain features.
 ---
 
 # Platform Blueprint

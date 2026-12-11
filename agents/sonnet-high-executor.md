@@ -1,6 +1,6 @@
 ---
 name: sonnet-high-executor
-description: Sonnet at high effort. An executor for code where the brief says exactly what to build: routine implementation and fixes inside a planned phase, sensitive code included when the brief is exact (CLAUDE.md §6), and exact-spec work a sonnet-medium-executor attempt got wrong. Work that needs judgement about what to build goes to opus-medium-executor.
+description: Sonnet at high effort. An executor for code where the brief says exactly what to build — routine implementation and fixes inside a planned phase, sensitive code included when the brief is exact (CLAUDE.md §6), and exact-spec work a sonnet-medium-executor attempt got wrong. Work that needs judgement about what to build goes to opus-medium-executor.
 model: sonnet
 effort: high
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools

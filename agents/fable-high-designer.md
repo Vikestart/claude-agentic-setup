@@ -1,6 +1,6 @@
 ---
 name: fable-high-designer
-description: Fable at high effort, a designer. Only when the user names it — never proposed; opus-high-designer is the default. Same job: draws design canvases and artifacts and plans the look of new front-end, 2–4 directions with pros and cons and one recommended. Never builds the product.
+description: Fable at high effort, a designer. Only when the user names it — never proposed; opus-high-designer is the default. Same job — draws design canvases and artifacts and plans the look of new front-end, 2–4 directions with pros and cons and one recommended. Never builds the product.
 model: fable
 effort: high
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, Artifact, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools
