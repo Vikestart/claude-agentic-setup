@@ -143,6 +143,34 @@ identity, representative, pixels, consent withdrawal, Art. 22, proportionate ID 
 cited by name, not URL; the reference-map rows; MAINTENANCE.md instead of `local/`. Changed: the
 recommended default age (16 would have refused 13–15-year-olds where the law allows 13).
 
+## Review of the built work (opus-high-reviewer, 2026-12-11): how each finding gets fixed
+Numbers as in [task.md](task.md) step 9. All paths under `skills/`.
+1. `billing.md` §2.8 `/cancel`: every field but the email is a choice; mail to an unmatched address is
+   a fixed template without the free-text reason; limit sends per recipient and per IP; no captcha
+   (a barrier under § 312k); the visitor can save the declaration on screen.
+2. Add `resumeSubscription()` (seventh method; Paddle: PATCH `scheduled_change: null`, pending
+   cancellations only, checked 2026-12-11). Withdrawing a deletion calls it; the "was it you" email
+   links it. A failed provider cancel is retried, an admin told, deletion waits. A paying team
+   owner's cancel or deletion tells the members. Also `privacy-legal.md` §2.3 and the manifest row.
+3. §2.6: cancelling is ours (§2.8); only payment method and invoices go to the portal.
+4. A match is cancelled at period end at once; cause or a chosen date also goes to the admin queue and
+   the confirmation says an earlier end is being reviewed.
+5. `compliance.md` DSA 28 row: platforms "need not" collect data to find out age.
+6. Duties row "captcha as strictly necessary", level U; `identity.md` decision row: Turnstile;
+   reCAPTCHA v3 only after consent.
+7. `notifications.md`: the link switches off, never switches marketing on (that needs sign-in; no
+   Undo that opts back in to marketing).
+8. Notice form: name and email optional for child sexual abuse reports (DSA Art. 16(2)(c)).
+9. ePrivacy / EDPB rows: "L (scope only)" in `compliance.md` and `notifications.md`.
+10. Scanner: `ws(s)://`; XHR `.open`; any quoted font-service address; import-map `.js` values in
+    markup; every `srcset` candidate; skip userinfo before the host; trackers only in a URL, a quoted
+    string or a CSP line, not in `<a>` tags or prose; a `hosts:` entry must look like a host, else it
+    stays a path (`_common.py`).
+11. A test case and a mutation for each branch the review named.
+12. `asdev-blueprints/SKILL.md` back to LF (`crlf.py --lf`; it was LF at 89a91e7).
+13. `compliance.md` SSO: the age question only when a new account is being made.
+Then: tests, falsify, `verify.py`, commit, push; walkthrough; roadmap "Now" line; final report.
+
 ## Residual risks
 - This is not legal advice; laws differ by country and change. Each duty carries its source and date
   so a stale one can be found; a lawyer's read before relying on it is the owner's call.

@@ -1,8 +1,9 @@
 # Tasks — privacy and legal rules in the blueprints and the audit
 
 The plan is [implementation_plan.md](implementation_plan.md). Written 2026-12-10; waiting for the
-detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 9's
-detached review of the built work (commits after 89a91e7), then fixes, the walkthrough and the push.
+detached plan review (done 2026-12-10, taken in) and the owner's approval (2026-12-10). Next: step 9,
+the review's fixes (the plan, "Review of the built work"). Commit de35e8c and later are not pushed.
+Hold the project-chat note until the fixes are pushed.
 
 - [x] Plan review (`opus-high-reviewer`), findings taken in
 - [x] Owner approval (decisions in the plan's "Decided")
@@ -22,3 +23,10 @@ detached review of the built work (commits after 89a91e7), then fixes, the walkt
       than failures)
 - [x] 8. [Paste-ready audit instruction](reference/privacy-legal-project-pass.md) for the project chats
 - [ ] 9. Docs (decision and changelog done), detached review of the built work, fixes, push
+      - Review done 2026-12-11, all 13 findings accepted, being fixed: (1) `/cancel` mails typed text to
+        any address; (2) no resume after a deletion is withdrawn or a stranger cancels; (3) billing §2.6
+        still sends cancelling to the portal; (4) cause and end date ignored; (5) DSA 28(3) row inverted;
+        (6) captcha "necessary" has no duties row, reCAPTCHA v3 offered; (7) the email link can opt in to
+        marketing; (8) CSAM notices need no name; (9) two levels overstated; (10) scanner misses wss, XHR,
+        font services, import maps, 2nd srcset, userinfo; tracker false positives; indented path after
+        `hosts:` lost; (11) untested branches; (12) SKILL.md line endings; (13) SSO age question wording
