@@ -1,0 +1,18 @@
+# Owner items closed, 2026-12
+
+## 2026-12-12 — done, confirmed by the owner
+
+- [x] Pick the dashboard layout: A, one inbox (recommended), B, an overview table, or C, one check at a time
+  ([canvas](https://claude.ai/artifact/AUgeNBgsrWziw9PX82nh77); not yet seen in the real viewer).
+  2026-12-12: you leaned to A, with a more modern, quietly stylized look, which is being drawn.
+  2026-12-12: three looks of A are now on that canvas: 1 Sheet (recommended), 2 Panels, 3 Ledger.
+
+## 2026-12-12 — done, confirmed by the owner
+
+- [x] Approve the dashboard build [plan](implementation_plan.md) and its three agents, after a look at "Final: Sheet,
+  roomier" on the [canvas](https://claude.ai/artifact/AUgeNBgsrWziw9PX82nh77).
+
+## 2026-12-12 — done, confirmed by the owner
+
+- [x] How should the dashboard start: from a double-click shortcut (recommended), by itself when you sign in to
+  Windows, or by asking a chat?

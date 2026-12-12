@@ -8,13 +8,38 @@
 - [x] Document rules and caps, built and checked (why: [setup-architecture](reference/setup-architecture.md));
   FYI for running chats given in the final report. `setup-audit.md` stays where it is while the owner's
   list links to it, so the audit names it as stray (advisory).
-- [ ] Dashboard for owner lists: layouts drawn (canvas link on the owner's list), **waiting on the pick**
-  (A inbox, recommended; B overview; C check runner; A would borrow B's table and C's progress strip). Then
-  plan and build: stdlib Python server on 127.0.0.1, vanilla page, reads and writes each project's
+- [ ] Dashboard for owner lists (canvas link on the owner's list). Layout **A, Inbox** ("probably best"), with
+  B's table as "All projects" and C's progress strip. Owner 2026-12-12: "a slightly more visual appealing
+  design ... more modern and stylized, but also quiet and balanced." `opus-high-designer` is restyling A;
+  **the owner picks the look**. Then plan and build: stdlib Python server on 127.0.0.1, vanilla page, reads and writes each project's
   `owner-task.md` (tick `[x]`, comment and "drop it" as indented lines); refuses other sites' writes
   (Host and Origin check). No second copy. Designer's defaults unless the owner says otherwise: a commented
   item no longer counts as waiting on the owner; a ticked one waits to be archived; "Before going
   commercial" collapsed.
+  Told the owner 2026-12-12, so the plan keeps it: this PC only; a tick, comment or drop can be undone until a
+  chat has acted on it; a save never overwrites a change a chat made meanwhile; tested on throwaway copies, not
+  real project files. Open (on the owner's list): how it starts.
+  No-overwrite design (owner asked 2026-12-12, "most curious"): a click sends one action, never the file; the
+  server re-reads and changes only that item, refuses if it is gone or reworded; atomic replace; one lock shared
+  with `owner_tasks.py` (which then writes atomically too); a click log, checked on each load, that reports a
+  lost tick or comment and offers to restore it (recommended; covers shell or script rewrites, git restore and
+  the last-millisecond write, which neither the guard nor the gate sees). Tests change the file between page
+  load and click; each protection falsified.
+  **Click log approved** (owner 2026-12-12: "Sounds good. Let's do it"). Order: the owner picks the look, then
+  `implementation_plan.md` with an `opus-high-reviewer` plan review (it writes into project files), the owner
+  approves, build. Start method still open: the plan assumes the shortcut.
+  Looks drawn 2026-12-12 (canvas "Round 2"): 1 Sheet (recommended), 2 Panels, 3 Ledger; **waiting on the
+  owner's pick**. For the build: the j/k/x/c/d keys and the Copy button work (the canvas only shows them); the
+  list panes narrow between 861 and 1120 px; system fonts only. Designer's generator is in the scratchpad
+  `gen/`, so the canvas file is the durable copy.
+  **Picked 2026-12-12: 1 Sheet**, with more air and a slim custom scrollbar. `opus-high-designer` is drawing that
+  and writing `reference/owner-dashboard-design.md` + `owner-dashboard-sheet.css`. The plan is written
+  ([implementation_plan.md](implementation_plan.md)) and carries the plan review's 12 findings (2026-12-12).
+  Design files written and checked against the plan (the plan wins where they differ).
+  **Approved 2026-12-12. Building:**
+  - [ ] Engine and server (plan steps 1–4): first `opus-medium-executor`.
+  - [ ] Page and launcher (step 5): second `opus-medium-executor`, after it.
+  - [ ] `opus-high-reviewer` on the result; then step 6, commit, push.
 
 ## Also open
 
