@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dashboard-token" content="__DASHBOARD_TOKEN__">
+<title>Owner tasks</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+</head>
+<body>
+<div class="shell">
+ <header class="top">
+  <span class="brand" id="brand"><span>Owner tasks</span></span>
+  <div class="stats" id="stats"></div>
+  <span class="sp"></span>
+  <span class="meta" id="meta" aria-live="polite">Reading the lists…</span>
+  <button class="btn ghost" id="reload" type="button">Reload</button>
+  <button class="btn ghost" id="theme" type="button" aria-label="Switch to the dark theme">Dark</button>
+ </header>
+ <div class="notices" id="notices" aria-live="polite"></div>
+ <div class="main" id="main">
+  <nav class="rail" id="rail" aria-label="Projects"></nav>
+  <section class="list" id="list" aria-label="Project"></section>
+  <section class="ov" id="ov" aria-label="All projects" hidden></section>
+  <aside class="det" id="det" aria-label="Selected item"></aside>
+ </div>
+</div>
+</body>
+</html>

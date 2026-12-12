@@ -40,9 +40,19 @@
   - [x] Engine and server (plan steps 1–4): committed locally, **not pushed** (push after the review). Re-run
     2026-12-12: owner tests 30/30, dashboard 73/73, mod 136/0; builder's `verify.py` 0 of 43 failed. API
     contract: the docstring of `dashboard/server.py`. `owner_tasks.py` and the guard are live in every chat.
-  - [ ] Page and launcher (step 5): second `opus-medium-executor`, running since 2026-12-12; owns
-    `dashboard/static/` and `dashboard/owner-dashboard.cmd`, leaves them uncommitted.
-  - [ ] `opus-high-reviewer` on the result; then step 6, commit, push.
+    Commit 8a4b477 (origin is at c11d98e); it also lets `install/precommit.py` accept `dashboard/`'s code and
+    page files. At close: tell the owner that, give the FYI block for running chats (`--inbox`, the guard), and
+    add their screen check of the real page.
+  - [x] Page and launcher (step 5), committed locally 2026-12-12. The house-style gate failed on the builder's
+    page (media queries, file links, inline SVG); fixed here, then gate 0 blocking and dashboard tests 73/73.
+  - [ ] `opus-high-reviewer` on `c11d98e..HEAD`, running since 2026-12-12; then fixes, step 6, commit, push.
+
+## Under discussion (not part of the phase; no setup change until agreed)
+
+- Brain note rules, from the Nebulingo chat's FYI (pasted by the owner 2026-12-12): a brain note grew to a
+  626 kB log. Its suggestions: a ~4 kB note limit in `brain.py check`; sub-hubs at ~15 entries; no logs in
+  the brain; lessons become notes at once; decide how to tidy existing brains. Sizes measured the same day:
+  over 4 kB: nebulingo 5 of 75 notes, tilspire 1 of 79, framvis, tilspire-d7x and the setup none.
 
 ## Also open
 
