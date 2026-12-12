@@ -63,6 +63,25 @@ test('a suite runner piped into a filter runs with pipefail in front; near-misse
   }
 })
 
+test('a working document over its cap cannot grow; trimming it passes', async ($: any, on) => {
+  const big = `${'x'.repeat(63)}\n`.repeat(16 * 11)
+  world(on, { '/p/.docs/handover.md': big, '/p/.docs/task.md': 'short\n', '/p/AGENTS.md': `${big}${big}` })
+  const write = (file_path: string, kb: number) =>
+    $.tool.call({ tool: 'Write', tool_use_id: `u${Math.random()}`, file_path, content: 'y'.repeat(kb * 1024) })
+  const edit = (file_path: string, old_string: string, new_string: string) =>
+    $.tool.call({ tool: 'Edit', tool_use_id: `u${Math.random()}`, file_path, old_string, new_string })
+  expect((await edit('/p/.docs/handover.md', 'xxxx', 'xxxxx')).deny).toContain('10 kB cap')
+  expect((await edit('/p/.docs/handover.md', 'xxxx', 'xx')).deny).toBeUndefined()
+  expect((await edit('/p/AGENTS.md', 'xxxx', 'xxxxx')).deny).toContain('20 kB cap')
+  expect((await write('/p/.docs/task.md', 16)).deny).toContain('15 kB cap')
+  expect((await write('/p/.docs/notes.md', 31)).deny).toContain('30 kB cap')
+  expect((await write('C:\\p\\.docs\\brain\\MEMORY.md', 7)).deny).toContain('6 kB cap')
+  for (const [path, kb] of [['/p/.docs/task.md', 15], ['/p/.docs/reference/big.md', 59], ['/p/.docs/owner-task.md', 40],
+    ['/p/.docs/reference/archive/2026-12/old.md', 90], ['/p/src/notes.md', 90], ['/p/.docs/data.json', 90]] as const) {
+    expect((await write(path, kb)).deny).toBeUndefined()
+  }
+})
+
 test('an item leaves the owner list, is reworded or ticked only through owner_tasks.py', async ($: any, on) => {
   const list = '# Owner tasks\r\n\r\n- [ ] Remove the two hosts\r\n  from the header.\r\n- [ ] Sign out.\r\n- [x] Ticked by me.\r\n'
   world(on, { '/p/.docs/owner-task.md': list, '/p/.docs/task.md': list })

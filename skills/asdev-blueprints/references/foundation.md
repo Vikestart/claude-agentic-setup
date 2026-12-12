@@ -63,7 +63,7 @@ names the staging hostname in its `Host` header (name-based virtual hosting mean
 nothing). The database boundary (staging schema vs. production schema) is a *separate* control from
 the network lock — both must hold independently; neither substitutes for the other.
 
-**docs.layout.** The `.docs/` working-document *workflow* (roadmap/plan/task/walkthrough/changelog/
+**docs.layout.** The `.docs/` working-document *workflow* (roadmap/plan/task/backlog/changelog/
 handover/reference, and the rules for writing to them) is owned by the global `CLAUDE.md` §1 — do not
 restate it here. What this capability covers is narrower: what the scaffold *lays down* on day one —
 `AGENTS.md` at the project root (environments, a deep-reference map pointing into `.docs/reference/*`,

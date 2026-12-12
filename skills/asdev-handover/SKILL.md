@@ -6,8 +6,8 @@ description: Hand a project over to a fresh chat — bring every .docs working d
 # Handover
 
 **The goal:** a new chat that reads only files can carry on without the old transcript. Whatever is
-not written down is lost, and `handover.md` is replaced next time rather than archived — so durable
-material belongs in `.docs/reference/`, and the handover only points at it. Work through the steps in
+not written down is lost, and `handover.md` is rewritten whole next time, never appended to (10 kB
+cap; git keeps the old one) — so durable material belongs in `.docs/reference/`, and the handover only points at it. Work through the steps in
 order: each one feeds the next.
 
 ## Before you start
@@ -37,13 +37,13 @@ Bring each in line with what actually shipped, by `asdev-planner`'s rules ("Work
 "Completing a phase"): `implementation_plan.md` holds the one active or ready-next phase (or says no
 plan is active), `task.md` only that phase's open tasks, `roadmap.md` the remaining outcomes in order
 (created if missing), `owner-task.md` every item still open (only `owner_tasks.py` closes one),
-`changelog.md` one line per phase since the last handover, `walkthrough.md` the
-most recent completed phase only. Then trim until `doc_hygiene.py` is clean — move, never delete,
+`changelog.md` one line per phase since the last handover, `backlog.md` only what
+is still to fix. Then trim until `doc_hygiene.py` is clean — move, never delete,
 anything still open.
 
 ## 2. Any other `.md` directly in `.docs/`
 
-For each besides the five above and `handover.md`: **still needed** → update it; **durable material**
+For each besides those above and `handover.md`: **still needed** → update it; **durable material**
 → move it into the reference file that owns the subject, then retire the file; **obsolete** → retire
 it. Retire means delete only when git tracks it; otherwise move it to `.docs/reference/archive/`.
 Report each decision in one line.

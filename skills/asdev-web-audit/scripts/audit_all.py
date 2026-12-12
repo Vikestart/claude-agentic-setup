@@ -42,6 +42,7 @@ TOOLS = [
     ("doc_hygiene", False),
     ("third_party_audit", False),
     ("owner_tasks", True),
+    ("doc_caps", True),
 ]
 
 

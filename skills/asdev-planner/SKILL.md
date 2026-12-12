@@ -1,6 +1,6 @@
 ---
 name: asdev-planner
-description: Write, review and close out a planned phase — the implementation_plan.md template, the subagent roster question, the detached plan review, the roadmap/plan/task rules, and the phase-completion routine (reference docs, walkthrough, changelog). Use when a change is large or risky enough for the Planning Gate, when writing or revising .docs/implementation_plan.md, when promoting roadmap work into a plan, or when a planned phase is complete. Not for small or medium changes that need no plan, and not for a handover (that is the asdev-handover skill).
+description: Write, review and close out a planned phase — the implementation_plan.md template, the subagent roster question, the detached plan review, the roadmap/plan/task rules, and the phase-completion routine (reference docs, changelog, trim). Use when a change is large or risky enough for the Planning Gate, when writing or revising .docs/implementation_plan.md, when promoting roadmap work into a plan, or when a planned phase is complete. Not for small or medium changes that need no plan, and not for a handover (that is the asdev-handover skill).
 ---
 
 # Planning
@@ -23,6 +23,10 @@ approval covers. This skill is how to do the work around it.
 | `implementation_plan.md` | ONE phase: the active one, or the ready-next one. |
 | `task.md` | That phase's tasks, and only those. |
 | `owner-task.md` | What waits on the owner: jobs, questions, screens to check, before going commercial. One `- [ ]` each, details indented. Permanent, never trimmed; only `owner_tasks.py` closes one (`--done`, `--drop` on the owner's word; `--ticked`). |
+
+| `backlog.md` | Small fixes with no phase of their own, one line each, deleted when done. |
+
+Each has a size cap (`doc_hygiene.py`): a file over it cannot grow, so trim before adding.
 
 While a plan is active, future work goes to the roadmap. **Promote, never duplicate:** when a
 roadmap item becomes the next phase, move it into the plan and delete it from the roadmap. With no
@@ -107,18 +111,15 @@ halt until the owner approves (what approval covers: CLAUDE.md §1).
    `CLAUDE.md` / `AGENTS.md`, keep it within its budget in `asdev-conventions`.
 3. **Clear** the phase from `implementation_plan.md` and its tasks from `task.md` (`tasks_done.py`). If the approved
    plan listed another phase, promote it; otherwise the plan says no plan is active.
-4. **`walkthrough.md`:** replace it with this phase only — what was built, how it was verified, and
-   where to look.
-5. **`changelog.md`:** append one line, `Phase N — …`, linking the reference doc if there is one.
+4. **`changelog.md`:** append one line, `Phase N — …`, linking the reference doc if there is one.
    Near ~100 lines or at a major release or year boundary, rotate the oldest block into a dated
    reference archive. Never delete release or audit history.
-6. **Trim.** Run `python $HOME/.claude/skills/asdev-web-audit/scripts/doc_hygiene.py` from the project
+5. **Trim.** Run `python $HOME/.claude/skills/asdev-web-audit/scripts/doc_hygiene.py` from the project
    root and fix every `OVER_BUDGET` line (each names the file, its budget and how to trim it).
    Shipped roadmap items are deleted (the changelog keeps the history), open follow-ups move from
    `task.md` to the roadmap, and occasional detail in `AGENTS.md` moves to `.docs/reference/` behind a
-   one-line pointer. Never delete a decision, an open question or unshipped work — move it. If
-   something must stay over budget, say why in the walkthrough.
-7. **Carry on.** No fresh-chat question: the docs just updated are what a compaction falls back
+   one-line pointer. Never delete a decision, an open question or unshipped work — move it.
+6. **Carry on.** No fresh-chat question: the docs just updated are what a compaction falls back
    on (CLAUDE.md §1, "Compaction, not fresh chats"). Start the next
    approved phase, if any — but after the mod's note, the phase end is a
    checkpoint: compact first ("During the phase"), and the next phase starts after it.

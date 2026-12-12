@@ -1299,9 +1299,9 @@ expect: (fail) an item leaves the owner list
 name: a Write of the owner list is not checked
 expect: (fail) an item leaves the owner list
 <<<<<<< OLD
-  Write: (input, readFile) => ownerList('Write', input, readFile),
+  Write: async (input, readFile) => (await ownerList('Write', input, readFile)) ?? docCap('Write', input, readFile),
 ======= NEW
-  Write: () => undefined,
+  Write: (input, readFile) => docCap('Write', input, readFile),
 >>>>>>> END
 
 name: adding a line under an item is refused too
@@ -1310,4 +1310,29 @@ expect: (fail) an item leaves the owner list
   for (const same of [(a: string, b: string) => a === b, extended]) {
 ======= NEW
   for (const same of [(a: string, b: string) => a === b]) {
+>>>>>>> END
+
+@@@ mods/asdev/hooks/guards.ts
+name: a document may grow past its cap
+expect: (fail) a working document over its cap
+<<<<<<< OLD
+  if (size <= cap * 1024 || size <= diskBytes(old, crlf)) return undefined
+======= NEW
+  return undefined
+>>>>>>> END
+
+name: trimming an oversized document is refused
+expect: (fail) a working document over its cap
+<<<<<<< OLD
+  if (size <= cap * 1024 || size <= diskBytes(old, crlf)) return undefined
+======= NEW
+  if (size <= cap * 1024) return undefined
+>>>>>>> END
+
+name: the owner list is capped too
+expect: (fail) a working document over its cap
+<<<<<<< OLD
+  if (rel === '.docs/owner-task.md' || rel?.startsWith('.docs/reference/archive/')) return undefined
+======= NEW
+  if (rel?.startsWith('.docs/reference/archive/')) return undefined
 >>>>>>> END

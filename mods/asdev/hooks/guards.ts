@@ -310,10 +310,22 @@ function counterparts(old: OwnerItem[], now: OwnerItem[]) {
   return { pairs, added }
 }
 
+const lf = (v: unknown) => String(v ?? '').replace(/\r\n/g, '\n')
+
+// The file's text once the Edit or Write has run; undefined when the Edit matches nothing (the tool
+// itself says why).
+function edited(tool: string, input: Input, old: string): string | undefined {
+  if (tool !== 'Edit') return lf(input.content)
+  const from = lf(input.old_string)
+  const at = from ? old.indexOf(from) : -1
+  if (at < 0) return undefined
+  return input.replace_all ? old.split(from).join(lf(input.new_string))
+    : old.slice(0, at) + lf(input.new_string) + old.slice(at + from.length)
+}
+
 async function ownerList(tool: string, input: Input, readFile: ReadFile) {
   const path = String(input.file_path ?? '')
   if (!OWNER_FILE.test(path)) return undefined
-  const lf = (v: unknown) => String(v ?? '').replace(/\r\n/g, '\n')
   let old = ''
   try {
     old = lf(await readFile(path))
@@ -321,15 +333,8 @@ async function ownerList(tool: string, input: Input, readFile: ReadFile) {
     // A new list: nothing to lose.
     return undefined
   }
-  let now = lf(input.content)
-  if (tool === 'Edit') {
-    const from = lf(input.old_string)
-    const at = from ? old.indexOf(from) : -1
-    // No match: the tool itself says why.
-    if (at < 0) return undefined
-    now = input.replace_all ? old.split(from).join(lf(input.new_string))
-      : old.slice(0, at) + lf(input.new_string) + old.slice(at + from.length)
-  }
+  const now = edited(tool, input, old)
+  if (now === undefined) return undefined
   const { pairs, added } = counterparts(ownerItems(old), ownerItems(now))
   const script = `python ${AUDIT}/owner_tasks.py --path <project> --done "<words>"`
   const gone = pairs.find(p => !p.is)?.was.text
@@ -348,12 +353,67 @@ async function ownerList(tool: string, input: Input, readFile: ReadFile) {
   return undefined
 }
 
+// Document caps (owner, 2026-12-12): a working document over its size cannot grow. The numbers are
+// doc_hygiene.py's (test_doc_caps.py holds them equal); doc_caps.py gates what a shell writes.
+const CAPS_KB: Record<string, number> = {
+  '.docs/implementation_plan.md': 30,
+  '.docs/task.md': 15,
+  '.docs/roadmap.md': 25,
+  '.docs/changelog.md': 25,
+  '.docs/handover.md': 10,
+  '.docs/backlog.md': 20,
+  '.docs/brain/memory.md': 6,
+}
+const REST_KB = { instructions: 20, memory: 6, reference: 60, other: 30 }
+
+function capKb(path: string): number | undefined {
+  const p = path.replace(/\\/g, '/').toLowerCase()
+  if (!p.endsWith('.md')) return undefined
+  const rel = /(?:^|\/)(\.docs\/.*)$/.exec(p)?.[1]
+  if (rel === '.docs/owner-task.md' || rel?.startsWith('.docs/reference/archive/')) return undefined
+  if (/(^|\/)(agents|claude)\.md$/.test(p)) return REST_KB.instructions
+  if (rel === undefined) return /\/memory\/memory\.md$/.test(p) ? REST_KB.memory : undefined
+  return CAPS_KB[rel] ?? (rel.startsWith('.docs/reference/') ? REST_KB.reference : REST_KB.other)
+}
+
+// Bytes on disk, a CRLF file's line ends included (no TextEncoder is promised to a mod).
+function diskBytes(text: string, crlf: boolean) {
+  let n = 0
+  for (const c of text) {
+    const code = c.codePointAt(0) ?? 0
+    n += code < 0x80 ? (crlf && code === 10 ? 2 : 1) : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4
+  }
+  return n
+}
+
+async function docCap(tool: string, input: Input, readFile: ReadFile) {
+  const path = String(input.file_path ?? '')
+  const cap = capKb(path)
+  if (cap === undefined) return undefined
+  let raw = ''
+  try {
+    raw = await readFile(path)
+  } catch {
+    // A new file.
+  }
+  const old = lf(raw)
+  const now = edited(tool, input, old)
+  if (now === undefined) return undefined
+  const crlf = raw.includes('\r\n')
+  const size = diskBytes(now, crlf)
+  if (size <= cap * 1024 || size <= diskBytes(old, crlf)) return undefined
+  return `Refused: ${path.split(/[\\/]/).pop()} would be ${Math.ceil(size / 1024)} kB, over its ${cap} kB cap, `
+    + 'and bigger than before. An edit that makes it smaller always passes, so trim it first: move what is '
+    + 'done or durable to .docs/reference/, the changelog or the roadmap (never delete open work; '
+    + 'handover.md is rewritten whole), then add.'
+}
+
 const CHECKS: Record<string, Check> = {
   Bash: (input, readFile) => shell(input, readFile, false),
   PowerShell: (input, readFile) => shell(input, readFile, true),
   Agent: agent,
-  Edit: (input, readFile) => ownerList('Edit', input, readFile),
-  Write: (input, readFile) => ownerList('Write', input, readFile),
+  Edit: async (input, readFile) => (await ownerList('Edit', input, readFile)) ?? docCap('Edit', input, readFile),
+  Write: async (input, readFile) => (await ownerList('Write', input, readFile)) ?? docCap('Write', input, readFile),
 }
 
 // Called from compaction.ts's tool.call hook: the engine takes one unmatched tool.call hook per

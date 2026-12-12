@@ -13,6 +13,8 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 ## Questions waiting for you
 
 - [ ] You wrote "his" for your partner; `CLAUDE.personal.md` says "she". Which is right?
+- [ ] Pick the dashboard layout: A, one inbox (recommended), B, an overview table, or C, one check at a time
+  ([canvas](https://claude.ai/artifact/AUgeNBgsrWziw9PX82nh77); not yet seen in the real viewer).
 
 ## Screens to check
 

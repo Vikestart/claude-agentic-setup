@@ -98,7 +98,7 @@ files owned vs forbidden, invariants, "do not commit", and the verification to r
   deeper goes to a fresh reviewer.
 - **Check its effort too,** which an agent cannot see: `agent_audit.py --agent <id>` reads model and
   effort from the transcript.
-- **After a planned phase with agents,** record the spend in the walkthrough (`session_cost.py
+- **After a planned phase with agents,** note the spend in its changelog line (`session_cost.py
   --agents`), so drift shows up.
 - **You own** the `APP_VERSION`/`CACHE_NAME` bump, the commit, the docs, and any cross-cutting fix an
   agent reported but did not own.

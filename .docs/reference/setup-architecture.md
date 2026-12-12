@@ -123,6 +123,13 @@ skill must still work without it.
   (`owner_tasks.py`). None can tell whether the owner really said so; the dated archive shows it. A
   shell command can still rewrite the file, which the gate then catches. Each project's list is its
   owner's alone.
+- **A working document cannot grow past its cap (2026-12-12, owner).** Advisory budgets did not hold: one
+  project's handover reached 315 kB, another kept 40 loose files. `doc_hygiene.cap_kb` holds the numbers;
+  the mod refuses an Edit or Write that leaves a file over its cap **and** bigger, so trimming always
+  passes, and `doc_caps.py` blocks the same growth a shell made (tracked or staged files, against HEAD).
+  The owner's list is exempt: refusing an addition there would lose a task. With it: `handover.md` is
+  rewritten whole and no longer re-read after a compaction (the chat still has its summary),
+  `walkthrough.md` is gone (changelog, commits and reference said the same), `backlog.md` is official.
 - **`xhigh` is the highest effort proposed, for Opus and Fable** (2026-09-28; superseded 2026-12-02: no
   `max` agent remains, and the Opus `xhigh` designer and reviewer run only on the owner's word). `max`
   spent more than twice the tokens of `xhigh` for next to no gain.

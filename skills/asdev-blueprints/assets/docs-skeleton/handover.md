@@ -1,7 +1,7 @@
 # <Project> — Current handover
 
-**As of <YYYY-MM-DD>.** The entry point for a fresh session, with [roadmap.md](roadmap.md),
-[task.md](task.md) and [walkthrough.md](walkthrough.md).
+**As of <YYYY-MM-DD>.** The entry point for a fresh session, with [roadmap.md](roadmap.md) and
+[task.md](task.md).
 
 **No phase is active.** Phase 0 (platform foundation) is complete locally; nothing is deployed.
 

@@ -8,10 +8,11 @@ every turn: a 28KB implementation_plan.md read 15 times in one session is
 Checks:
   * working docs sitting in the project root instead of .docs/
   * .docs/ that is neither ignored nor intentionally tracked
-  * working files over their size BUDGET (plan, task, walkthrough, roadmap, changelog, the
-    project's AGENTS.md / CLAUDE.md, its memory index) - trimmed at every phase completion and
-    handover; the after-compact hook names them too (`over_budget`, below)
+  * working files over their size BUDGET (plan, task, roadmap, changelog, handover, backlog, the
+    project's AGENTS.md / CLAUDE.md, its memory index, any other .docs file) - a file over its cap
+    cannot grow (`cap_kb`: the asdev mod and doc_caps.py); the after-compact hook names them too
   * reference files over REFERENCE_KB (archive/ exempt) - split by topic on the next edit
+  * stray .md files directly in .docs/
   * shipped/done sections still present in the plan (delete-on-ship drift)
   * changelog entries that have grown from "1-2 concise lines" into paragraphs
 
@@ -38,9 +39,11 @@ from _common import (  # noqa: E402
 )
 
 # Trackers: pruned on ship, so they should stay small.
-TRACKERS = {"implementation_plan.md", "task.md", "walkthrough.md"}
+TRACKERS = {"implementation_plan.md", "task.md"}
 # Any working doc that belongs in .docs/ rather than the project root.
-WORKING = TRACKERS | {"changelog.md", "roadmap.md"}
+WORKING = TRACKERS | {"changelog.md", "roadmap.md", "backlog.md"}
+# What may sit directly in .docs/.
+IN_DOCS = WORKING | {"handover.md", "owner-task.md"}
 WORKING_RE = re.compile(r"^(?:project_audit|.*_design|.*_audit)[\w-]*\.md$", re.I)
 
 # Size budgets, the one source for this check and the after-compact hook. Measured 2026-10-01:
@@ -50,9 +53,11 @@ WORKING_RE = re.compile(r"^(?:project_audit|.*_design|.*_audit)[\w-]*\.md$", re.
 BUDGET_KB = {
     ".docs/implementation_plan.md": 30,  # one phase; cleared at completion
     ".docs/task.md": 15,                  # that phase's tasks only
-    ".docs/walkthrough.md": 15,           # the last phase only
     ".docs/roadmap.md": 25,               # outcomes, never tasks or implementation detail
     ".docs/changelog.md": 25,             # one line per phase; older blocks rotate out
+    ".docs/handover.md": 10,              # rewritten whole (2026-12: one project's had reached 315 kB)
+    ".docs/backlog.md": 20,               # small fixes, deleted when done
+    ".docs/owner-task.md": 20,            # advisory only: refusing an addition would lose a task
     "AGENTS.md": 20,                      # re-read on every turn (asdev-conventions)
     "CLAUDE.md": 20,
 }
@@ -61,8 +66,10 @@ TRIM_HOW = {
     ".docs/implementation_plan.md": "keep only the active phase; durable facts go to .docs/reference/",
     ".docs/task.md": "keep only the current phase's tasks; open follow-ups become roadmap outcomes, "
                      "what waits on the owner goes to owner-task.md",
-    ".docs/walkthrough.md": "replace it with the last completed phase only",
     ".docs/roadmap.md": "delete shipped items, merge duplicates, move detail into the plan when promoted",
+    ".docs/handover.md": "rewrite it whole, linking rather than repeating (asdev-handover); git keeps the old one",
+    ".docs/backlog.md": "delete what is done; anything phase-sized becomes a roadmap outcome",
+    ".docs/owner-task.md": "close only what the owner confirmed (owner_tasks.py); never trim it otherwise",
     ".docs/changelog.md": "rotate the oldest block into a dated .docs/reference/ archive",
     "AGENTS.md": "move occasional detail to .docs/reference/ and leave a one-line pointer",
     "CLAUDE.md": "move occasional detail to .docs/reference/ and leave a one-line pointer",
@@ -92,6 +99,28 @@ def over_budget(root: str) -> list:
         found.append((memory.replace(os.sep, "/"), f"{os.path.getsize(memory) / 1024.0:.0f} kB of {MEMORY_KB}",
                       "one short line per memory; detail belongs in the memory file it points to"))
     return found
+
+
+# Any other .md under .docs/ (notes, proofs, loose plans).
+OTHER_KB = 30
+
+
+def cap_kb(rel: str) -> int | None:
+    """The size a project file (path from its root, `/`) cannot grow past; None: no cap."""
+    low = rel.lower()
+    name = low.rsplit("/", 1)[-1]
+    if not name.endswith(".md") or low == ".docs/owner-task.md" or low.startswith(".docs/reference/archive/"):
+        return None
+    if name in ("agents.md", "claude.md"):
+        return BUDGET_KB["AGENTS.md"]
+    if not low.startswith(".docs/"):
+        return None
+    if low == ".docs/brain/memory.md":
+        return MEMORY_KB
+    known = {k.lower(): v for k, v in BUDGET_KB.items()}
+    if low in known:
+        return known[low]
+    return REFERENCE_KB if low.startswith(".docs/reference/") else OTHER_KB
 
 
 # The project's memory index is loaded into the main chat and every agent, like AGENTS.md
@@ -153,6 +182,13 @@ def run(args) -> Report:
     if not os.path.isdir(docs):
         return report
 
+    for name in sorted(os.listdir(docs)):
+        rel = f".docs/{name}"
+        if (name.lower().endswith(".md") and name.lower() not in IN_DOCS
+                and os.path.isfile(os.path.join(docs, name)) and (not scope_active() or in_scope(rel))):
+            report.add(rel, None, "STRAY_DOC", "not a working document - move what lasts to "
+                       ".docs/reference/ and retire the file (git mv to reference/archive/)")
+
     # 2. .docs/ is ignored by default, but the global policy permits deliberate
     # tracking in a private repository with server-side Markdown/.docs denial.
     # Flag only the ambiguous state: neither ignored nor already tracked.
@@ -204,6 +240,11 @@ def run(args) -> Report:
             if scope_active() and not in_scope(rel):
                 continue
             report.scanned += 1
+            cap = cap_kb(rel)
+            kb = os.path.getsize(full) / 1024.0
+            if cap and rel not in BUDGET_KB and rel != ".docs/brain/MEMORY.md" and kb > cap:
+                report.add(rel, None, "OVER_BUDGET",
+                           f"{kb:.0f} kB of {cap} - split it, or move finished material to .docs/reference/")
             try:
                 text = read_text(full)
             except ReadError as exc:

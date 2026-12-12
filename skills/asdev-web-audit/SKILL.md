@@ -92,8 +92,9 @@ proof belongs in the commit message.
   move documentation to `.docs/reference/`. Never delete comments to hit a percentage.
 - `doc_hygiene.py` — stray root docs, ambiguous `.docs/` tracking, working files over budget
   (`OVER_BUDGET`, from `BUDGET_KB`, also read by the after-compact hook), shipped sections still in the
-  plan, verbose changelog entries. Phase completion and handover trim until none is reported;
+  plan, verbose changelog entries, stray `.md` files. Phase completion and handover trim until none is reported;
   `.docs/reference/` is exempt.
+- `doc_caps.py` — blocks a working doc over its cap that grew since HEAD (the mod refuses the edit).
 - `unused_css_detector.py` — selectors with no visible usage. Classes built at runtime
   (`'btn-' + kind`) are invisible to it, and it says so; check the JS before deleting.
 - `third_party_audit.py` — browser requests to another host (`privacy.third-party`), and tracker or

@@ -32,7 +32,9 @@ const GIT_READ = /^\s*git\s+(status|log|diff|show)\b/
 const SEARCH = new Set(['Glob', 'Grep', 'TodoWrite', 'AskUserQuestion', 'TaskStop', 'Monitor', 'ToolSearch'])
 // Final messages measured 2026-10-01: median ~700 characters, longest 3,260.
 const REPLY_CAP = 6000
-const DOCS = ['implementation_plan.md', 'task.md', 'handover.md', 'roadmap.md']
+// What a compaction re-reads. handover.md is not among them (owner, 2026-12-12): it is written for a
+// new chat, and this one still has its summary.
+const DOCS = ['implementation_plan.md', 'task.md', 'roadmap.md']
 // A compaction started at the end of a reply that asks the owner something cuts in before they can
 // answer (seen 2026-10-24, a Tilspire chat asking for canvas picks). Said in the notes, and enforced.
 const NOT_WITH_A_QUESTION = 'Never in a reply that asks the owner a question or waits on their pick: '
@@ -156,7 +158,7 @@ async function docsHold($: Engine, e: Call): Promise<string | undefined> {
   try {
     const cwd = await $.session.cwd()
     let any = false
-    for (const name of DOCS) any ||= await $.fs.exists(`${cwd}/.docs/${name}`)
+    for (const name of [...DOCS, 'handover.md']) any ||= await $.fs.exists(`${cwd}/.docs/${name}`)
     if (!any) return undefined
   } catch {
     // No session folder or file access: nothing to hold the session to.
@@ -205,8 +207,8 @@ async function budgetNote($: Engine, cwd: string): Promise<string> {
     const { exitCode, stdout } = await $.process.run(['python', '-c', BUDGET_PY, cwd], { timeoutMs: 10_000 })
     const found = exitCode === 0 ? (JSON.parse(stdout) as [string, string, string][]) : []
     if (!found.length) return ''
-    return '\n\nOver their size budget, read again and again by you and every agent — trim them at the '
-      + "next phase boundary (the phase-completion routine's trim step), not now mid-task:\n"
+    return '\n\nOver their size budget, read again and again by you and every agent, and unable to grow '
+      + 'until trimmed: trim at the next phase boundary, or before you next add to one:\n'
       + found.map(([rel, over, how]) => `- ${rel}: ${over} — ${how}`).join('\n')
   } catch {
     // Suite missing or broken: the docs notice still stands.

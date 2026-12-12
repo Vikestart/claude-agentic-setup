@@ -40,7 +40,7 @@ SCANNERS = [
     "link_checker.py", "lint_rules.py",
     "security_audit.py", "syntax_check.py", "token_analyzer.py",
     "unused_css_detector.py", "audit_delta.py", "crlf.py", "falsify.py",
-    "agent_audit.py", "handover.py", "patch.py", "owner_tasks.py",
+    "agent_audit.py", "handover.py", "patch.py", "owner_tasks.py", "doc_caps.py",
 ]
 HOOK_LAUNCHERS = ["run_audit.sh"]
 

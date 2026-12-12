@@ -5,23 +5,16 @@
 - [x] Owner list, guard and gate check (5fef817), then the `opus-high-reviewer` findings: whole-text match
   wins, no placeholder item in the skeleton, a full stop may give way to more words, ticks compared item by
   item, `--reworded` for the owner's own rewording, archive named `owner-task.md`.
-- [ ] `handover.md`: rewritten, never appended to (git has the old one); 10 kB cap; take it out of the
-  after-compaction re-read (`mods/asdev/hooks/compaction.ts` `DOCS`; keep it counting as a working doc).
-- [ ] Retire `walkthrough.md` (planner and handover skills, blueprints skeleton and self_test, doc_hygiene);
-  `git mv` this repo's copy to the archive.
-- [ ] Make `backlog.md` official (small fixes; 20 kB cap) in the planner table and doc_hygiene.
-- [ ] Audit flags stray `.md` files directly in `.docs/` (advisory).
-- [ ] **Caps that cannot be passed** ("make sure handover.md and the other .md files can't ever grow to such a
-  size"). Mod refuses an Edit or Write that leaves a doc over its cap **and** bigger than before, so
-  trimming always passes. kB: plan 30, task 15, roadmap 25, changelog 25, handover 10, backlog 20,
-  AGENTS/CLAUDE 20, memory index 6, a reference file 60, any other `.docs` .md 30. Exempt:
-  `reference/archive/` and `owner-task.md` (refusing there would lose a task; advise at 20 kB). Gate
-  blocks a tracked doc over its cap that grew since HEAD (shell and patch.py edits go around the mod),
-  else advisory as now. `doc_hygiene.py` is the source; a test holds the mod's copy equal. Falsify.
-- [ ] Dashboard for owner lists: `opus-high-designer` is drawing layouts; the owner picks, then plan and build.
-  Local page from a stdlib Python server on 127.0.0.1, reads and writes each project's `owner-task.md`
-  (tick `[x]`, comment and "drop it" as indented lines); refuses other sites' writes. No second copy.
-- [ ] Final report: FYI for running chats (guard, caps, list). Ask about the partner's pronoun (setup list).
+- [x] Document rules and caps, built and checked (why: [setup-architecture](reference/setup-architecture.md));
+  FYI for running chats given in the final report. `setup-audit.md` stays where it is while the owner's
+  list links to it, so the audit names it as stray (advisory).
+- [ ] Dashboard for owner lists: layouts drawn (canvas link on the owner's list), **waiting on the pick**
+  (A inbox, recommended; B overview; C check runner; A would borrow B's table and C's progress strip). Then
+  plan and build: stdlib Python server on 127.0.0.1, vanilla page, reads and writes each project's
+  `owner-task.md` (tick `[x]`, comment and "drop it" as indented lines); refuses other sites' writes
+  (Host and Origin check). No second copy. Designer's defaults unless the owner says otherwise: a commented
+  item no longer counts as waiting on the owner; a ticked one waits to be archived; "Before going
+  commercial" collapsed.
 
 ## Also open
 
