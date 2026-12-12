@@ -50,10 +50,12 @@ def docs_state(root: Path) -> str:
     if not docs.is_dir():
         return "_No `.docs/` directory._"
     out: list[str] = []
-    for name in ("implementation_plan.md", "task.md", "roadmap.md"):
+    for name in ("implementation_plan.md", "task.md", "owner-task.md", "roadmap.md"):
         path = docs / name
         if not path.is_file():
-            out.append(f"- `{name}` — missing")
+            # A project with nothing waiting on the owner has no list; that is no gap.
+            if name != "owner-task.md":
+                out.append(f"- `{name}` — missing")
             continue
         try:
             # errors="replace": a cp1252 en-dash in a working doc raised UnicodeDecodeError, which

@@ -186,6 +186,10 @@ def main() -> int:
         return 1
     for d in done:
         print(f"ok    {d}")
+    # The owner's list is guarded where it is edited (Edit and Write); this would go around that.
+    if any(p.name == "owner-task.md" and p.resolve().parent.name == ".docs" for p in out):
+        print("patch: .docs/owner-task.md is edited with the Edit tool only; nothing written")
+        return 1
     if not args.check:
         for path, data in out.items():
             path.write_bytes(data)

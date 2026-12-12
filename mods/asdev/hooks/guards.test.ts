@@ -63,6 +63,28 @@ test('a suite runner piped into a filter runs with pipefail in front; near-misse
   }
 })
 
+test('an item leaves the owner list, is reworded or ticked only through owner_tasks.py', async ($: any, on) => {
+  const list = '# Owner tasks\r\n\r\n- [ ] Remove the two hosts\r\n  from the header.\r\n- [ ] Sign out.\r\n- [x] Ticked by me.\r\n'
+  world(on, { '/p/.docs/owner-task.md': list, '/p/.docs/task.md': list })
+  const call = (tool: string, input: object, file_path = '/p/.docs/owner-task.md') =>
+    $.tool.call({ tool, tool_use_id: `u${Math.random()}`, file_path, ...input })
+  const edit = (old_string: string, new_string: string) => call('Edit', { old_string, new_string })
+  for (const [from, to] of [['- [ ] Sign out.\n', ''], ['from the header', 'from the config'],
+    ['- [ ] Sign out.', '- Sign out.'], ['- [x] Ticked by me.', '']]) {
+    expect((await edit(from, to)).deny).toContain('owner_tasks.py')
+  }
+  expect((await call('Write', { content: '# Owner tasks\n' })).deny).toContain('remove or reword')
+  expect((await edit('- [ ] Sign out.', '- [x] Sign out.')).deny).toContain('only the owner ticks')
+  for (const [from, to] of [['Sign out.', 'Sign out.\n  Update: both browsers.'], ['# Owner tasks', '# Owner tasks\n\n- [ ] A new one.'],
+    ['two hosts\n  from', 'two hosts from'], ['not there', '']]) {
+    expect((await edit(from, to)).deny).toBeUndefined()
+  }
+  expect((await call('Write', { content: list.replace('- [ ] Sign out.\r\n', '') + '- [ ] Sign out.\n' })).deny).toBeUndefined()
+  // Another file, and a list not yet written.
+  expect((await call('Write', { content: '' }, '/p/.docs/task.md')).deny).toBeUndefined()
+  expect((await call('Write', { content: '- [x] Migrated.\n' }, '/q/.docs/owner-task.md')).deny).toBeUndefined()
+})
+
 test('the Read tool is not refused, whole or in part: it limits its own size', async ($: any, on) => {
   world(on, { '/p/big.php': 5000 })
   const read = (input: object) => $.tool.call({ tool: 'Read', tool_use_id: `u${Math.random()}`, ...input })

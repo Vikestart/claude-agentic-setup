@@ -114,10 +114,8 @@ PWA <yes/no> · admin i18n <yes/no>
 
 ## Owner actions pending
 
-*Things the scaffold or a build could not do because they live outside the repository (Plesk panel,
-DNS, provider dashboards, scheduled tasks). Remove a line when it is verified done.*
-
-- <none recorded>
+*Jobs outside the repository (Plesk panel, DNS, provider dashboards, scheduled tasks) are listed in
+one place, [the owner's list](../owner-task.md), not here.*
 
 ## Audit history
 

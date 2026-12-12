@@ -36,7 +36,8 @@ order: each one feeds the next.
 Bring each in line with what actually shipped, by `asdev-planner`'s rules ("Working documents",
 "Completing a phase"): `implementation_plan.md` holds the one active or ready-next phase (or says no
 plan is active), `task.md` only that phase's open tasks, `roadmap.md` the remaining outcomes in order
-(created if missing), `changelog.md` one line per phase since the last handover, `walkthrough.md` the
+(created if missing), `owner-task.md` every item still open (only `owner_tasks.py` closes one),
+`changelog.md` one line per phase since the last handover, `walkthrough.md` the
 most recent completed phase only. Then trim until `doc_hygiene.py` is clean — move, never delete,
 anything still open.
 

@@ -37,7 +37,8 @@ If the project names none of this, ask once rather than guessing — a wrong gue
   destroy existing data takes a separate, owner-approved path with a backup first — never the deploy
   hook. A large or contended table is rehearsed on a disposable copy first.
 - **Owner actions listed:** new environment variables or secrets on the server, webhooks, vhosts,
-  cron entries, DNS. You cannot do these; name each one before the merge, not after a failure.
+  cron entries, DNS. You cannot do these; name each one before the merge, not after a failure, and
+  put it in `.docs/owner-task.md`.
 - **Release proof script:** if the project has one (e.g. `scripts/release_proof.py`), it is the
   standard check at each stage — version, health, deploy marker, assets identical to the branch — and
   its verdict replaces the manual checks of those four things only. Flow checks, the secrets check,

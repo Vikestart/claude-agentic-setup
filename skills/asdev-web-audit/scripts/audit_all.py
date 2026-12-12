@@ -41,6 +41,7 @@ TOOLS = [
     ("unused_css_detector", False),
     ("doc_hygiene", False),
     ("third_party_audit", False),
+    ("owner_tasks", True),
 ]
 
 

@@ -1262,3 +1262,36 @@ expect: (fail) terminal: an unreadable store leaves the band up
   } finally {
   }
 >>>>>>> END
+
+@@@ mods/asdev/hooks/guards.ts
+name: the owner list loses an item
+expect: (fail) an item leaves the owner list
+<<<<<<< OLD
+  if (gone !== undefined) {
+======= NEW
+  if (false) {
+>>>>>>> END
+
+name: an agent ticks an item
+expect: (fail) an item leaves the owner list
+<<<<<<< OLD
+  if (after.filter(i => i.ticked).length > before.filter(i => i.ticked).length) {
+======= NEW
+  if (false) {
+>>>>>>> END
+
+name: a Write of the owner list is not checked
+expect: (fail) an item leaves the owner list
+<<<<<<< OLD
+  Write: (input, readFile) => ownerList('Write', input, readFile),
+======= NEW
+  Write: () => undefined,
+>>>>>>> END
+
+name: adding a line under an item is refused too
+expect: (fail) an item leaves the owner list
+<<<<<<< OLD
+    .find(t => !take(free.findIndex(n => n.startsWith(`${t} `))))
+======= NEW
+    .find(() => true)
+>>>>>>> END

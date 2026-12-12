@@ -263,10 +263,76 @@ function agent(input: Input) {
     + 'Spawn it without `model`: pick the tier definition (agents/opus-*, sonnet-*, haiku-*, fable-*) with the model you want.'
 }
 
+// The owner's list: an item leaves only on the owner's word, through owner_tasks.py, and only the
+// owner ticks. Its reading of an item is owner_tasks.py's (`items`, `lost`); keep the two alike.
+const OWNER_FILE = /(^|[\\/])\.docs[\\/]owner-task\.md$/i
+const OWNER_ITEM = /^(\s*)[-*] \[([ xX])\] (.*)$/
+
+function ownerItems(text: string): { ticked: boolean; text: string }[] {
+  const lines = text.split(/\r?\n/)
+  const depth = (l: string) => l.length - l.trimStart().length
+  return lines.flatMap((line, i) => {
+    const m = OWNER_ITEM.exec(line)
+    if (!m) return []
+    const body: string[] = []
+    for (const l of lines.slice(i + 1)) {
+      if (!l.trim()) continue
+      if (depth(l) <= m[1].length || OWNER_ITEM.test(l)) break
+      body.push(l)
+    }
+    return [{ ticked: m[2] !== ' ', text: [m[3], ...body].join(' ').split(/\s+/).filter(Boolean).join(' ') }]
+  })
+}
+
+// The first old item with no counterpart: the same words, or those words with more added after.
+function lostItem(old: string[], now: string[]): string | undefined {
+  const free = [...now]
+  const take = (at: number) => at >= 0 && free.splice(at, 1).length > 0
+  return old.filter(t => !take(free.indexOf(t)))
+    .sort((a, b) => b.length - a.length)
+    .find(t => !take(free.findIndex(n => n.startsWith(`${t} `))))
+}
+
+async function ownerList(tool: string, input: Input, readFile: ReadFile) {
+  const path = String(input.file_path ?? '')
+  if (!OWNER_FILE.test(path)) return undefined
+  const lf = (v: unknown) => String(v ?? '').replace(/\r\n/g, '\n')
+  let old = ''
+  try {
+    old = lf(await readFile(path))
+  } catch {
+    // A new list: nothing to lose.
+    return undefined
+  }
+  let now = lf(input.content)
+  if (tool === 'Edit') {
+    const from = lf(input.old_string)
+    const at = from ? old.indexOf(from) : -1
+    // No match: the tool itself says why.
+    if (at < 0) return undefined
+    now = input.replace_all ? old.split(from).join(lf(input.new_string))
+      : old.slice(0, at) + lf(input.new_string) + old.slice(at + from.length)
+  }
+  const [before, after] = [ownerItems(old), ownerItems(now)]
+  const script = `python ${AUDIT}/owner_tasks.py --path <project> --done "<words>"`
+  const gone = lostItem(before.map(i => i.text), after.map(i => i.text))
+  if (gone !== undefined) {
+    return `Refused: this would remove or reword an item on the owner's list ("${gone.slice(0, 80)}"). It leaves `
+      + `only when the owner confirms it done (\`${script}\`) or says to drop it (\`--drop\`). To update it, `
+      + 'keep its words and add an indented line under it.'
+  }
+  if (after.filter(i => i.ticked).length > before.filter(i => i.ticked).length) {
+    return `Refused: only the owner ticks an item on their list. When they say it is done: \`${script}\`.`
+  }
+  return undefined
+}
+
 const CHECKS: Record<string, Check> = {
   Bash: (input, readFile) => shell(input, readFile, false),
   PowerShell: (input, readFile) => shell(input, readFile, true),
   Agent: agent,
+  Edit: (input, readFile) => ownerList('Edit', input, readFile),
+  Write: (input, readFile) => ownerList('Write', input, readFile),
 }
 
 // Called from compaction.ts's tool.call hook: the engine takes one unmatched tool.call hook per

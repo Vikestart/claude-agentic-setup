@@ -125,7 +125,8 @@ proof belongs in the commit message.
   is checked first (one miss writes nothing and says where the anchor's first line occurs); CRLF files
   stay CRLF. Use it instead of a hand-written patch script.
 - `brain.py` *(writes)* — `setup | migrate | check` for `.docs/brain/` (`asdev-brain`); `tasks_done.py`
-  *(writes)* archives ticked `task.md` items; `gemini.py --brief FILE` sends one task to Gemini via
+  *(writes)* archives ticked `task.md` items; `owner_tasks.py` *(writes)* closes items on the owner's
+  list (`--done`, `--drop`, `--ticked`; `--check`, also in the gate, finds lost ones); `gemini.py --brief FILE` sends one task to Gemini via
   `agy -p` from a worktree of a committed REV (a committed secret refuses; see `--help`).
 
 ## Running a suite honestly

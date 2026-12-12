@@ -356,7 +356,7 @@ It is enforced, and users are told of it.
 **Contact points:** one for authorities and one for users. Both are electronic, published, and state
 their languages.
 
-**Owner actions** (manifest, "Owner actions pending"):
+**Owner actions** (`.docs/owner-task.md`):
 - **A US designated agent.** Register it with the Copyright Office and renew it every three years. It
   lapses otherwise, and with it the safe harbour.
 - **An EU legal representative (DSA Art. 13)** for a provider with no EU establishment that hosts content

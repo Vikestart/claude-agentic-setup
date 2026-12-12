@@ -7,7 +7,8 @@
 
 ## State
 
-- Environments: local only. Staging and production vhosts are owner actions pending — see
+- Environments: local only. Staging and production vhosts are owner actions
+  ([owner-task.md](owner-task.md)); environment status is in
   [reference/platform-manifest.md](reference/platform-manifest.md) "Owner actions pending".
 - Database: `<project>_dev` on `127.0.0.1`, seeded by the baseline migration.
 

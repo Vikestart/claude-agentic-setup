@@ -59,7 +59,8 @@ BUDGET_KB = {
 BUDGET_LINES = {".docs/changelog.md": 100, "AGENTS.md": 100, "CLAUDE.md": 100}
 TRIM_HOW = {
     ".docs/implementation_plan.md": "keep only the active phase; durable facts go to .docs/reference/",
-    ".docs/task.md": "keep only the current phase's tasks; open follow-ups become roadmap outcomes",
+    ".docs/task.md": "keep only the current phase's tasks; open follow-ups become roadmap outcomes, "
+                     "what waits on the owner goes to owner-task.md",
     ".docs/walkthrough.md": "replace it with the last completed phase only",
     ".docs/roadmap.md": "delete shipped items, merge duplicates, move detail into the plan when promoted",
     ".docs/changelog.md": "rotate the oldest block into a dated .docs/reference/ archive",

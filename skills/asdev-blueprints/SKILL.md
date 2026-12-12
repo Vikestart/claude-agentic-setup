@@ -58,7 +58,7 @@ read, not a build; a Tier-3 capability the project has marked `n/a` is not "miss
 4. **Build Tier 0** by reading [references/foundation.md](references/foundation.md) and implementing
    each `env.*`, `docs.*`, `http.*`, `release.*`, `db.*`, `test.*`, `ops.*`, `mail.*` row in the chosen
    idiom. The secrets test and the health endpoint are not optional; the staging lock and the
-   server-level deny are **owner actions** — write them into the manifest's "Owner actions pending".
+   server-level deny are **owner actions** — write them into `.docs/owner-task.md`.
 5. **Git:** `main` (production) and `staging` (the single shared development branch); first commit on
    `staging`. Deploy keys, webhooks and vhosts are owner actions.
 6. **Write the manifest:** Tier 0 `done` (or `partial` with what is left), Tiers 1–2 `todo`, Tier 3

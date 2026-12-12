@@ -22,6 +22,7 @@ approval covers. This skill is how to do the work around it.
 | `roadmap.md` | Future outcomes, their order and dependencies — never tasks or implementation detail. Always exists, even if it only says it is empty. |
 | `implementation_plan.md` | ONE phase: the active one, or the ready-next one. |
 | `task.md` | That phase's tasks, and only those. |
+| `owner-task.md` | What waits on the owner: jobs, questions, screens to check, before going commercial. One `- [ ]` each, details indented. Permanent, never trimmed; only `owner_tasks.py` closes one (`--done`, `--drop` on the owner's word; `--ticked`). |
 
 While a plan is active, future work goes to the roadmap. **Promote, never duplicate:** when a
 roadmap item becomes the next phase, move it into the plan and delete it from the roadmap. With no

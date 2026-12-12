@@ -66,6 +66,7 @@ REQUIRED_ASSETS = (
     "docs-skeleton/roadmap.md",
     "docs-skeleton/implementation_plan.md",
     "docs-skeleton/task.md",
+    "docs-skeleton/owner-task.md",
     "docs-skeleton/walkthrough.md",
     "docs-skeleton/changelog.md",
     "docs-skeleton/handover.md",

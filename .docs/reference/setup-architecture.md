@@ -113,6 +113,16 @@ skill must still work without it.
   `xhigh` catches more, hence only those. `max` and Fable only on the owner's word. Refused: a
   `sonnet-high-reviewer` (a browser check is `sonnet-medium-executor`'s; review needs Opus) and a Haiku
   `max` helper (a suite is a background script; the Haiku helper ran 8 times in six weeks).
+- **The owner's list, `.docs/owner-task.md`, in every project (2026-12-12, owner; started in Tilspire).**
+  What waits on the owner was mixed into `task.md`, which is cleared at each phase end and trimmed when
+  long. An item leaves only on the owner's word (done, or drop it: without the second, obsolete jobs stay
+  and the list stops being trusted), and moves to the archive, never deleted. Screen checks only for
+  medium and larger work or what the agent could not verify, so it stays short enough to work through.
+  Enforced, since it would be broken while tidying: the mod refuses an Edit or Write that removes,
+  rewords or ticks an item, `patch.py` refuses the file, and the gate reads git history
+  (`owner_tasks.py`). None can tell whether the owner really said so; the dated archive shows it. A
+  shell command can still rewrite the file, which the gate then catches. Each project's list is its
+  owner's alone.
 - **`xhigh` is the highest effort proposed, for Opus and Fable** (2026-09-28; superseded 2026-12-02: no
   `max` agent remains, and the Opus `xhigh` designer and reviewer run only on the owner's word). `max`
   spent more than twice the tokens of `xhigh` for next to no gain.

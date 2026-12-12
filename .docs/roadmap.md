@@ -9,14 +9,13 @@ request, so a Sonnet chat can have canvases drawn); next part B, the one-week le
 ## Waiting
 
 - **Privacy and legal rules, what is left** (phase shipped 2026-12-11):
-  - Owner: paste [the audit instruction](reference/privacy-legal-project-pass.md) into each project
-    chat; each puts its own gaps on its roadmap.
-  - **Before going commercial** (owner, 2026-12-11: hobby stage, nothing paid until then): a lawyer's
-    read, a US DMCA agent, an EU DSA representative, whether CSAM reporting applies, and a lawyer's
-    read of two `billing.md` §5 defaults the owner agreed to (2026-12-11): (a) the signed-out cancel
-    page applies at the period's end and the account holder is emailed a way to undo it (no emailed
-    confirmation first: the German rule does not provide for one); (b) a monthly plan sends its own
-    yearly reminder to California buyers, since Paddle's skips terms under 180 days.
+  - What waits on the owner (pasting [the audit instruction](reference/privacy-legal-project-pass.md),
+    after which each project puts its gaps on its roadmap; the before-going-commercial list) is in
+    [owner-task.md](owner-task.md).
+  - The two `billing.md` §5 defaults the owner agreed to (2026-12-11), for that lawyer's read: (a) the
+    signed-out cancel page applies at the period's end and the account holder is emailed a way to undo
+    it (no emailed confirmation first: the German rule does not provide for one); (b) a monthly plan
+    sends its own yearly reminder to California buyers, since Paddle's skips terms under 180 days.
   - Later: whether the scanner becomes blocking, once the projects have their `hosts:` lists.
   - Once this machine's Nebulingo checkout has them, prefix the L1/L2 paths in
     `local/reference-map.md` with `nebulingo/` (they are `self_test` warnings until then).

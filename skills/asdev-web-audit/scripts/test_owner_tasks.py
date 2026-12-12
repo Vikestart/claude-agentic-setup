@@ -1,0 +1,141 @@
+"""Tests for owner_tasks.py, through its command line and the audit gate.
+
+Each check holds one promise: a named item moves word for word to the archive and nothing else
+leaves; an unclear name moves nothing; a parent keeps its open sub-item; an item that vanished, even
+in a commit, fails --check and the gate; an item with a line added does not; CRLF survives.
+Prints one line per check and `N/N ok` last; exit 1 on any failure.
+"""
+import datetime
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+results: list = []
+
+LIST = """# Owner tasks
+
+## Jobs only you can do
+
+- [ ] Sign the pane out of admin.
+- [ ] Remove the two analytics hosts
+  from the header.
+
+  ```powershell
+  & run.ps1
+  ```
+- [ ] Say which template maps where.
+- [ ] Parent job
+  - [ ] the open child
+"""
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    results.append(bool(ok))
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else f": {detail}"))
+
+
+def run(*cmd: str) -> tuple:
+    p = subprocess.run(list(cmd), capture_output=True)
+    return p.returncode, (p.stdout + p.stderr).decode("utf-8", "replace")
+
+
+def tool(root: Path, *args: str) -> tuple:
+    return run(sys.executable, str(TOOLS / "owner_tasks.py"), "--path", str(root), *args)
+
+
+def git(root: Path, *args: str) -> None:
+    code, out = run("git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", "-c",
+                    "core.autocrlf=false", *args)
+    assert code == 0, out
+
+
+def project(text: str = LIST, newline: str = "\n") -> Path:
+    root = Path(tempfile.mkdtemp())
+    (root / ".docs").mkdir()
+    write(root, text, newline)
+    git(root, "init", "-q")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "list")
+    return root
+
+
+def write(root: Path, text: str, newline: str = "\n") -> None:
+    (root / ".docs" / "owner-task.md").write_bytes(text.replace("\n", newline).encode("utf-8"))
+
+
+def read(root: Path) -> str:
+    return (root / ".docs" / "owner-task.md").read_bytes().decode("utf-8")
+
+
+archive_rel = Path(".docs", "reference", "archive", f"{datetime.date.today():%Y-%m}", "owner-tasks.md")
+
+root = project()
+code, out = tool(root, "--check")
+check("an untouched list has nothing missing", code == 0 and "nothing missing" in out, out)
+code, out = tool(root, "--done", "analytics hosts")
+kept = read(root)
+archived = (root / archive_rel).read_text(encoding="utf-8")
+check("--done moves the named item with its code block",
+      code == 0 and "analytics" not in kept and "run.ps1" not in kept
+      and "- [x] Remove the two analytics hosts\n  from the header." in archived and "& run.ps1" in archived,
+      out + kept + archived)
+check("--done leaves the others", "Sign the pane" in kept and "which template" in kept and "Parent job" in kept, kept)
+code, out = tool(root, "--drop", "which template")
+archived = (root / archive_rel).read_text(encoding="utf-8")
+check("--drop archives it unticked, under its own heading",
+      code == 0 and "dropped by the owner" in archived and "- [ ] Say which template" in archived, out + archived)
+code, out = tool(root, "--check")
+check("archived items are not missing", code == 0, out)
+
+before = read(root)
+code, out = tool(root, "--done", "the")
+check("words matching several items move nothing", code == 1 and read(root) == before, out)
+code, out = tool(root, "--done", "no such item")
+check("words matching none move nothing", code == 1 and read(root) == before, out)
+code, out = tool(root, "--done", "Parent job")
+check("a parent with an open sub-item stays", code == 1 and read(root) == before and "sub-items" in out, out)
+
+root = project()
+write(root, LIST.replace("- [ ] Sign the pane", "- [x] Sign the pane"))
+code, out = tool(root, "--ticked")
+check("--ticked moves only what is ticked",
+      code == 0 and "Sign the pane" not in read(root) and "which template" in read(root), out + read(root))
+
+root = project()
+write(root, LIST.replace("- [ ] Sign the pane out of admin.\n", ""))
+git(root, "commit", "-qam", "tidy")
+code, out = tool(root, "--check")
+check("an item deleted in a commit is missing", code == 1 and "Sign the pane" in out, out)
+code, out = run(sys.executable, str(TOOLS / "audit_all.py"), "--path", str(root))
+check("and the audit gate fails on it", code == 1 and "OWNER_ITEM_LOST" in out, out)
+code, out = tool(root, "--drop", "Sign the pane")
+check("--drop records an item already gone", code == 0 and tool(root, "--check")[0] == 0, out)
+
+root = project()
+write(root, LIST.replace("out of admin.\n", "out of admin.\n  Update: both browsers.\n")
+      .replace("  from the header.", "  from\n  the header."))
+code, out = tool(root, "--check")
+check("a line added under an item, or rewrapping, loses nothing", code == 0, out)
+write(root, LIST.replace("out of admin", "out"))
+code, out = tool(root, "--check")
+check("reworded words are missing", code == 1 and "Sign the pane out of admin." in out, out)
+(root / ".docs" / "owner-task.md").unlink()
+code, out = tool(root, "--check")
+check("a deleted list is missing every item", code == 1 and "which template" in out, out)
+
+root = project(newline="\r\n")
+code, out = tool(root, "--done", "Sign the pane")
+data = (root / ".docs" / "owner-task.md").read_bytes()
+check("CRLF survives a move", code == 0 and b"\r\n" in data and data.count(b"\n") == data.count(b"\r\n"), out)
+
+root = project()
+spec = root / "p.spec"
+spec.write_text("@@@ .docs/owner-task.md\n<<<<<<< OLD\n- [ ] Sign the pane out of admin.\n======= NEW\n>>>>>>> END\n",
+                encoding="utf-8")
+code, out = run(sys.executable, str(TOOLS / "patch.py"), str(spec), "--root", str(root))
+check("patch.py will not write the list", code == 1 and "Sign the pane" in read(root), out)
+
+print(f"{sum(results)}/{len(results)} ok")
+sys.exit(0 if all(results) else 1)
