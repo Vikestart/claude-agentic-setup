@@ -333,6 +333,10 @@ kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 
 /* one column: "the item you had selected changed" sits under the list heading */
 .list>.dt.gone{margin:8px 14px 0;padding:16px 18px;border-radius:18px;background:var(--hov);gap:8px}
 
+/* a comment typed for an item that then changed in the file: copy it or throw it away */
+.orph .code-h{align-items:flex-start;gap:8px;color:var(--ag);font-weight:600}
+.orph-b{display:flex;flex:none;gap:2px}
+
 /* ------------------------------------------------------------------ media queries, kept together at the bottom */
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){

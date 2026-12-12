@@ -366,8 +366,10 @@ async function ownerList(tool: string, input: Input, readFile: ReadFile) {
   return undefined
 }
 
-const OWNER_YOU = /^(?:[-*+]\s+)?You \(/
-const ownerLines = (text: string) => text.split('\n').map(l => l.trim()).filter(l => OWNER_YOU.test(l))
+// The owner's line exactly as owner_tasks.py's YOU counts it (`You (YYYY-MM-DD): ...`, any indent),
+// plus the list-marker forms; "You (or your partner) need to ..." is a chat's ordinary sentence.
+const OWNER_YOU = /^\s*(?:[-*+]\s+)?You \(\d{4}-\d{2}-\d{2}\): /
+const ownerLines = (text: string) => text.split('\n').filter(l => OWNER_YOU.test(l)).map(l => l.trim())
 
 // Document caps (owner, 2026-12-12): a working document over its size cannot grow. The numbers are
 // doc_hygiene.py's (test_doc_caps.py holds them equal); doc_caps.py gates what a shell writes.

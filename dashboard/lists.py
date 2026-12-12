@@ -38,6 +38,7 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 BULLET = re.compile(r"^\s*([-*+]|\d+[.)])\s")
 BIDI = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 BOM = b"\xef\xbb\xbf"
+UNSURE = "\0git could not say what is committed"  # committed_text's answer when it cannot tell
 
 # Tests only: called once the temporary file is written, before the swap.
 PAUSE = None
@@ -260,7 +261,7 @@ def build(lines: list[str], fenced: list[bool], at: int) -> dict:
         readonly = "it holds a checkbox inside a code block"
     elif sum(1 for ln in body if FENCE.match(ln)) % 2:
         readonly = "it has a code block that is not closed"
-    return {"line": at + 1, "state": ot.state(lines, at), "title": " ".join(title), "body": rest,
+    return {"line": at + 1, "state": ot.state(lines, at), "head": m.group(3), "title": " ".join(title), "body": rest,
             "notes": notes, "after": [], "readonly": readonly, "words": words_of(lines, at)}
 
 
@@ -291,8 +292,9 @@ def find(doc: dict, item: dict) -> dict:
     return hits[item["nth"]]
 
 
-def edit(text: str, item: dict, action: str, comment, today: str, committed: Counter | None) -> tuple[str, dict]:
-    """The list's new text with one item changed, and the click's record for the log."""
+def edit(text: str, item: dict, action: str, comment, today: str, head=UNSURE) -> tuple[str, dict]:
+    """The list's new text with one item changed, and the click's record for the log. `head` is the
+    list in the last commit (committed_text): its text, None when nothing is committed, or UNSURE."""
     parts = text.splitlines(keepends=True)
     lines = [(p.splitlines() or [""])[0] for p in parts]
     ends = [p[len(ln):] for p, ln in zip(parts, lines)]
@@ -317,11 +319,22 @@ def edit(text: str, item: dict, action: str, comment, today: str, committed: Cou
         ends.insert(end, after)
 
     def uncommitted(j: int) -> bool:
-        """Line j is not in the last commit: the file holds more copies of it than the commit did.
-        Removing a committed line would read as a lost item to the gate."""
-        if committed is None:
+        """Line j of this item can go without the gate missing anything: the item in the last commit
+        is still there, word for word or with more after, once the line is taken out. Decided from this
+        item's own lines against this item in HEAD (the one committed item its words extend, as the
+        gate matches them); same-day lines elsewhere in the file read alike and say nothing. When it
+        cannot be told for sure (git unsure, a twin, not exactly one match in HEAD),
+        the line counts as committed: adding a line is always safe, removing one is not."""
+        if head is None:
             return True
-        return Counter(ln.strip() for ln in lines)[lines[j].strip()] > committed[lines[j].strip()]
+        if head == UNSURE or item["of"] != 1:
+            return False
+        mine = next(t for i, _, t in ot.items(lines) if i == at)
+        hits = [t for _, _, t in ot.items(head.splitlines()) if ot.extended(t, mine)]
+        if len(hits) != 1:
+            return False
+        now = next(t for i, _, t in ot.items(lines[:j] + lines[j + 1:]) if i == at)
+        return ot.extended(hits[0], now)
 
     def take_out(j: int) -> None:
         """Remove line j; the file's last line keeps having (or lacking) its final line break."""
@@ -332,6 +345,12 @@ def edit(text: str, item: dict, action: str, comment, today: str, committed: Cou
     removed = False
     mark = ot.ITEM.match(lines[at])
     state = target["state"]
+    last = next((ln.strip() for ln in reversed(lines[at + 1:end]) if ln.strip()), None)
+    # A click retried after a lost answer (the server died, or failed after the swap): when its exact
+    # line is already the item's last body line, it was written; answer as saved, write nothing.
+    if (action == "comment" and last == f"You ({today}): {clean(comment)}") \
+            or (action == "drop" and last == f"You ({today}): drop it."):
+        return text, record_of(text, item, action, comment, at)
     if action in ("tick", "untick"):
         if (action == "tick") == (mark.group(2) != " "):
             raise Refused(f"that item is already {'ticked' if action == 'tick' else 'unticked'}")
@@ -365,22 +384,37 @@ def edit(text: str, item: dict, action: str, comment, today: str, committed: Cou
         old_words = [t for _, _, t in ot.items(text.splitlines())]
         if ot.lost(old_words, [t for _, _, t in ot.items(new_text.splitlines())]):
             raise Refused("the change would lose an item: nothing written", 500, False)
+    return new_text, record_of(new_text, item, action, comment, at)
+
+
+def record_of(new_text: str, item: dict, action: str, comment, at: int) -> dict:
+    """The click's record for the log: what the item reads like after it."""
     new_lines = new_text.splitlines()
-    record = {"item": item, "action": action, "text": comment if action == "comment" else None,
-              "after": [t for i, _, t in ot.items(new_lines) if i == at][0],
-              "ticked": ot.ITEM.match(new_lines[at]).group(2) != " "}
-    return new_text, record
+    return {"item": item, "action": action, "text": comment if action == "comment" else None,
+            "after": [t for i, _, t in ot.items(new_lines) if i == at][0],
+            "ticked": ot.ITEM.match(new_lines[at]).group(2) != " "}
 
 
-def committed_lines(root: Path) -> Counter | None:
-    """The stripped lines of the list in the last commit; None outside git or before any commit."""
-    try:
-        done = subprocess.run(["git", "-C", str(root), "show", f"HEAD:./{ot.REL}"], capture_output=True, timeout=30)
-    except (OSError, subprocess.TimeoutExpired):
+def committed_text(root: Path):
+    """The list in the last commit: its text; None when nothing of it is committed (no `.git` in the
+    project or above it, or a HEAD without the list); UNSURE whenever git cannot say (an error, a
+    timeout, no HEAD yet)."""
+    if not any((d / ".git").exists() for d in (root.resolve(), *root.resolve().parents)):
         return None
-    if done.returncode != 0:
+
+    def git(*args: str):
+        try:
+            return subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+
+    done = git("show", f"HEAD:./{ot.REL}")
+    if done is not None and done.returncode == 0:
+        return done.stdout.decode("utf-8-sig", errors="replace")
+    listed = git("ls-tree", "--name-only", "HEAD", "--", ot.REL)
+    if listed is not None and listed.returncode == 0 and not listed.stdout.strip():
         return None
-    return Counter(ln.strip() for ln in done.stdout.decode("utf-8-sig", errors="replace").splitlines())
+    return UNSURE
 
 
 # ---------------------------------------------------------------- the dashboard
@@ -461,6 +495,7 @@ class Dashboard:
             raise Refused("malformed item", 400, False)
         p = self.project(pid)
         today = datetime.date.today().isoformat()
+        warning = ""
         try:
             with ot.lock(wait=LOCK_WAIT, folder=self.data):
                 for _ in range(REDO):
@@ -470,27 +505,33 @@ class Dashboard:
                     except Unreadable as exc:
                         raise Refused(f"can't write {p.shown}: {exc}", 409, True) from None
                     bom, text_now = split_bom(raw)
-                    committed = committed_lines(p.root) if action in ("undrop", "uncomment") else None
-                    new_text, record = edit(text_now, item, action, text, today, committed)
-                    self.backup(p, raw)
-                    tmp = path.with_name(path.name + ".tmp")
-                    tmp.write_bytes(bom + new_text.encode("utf-8"))
+                    head = committed_text(p.root) if action in ("undrop", "uncomment") else UNSURE
+                    new_text, record = edit(text_now, item, action, text, today, head)
+                    if new_text != text_now:
+                        self.backup(p, raw)
+                        tmp = path.with_name(path.name + ".tmp")
+                        tmp.write_bytes(bom + new_text.encode("utf-8"))
+                        try:
+                            if PAUSE is not None:
+                                PAUSE()
+                            ot.swap(tmp, path, unchanged=lambda: path.read_bytes() == raw)
+                        except ot.ChangedError:
+                            continue
+                        finally:
+                            tmp.unlink(missing_ok=True)
+                    # The list holds the click from here on: nothing below may say "nothing changed".
                     try:
-                        if PAUSE is not None:
-                            PAUSE()
-                        ot.swap(tmp, path, unchanged=lambda: path.read_bytes() == raw)
-                    except ot.ChangedError:
-                        continue
-                    finally:
-                        tmp.unlink(missing_ok=True)
-                    self.log({"root": p.key, "project": p.name, "key": click_key(p.key, item), **record})
+                        self.log({"root": p.key, "project": p.name, "key": click_key(p.key, item), **record})
+                    except OSError as exc:
+                        warning = (f"saved in {p.shown}, but the click log could not be written ({exc}), "
+                                   "so a later overwrite of this click would not be reported")
                     break
                 else:
                     raise Refused("the list kept changing while it was being written: try again", 503, False)
         except TimeoutError as exc:
             raise Refused(f"{exc}: try again", 503, False) from None
         doc, _ = self.read_project(p)
-        return {"ok": True, "project": doc}
+        return {"ok": True, "project": doc, **({"warning": warning} if warning else {})}
 
     def backup(self, p: Project, raw: bytes) -> None:
         folder = self.data / "backups" / f"{p.name}-{hashlib.sha256(p.key.encode()).hexdigest()[:8]}"
@@ -501,6 +542,7 @@ class Dashboard:
             old.unlink(missing_ok=True)
 
     def log(self, entry: dict) -> None:
+        """Append one entry. Callers hold the lock: prune rewrites the whole log under it."""
         self.data.mkdir(parents=True, exist_ok=True)
         entry = {"time": datetime.datetime.now().isoformat(timespec="seconds"), **entry}
         with open(self.data / "clicks.jsonl", "a", encoding="utf-8") as fh:
@@ -526,10 +568,10 @@ class Dashboard:
         latest: dict[str, dict] = {}
         for e in self.entries():
             latest[e["key"]] = e
-        reports, done = [], set()
+        reports, done = [], {}
         for key, e in latest.items():
             if e.get("dismiss"):
-                done.add(key)
+                done[key] = e
                 continue
             now = lines.get(e.get("root"))
             if now is None or not isinstance(e.get("after"), str):
@@ -542,7 +584,7 @@ class Dashboard:
             for path in Path(e["root"]).glob(".docs/reference/archive/*/owner-task.md"):
                 archived += ot.words(path)
             if any(ot.extended(e["after"], t) for t in archived):
-                done.add(key)
+                done[key] = e
                 continue
             pid = next((p.id for p in self.projects() if p.key == e["root"]), None)
             reports.append({"key": key, "project": pid, "project_name": e.get("project"), "time": e.get("time"),
@@ -551,10 +593,16 @@ class Dashboard:
             self.prune(done)
         return reports
 
-    def prune(self, keys: set[str]) -> None:
+    def prune(self, decided: dict[str, dict]) -> None:
+        """Drop the entries of items whose latest entry was found archived or dismissed. Under the
+        lock, which every append also holds, and re-read there: a key whose latest entry is no longer
+        the one decided on (a click came in meanwhile) is kept whole."""
         try:
             with ot.lock(wait=2.0, folder=self.data):
-                keep = [e for e in self.entries() if e["key"] not in keys]
+                entries = self.entries()
+                latest = {e["key"]: e for e in entries}
+                gone = {k for k, e in decided.items() if latest.get(k) == e}
+                keep = [e for e in entries if e["key"] not in gone]
                 body = "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in keep)
                 ot.atomic_write(self.data / "clicks.jsonl", body.encode("utf-8"))
         except TimeoutError:
@@ -567,7 +615,13 @@ class Dashboard:
         if e is None or e.get("dismiss"):
             raise Refused("that report is gone", 404, True)
         if what == "dismiss":
-            self.log({"key": key, "root": e.get("root"), "dismiss": True})
+            # Under the lock, like prune's rewrite of the log: an append between prune's read and its
+            # swap would be lost, and the report would come back.
+            try:
+                with ot.lock(wait=LOCK_WAIT, folder=self.data):
+                    self.log({"key": key, "root": e.get("root"), "dismiss": True})
+            except TimeoutError as exc:
+                raise Refused(f"{exc}: try again", 503, False) from None
             return {"ok": True}
         pid = next((p.id for p in self.projects() if p.key == e.get("root")), None)
         if pid is None:

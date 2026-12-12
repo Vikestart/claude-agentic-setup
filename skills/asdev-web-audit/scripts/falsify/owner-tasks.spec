@@ -64,3 +64,15 @@ expect: FAIL patch.py will not write the list
 ======= NEW
     if False:
 >>>>>>> END
+
+@@@ skills/asdev-web-audit/scripts/owner_tasks.py
+name: the lock locks nothing for --done
+expect: FAIL --done waits while another process holds the lock
+<<<<<<< OLD
+    folder = folder or data_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+======= NEW
+    folder = folder or data_dir()
+    yield
+    return
+>>>>>>> END

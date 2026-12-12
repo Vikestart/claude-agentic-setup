@@ -76,3 +76,75 @@ expect: FAIL a read without the token is refused
     def token_ok(self) -> bool:
         return True
 >>>>>>> END
+
+name: an unexpected failure is left unanswered
+expect: FAIL an unexpected failure is not reported as nothing changed
+<<<<<<< OLD
+        except Exception as exc:  # noqa: BLE001 - whether the list changed is unknown: say so
+======= NEW
+        except LookupError as exc:
+>>>>>>> END
+
+name: the message box never shows
+expect: FAIL with --alert, a held port is also said in a message box
+<<<<<<< OLD
+        if args.alert:
+            alert(why)
+======= NEW
+        pass
+>>>>>>> END
+
+@@@ dashboard/lists.py
+name: an undo counts same-day lines across the whole file
+expect: FAIL a committed drop is kept when another item has the same uncommitted line
+<<<<<<< OLD
+        mine = next(t for i, _, t in ot.items(lines) if i == at)
+======= NEW
+        return sum(ln.strip() == lines[j].strip() for ln in lines) > sum(ln.strip() == lines[j].strip() for ln in head.splitlines())
+>>>>>>> END
+
+name: an undo removes a line when git cannot tell
+expect: FAIL when git cannot tell what is committed, undo adds a line
+<<<<<<< OLD
+        if head == UNSURE or item["of"] != 1:
+======= NEW
+        if head == UNSURE:
+            return True
+        if item["of"] != 1:
+>>>>>>> END
+
+name: a twinned item's line counts as uncommitted
+expect: FAIL an item with an identical twin cannot be told for sure
+<<<<<<< OLD
+        if head == UNSURE or item["of"] != 1:
+======= NEW
+        if head == UNSURE:
+>>>>>>> END
+
+name: a retried comment or drop is written again
+expect: FAIL a comment retried after a lost answer answers saved and is not written twice
+<<<<<<< OLD
+    if (action == "comment" and last == f"You ({today}): {clean(comment)}") \
+======= NEW
+    if False and (action == "comment" and last == f"You ({today}): {clean(comment)}") \
+>>>>>>> END
+
+name: a click log failure after the swap reads as nothing changed
+expect: FAIL the click log failing after the swap answers saved, with a warning
+<<<<<<< OLD
+                    except OSError as exc:
+                        warning = (
+======= NEW
+                    except ValueError as exc:
+                        warning = (
+>>>>>>> END
+
+name: a Dismiss is appended without the lock
+expect: FAIL a Dismiss that comes in while prune rewrites the log is kept
+<<<<<<< OLD
+                with ot.lock(wait=LOCK_WAIT, folder=self.data):
+                    self.log({"key": key, "root": e.get("root"), "dismiss": True})
+======= NEW
+                if True:
+                    self.log({"key": key, "root": e.get("root"), "dismiss": True})
+>>>>>>> END

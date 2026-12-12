@@ -33,7 +33,8 @@ All /api/ requests need the token. A POST also needs `Origin` exactly `http://<t
 `Content-Type: application/json`, and a body under 16 kB. Errors answer
 `{"ok": false, "error": "<a sentence for the owner>", "reload": <bool>}` with 400 (malformed),
 403 (Host/Origin/token), 404, 409 (the item moved: reload is true, keep the typed comment),
-413 (too big) or 503 (busy: "try again", the click stays unsaved and can be retried).
+413 (too big), 503 (busy: "try again", the click stays unsaved and can be retried) or 500 (unknown
+whether it was written: reload is true).
 
 GET /api/lists -> the model:
     {"read_at": "2026-12-12T14:02:05",
@@ -58,7 +59,7 @@ GET /api/lists -> the model:
   Item: {"n": index in project.items, "line": 1-based line in the file,
      "state": "open" (waiting on the owner) | "agent" (the owner's `You` line is its last body line)
               | "dropped" (its last `You` line is "drop it.") | "ticked",
-     "title": "<first paragraph, one line>", "body": [the rest, de-indented, raw markdown lines],
+     "head": "<the checkbox line's own text>", "title": "<first paragraph, one line>", "body": [the rest, de-indented, raw markdown lines],
      "notes": [{"line": index into body, "date", "text", "drop": bool}]   (the owner's `You` lines,
               in order; other body lines after them are the agent's replies),
      "after": [raw lines after the item that belong to no item, e.g. a fence at column 0],
@@ -76,6 +77,10 @@ POST /api/act  {"project": id, "item": Item.id, "action": A, "text": "<comment>"
        while it is uncommitted, else adds "keep it, do not drop it.") | "uncomment" (takes back the
        last comment while the agent has not replied and it is uncommitted).
     -> {"ok": true, "project": Project}        (that project re-read after the write)
+       plus "warning": "<a sentence>" when the list was written but something after it failed
+       (the click log): the click IS saved, show the sentence. A comment or drop whose exact line
+       is already the item's last body line (a retry after a lost answer) answers ok, writing nothing.
+       503 means nothing was written; 500 (reload true) means it is unknown whether it was.
 POST /api/report  {"key": Report.key, "action": "restore" | "dismiss"}
     restore -> {"ok": true, "project": Project}; dismiss -> {"ok": true}
 """
@@ -207,7 +212,12 @@ class Handler(BaseHTTPRequestHandler):
         except lists.Refused as exc:
             return self.refuse(exc.status, str(exc), exc.reload)
         except OSError as exc:
+            # act() answers every failure after its swap itself (a warning with ok): one that gets
+            # here came before anything was written.
             return self.refuse(503, f"could not write: {exc}. Nothing changed: try again")
+        except Exception as exc:  # noqa: BLE001 - whether the list changed is unknown: say so
+            return self.refuse(500, f"something went wrong ({type(exc).__name__}): the list may or may not "
+                                    "have changed, so the page re-reads it", True)
         return self.refuse(404, "no such endpoint")
 
     def do_HEAD(self) -> None:
@@ -248,12 +258,23 @@ def ours(port: int) -> bool:
         return False
 
 
+def alert(text: str) -> None:
+    """A message box in front of every window, until OK (Windows; elsewhere the printed line is all)."""
+    if os.name == "nt":
+        import ctypes
+        # MB_ICONERROR | MB_SYSTEMMODAL | MB_SETFOREGROUND | MB_TOPMOST
+        ctypes.windll.user32.MessageBoxW(None, text, "Owner tasks", 0x10 | 0x1000 | 0x10000 | 0x40000)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="The owner's dashboard over every .docs/owner-task.md.")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--root", action="append", type=Path, help="a project folder (repeatable; replaces the list)")
     ap.add_argument("--data", type=Path, help="the dashboard's own folder (default ~/.claude/asdev-dashboard)")
     ap.add_argument("--open", action="store_true", help="open the page in the browser")
+    ap.add_argument("--alert", action="store_true",
+                    help="when it cannot start, also say so in a message box on screen (the launcher's window "
+                         "is minimised, so its text alone goes unseen)")
     args = ap.parse_args(argv)
     url = f"http://127.0.0.1:{args.port}/"
     try:
@@ -264,8 +285,10 @@ def main(argv: list[str] | None = None) -> int:
                 webbrowser.open(url)
             print(f"owner-dashboard: already running at {url}")
             return 0
-        print(f"owner-dashboard: port {args.port} is held by another program; close it and start again",
-              file=sys.stderr)
+        why = f"Port {args.port} is held by another program, so the owner dashboard did not start. Close that program and start it again."
+        print(f"owner-dashboard: {why}", file=sys.stderr)
+        if args.alert:
+            alert(why)
         return 2
     print(f"owner-dashboard: {url} (close this window to stop it)")
     if args.open:

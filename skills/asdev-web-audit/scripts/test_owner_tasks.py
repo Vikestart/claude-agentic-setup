@@ -169,29 +169,37 @@ spec.write_text("@@@ .docs/owner-task.md\n<<<<<<< OLD\n- [ ] Sign the pane out o
 code, out = run(sys.executable, str(TOOLS / "patch.py"), str(spec), "--root", str(root))
 check("patch.py will not write the list", code == 1 and "Sign the pane" in read(root), out)
 
-HOLD = 2.0
+# How long --done is watched while the lock is held. Without the lock it finishes well inside this;
+# with it, it cannot finish at all until the holder lets go, however slow the machine is.
+WATCH = 5.0
 
 
 def holder() -> subprocess.Popen:
-    """Another process holding the dashboard's lock for HOLD seconds."""
-    code = (f"import sys, time; sys.path.insert(0, {str(TOOLS)!r}); import owner_tasks\n"
-            f"with owner_tasks.lock():\n    print('held', flush=True); time.sleep({HOLD})")
-    p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+    """Another process holding the dashboard's lock until a line arrives on its stdin."""
+    code = (f"import sys; sys.path.insert(0, {str(TOOLS)!r}); import owner_tasks\n"
+            f"with owner_tasks.lock(wait=60):\n    print('held', flush=True); sys.stdin.readline()")
+    p = subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     assert p.stdout.readline().strip() == "held"
     return p
 
 
 root = project()
 p = holder()
-start = time.monotonic()
 code, out = tool(root, "--check")
-check("--check does not wait for the lock", code == 0 and time.monotonic() - start < HOLD * 0.75, out)
-start = time.monotonic()
-code, out = tool(root, "--done", "Sign the pane")
-waited = time.monotonic() - start
+check("--check does not wait for the lock", code == 0 and p.poll() is None, out)
+before = read(root)
+done = subprocess.Popen([sys.executable, str(TOOLS / "owner_tasks.py"), "--path", str(root), "--done", "Sign the pane"],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+end = time.monotonic() + WATCH
+while time.monotonic() < end and done.poll() is None and read(root) == before:
+    time.sleep(0.05)
+blocked = done.poll() is None and read(root) == before
+p.stdin.write("go\n")
+p.stdin.close()
 p.wait()
+out = done.communicate(timeout=60)[0].decode("utf-8", "replace")
 check("--done waits while another process holds the lock",
-      code == 0 and waited >= HOLD * 0.75 and "Sign the pane" not in read(root), f"{waited:.2f}s {out}")
+      blocked and done.returncode == 0 and "Sign the pane" not in read(root), f"blocked={blocked} {out}")
 check("the swap leaves no temporary file behind", not list((root / ".docs").glob("*.tmp")),
       str(list((root / ".docs").glob("*"))))
 

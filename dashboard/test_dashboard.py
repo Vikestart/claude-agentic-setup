@@ -152,6 +152,12 @@ def added_only(old: bytes, new: bytes, line: bytes) -> bool:
     return at >= 0 and new[:at] + new[at + len(line):] == old
 
 
+def removed_last(old: bytes, new: bytes, line: bytes) -> bool:
+    """`new` is `old` with the last copy of `line` taken out, nothing else changed."""
+    at = old.rfind(line)
+    return at >= 0 and old[:at] + old[at + len(line):] == new
+
+
 # ------------------------------------------------------------------ the model
 root = project()
 b = board(root)
@@ -371,6 +377,63 @@ check("drop, commit, undo: a line is added, --inbox no longer asks to drop it, -
       f"You ({TODAY}): {lists.KEEP_TEXT}".encode() in read(root) and "DROP " not in out
       and "ANSWER   Which colour?" in out and tool(root, "--check")[0] == 0, out)
 
+# Same-day drop lines read alike: whether one is committed is decided from its own item only.
+root = project()
+b = board(root)
+act(b, root, "Sign the pane", "drop")
+git(root, "commit", "-qam", "drop A")
+act(b, root, "Which colour", "drop")
+committed_drop = read(root)
+r = act(b, root, "Sign the pane", "undrop")
+check("a committed drop is kept when another item has the same uncommitted line: undo adds a line",
+      added_only(committed_drop, read(root), f"  You ({TODAY}): {lists.KEEP_TEXT}\n".encode())
+      and tool(root, "--check")[0] == 0, (r, read(root)[:300]))
+root = project()
+b = board(root)
+act(b, root, "Sign the pane", "comment", "OK.")
+git(root, "commit", "-qam", "comment A")
+act(b, root, "Which colour", "comment", "OK.")
+before = read(root)
+r = act(b, root, "Sign the pane", "uncomment")
+check("a committed comment is not taken back when another item has the same uncommitted line",
+      isinstance(r, lists.Refused) and read(root) == before and tool(root, "--check")[0] == 0, r)
+r = act(b, root, "Which colour", "uncomment")
+check("while that other item's own uncommitted twin line is taken back",
+      not isinstance(r, lists.Refused) and removed_last(before, read(root), f"  You ({TODAY}): OK.\n".encode())
+      and tool(root, "--check")[0] == 0, r)
+root = project()
+b = board(root)
+act(b, root, "Which colour", "drop")
+git(root, "commit", "-qam", "a drop")
+act(b, root, "Which colour", "undrop")
+act(b, root, "Which colour", "drop")
+again = read(root)
+r = act(b, root, "Which colour", "undrop")
+check("a drop identical to the item's committed one, added since the commit, is taken back",
+      not isinstance(r, lists.Refused) and removed_last(again, read(root), f"  You ({TODAY}): drop it.\n".encode())
+      and tool(root, "--check")[0] == 0, r)
+root = project(LIST.replace("- [ ] Renew the domain.\n- [ ] Renew the domain.\n", "- [ ] Renew the domain.\n"))
+write(root, LIST.encode())  # a twin added since the commit
+b = board(root)
+act(b, root, "Renew the domain", "drop", nth=1)
+before = read(root)
+r = act(b, root, "Renew the domain", "undrop", nth=1)
+check("an item with an identical twin cannot be told for sure: undo adds a line",
+      added_only(before, read(root), f"  You ({TODAY}): {lists.KEEP_TEXT}\n".encode()), r)
+root = project(commit=False)
+(root / ".git").write_text("gitdir: nowhere-at-all\n", encoding="utf-8")
+b = board(root)
+act(b, root, "Which colour", "drop")
+before = read(root)
+r = act(b, root, "Which colour", "undrop")
+check("when git cannot tell what is committed, undo adds a line",
+      added_only(before, read(root), f"  You ({TODAY}): {lists.KEEP_TEXT}\n".encode()), r)
+root = project(commit=False)
+b = board(root)
+act(b, root, "Which colour", "drop")
+act(b, root, "Which colour", "undrop")
+check("outside git nothing is committed: undo removes the drop", read(root) == LIST.encode(), read(root)[:200])
+
 root = project()
 b = board(root)
 act(b, root, "Which colour", "comment", "Blue, please.")
@@ -409,11 +472,78 @@ backups = list((DATA / "backups").rglob("*.bak"))
 folders = {p.parent for p in backups}
 check("at most 10 backups per list", backups and all(len(list(f.glob("*.bak"))) <= 10 for f in folders),
       len(backups))
-for _ in range(12):
-    act(b, root, "Which colour", "comment", "More.")
+for n in range(12):
+    act(b, root, "Which colour", "comment", f"More {n}.")
 kept = sorted((DATA / "backups").glob(f"{root.name}-*/*.bak"))
 check("and the 10 kept are the newest, the last holding the list before the last click",
-      len(kept) == 10 and kept[-1].read_bytes().count(b"More.") == 11, len(kept))
+      len(kept) == 10 and b"More 10." in kept[-1].read_bytes() and b"More 11." not in kept[-1].read_bytes(),
+      len(kept))
+
+# The prune of the log and a Dismiss both run under the lock: a Dismiss coming in while prune rewrites
+# the log from its read waits for it, so it is not lost.
+root = project()
+b = board(root)
+act(b, root, "Which colour", "comment", "Green.")
+write(root, read(root).replace(f"  You ({TODAY}): Green.\n".encode(), b""))
+report_key = b.model()["reports"][0]["key"]
+act(b, root, "Sign the pane", "tick")
+tool(root, "--ticked")
+real_write = ot.atomic_write
+
+
+dismisser = threading.Thread(target=lambda: b.resolve_report(report_key, "dismiss"))
+
+
+def dismiss_meanwhile(path, data):
+    ot.atomic_write = real_write
+    dismisser.start()
+    dismisser.join(1.0)  # without the lock the Dismiss is appended now, before prune's write
+    real_write(path, data)
+
+
+ot.atomic_write = dismiss_meanwhile
+try:
+    b.model()
+finally:
+    ot.atomic_write = real_write
+dismisser.join(30)
+check("a Dismiss that comes in while prune rewrites the log is kept",
+      any(e["key"] == report_key and e.get("dismiss") for e in b.entries()) and b.model()["reports"] == [],
+      b.entries())
+
+# A failure after the swap is never "nothing changed"; a retried comment or drop is not written twice.
+root = project()
+b = board(root)
+before = read(root)
+
+
+def no_log(entry):
+    raise OSError("disk full")
+
+
+b.log = no_log
+try:
+    r = act(b, root, "Which colour", "comment", "Yellow.")
+except OSError as exc:  # what the server answered with "Nothing changed"
+    r = exc
+del b.log
+check("the click log failing after the swap answers saved, with a warning",
+      isinstance(r, dict) and r["ok"] and "click log" in r.get("warning", "")
+      and added_only(before, read(root), f"  You ({TODAY}): Yellow.\n".encode()), r)
+once_saved = read(root)
+r = act(b, root, "Which colour", "comment", "Yellow.")
+check("a comment retried after a lost answer answers saved and is not written twice",
+      isinstance(r, dict) and r["ok"] and read(root) == once_saved, r)
+act(b, root, "Sign the pane", "drop")
+once_saved = read(root)
+r = act(b, root, "Sign the pane", "drop")
+check("a drop retried after a lost answer answers saved and is not written twice",
+      isinstance(r, dict) and r["ok"] and read(root) == once_saved, r)
+write(root, read(root).replace(f"  You ({TODAY}): Yellow.\n".encode(), f"  You ({TODAY}): Yellow.\n  Noted.\n".encode()))
+before = read(root)
+act(b, root, "Which colour", "comment", "Yellow.")
+check("the same comment after a reply is a new comment",
+      read(root) == before.replace(b"  Noted.\n", f"  Noted.\n  You ({TODAY}): Yellow.\n".encode()), read(root)[:300])
 
 # ------------------------------------------------------------------ unreadable lists
 root = project(commit=False)
@@ -511,6 +641,21 @@ check("a proper write goes through", status == 200 and json.loads(body)["ok"]
       and read(root) == before.replace(b"- [ ] Sign the pane", b"- [x] Sign the pane", 1), body[:300])
 status, _, body = post("/api/act", act_body)
 check("a repeated click answers 409 with reload", status == 409 and json.loads(body)["reload"], body)
+real_act = httpd.board.act
+
+
+def broken_act(*args):
+    raise ValueError("after the swap")
+
+
+httpd.board.act = broken_act
+try:
+    status, _, body = post("/api/act", act_body)
+except (OSError, http.client.HTTPException) as exc:  # no answer at all
+    status, body = None, str(exc).encode()
+httpd.board.act = real_act
+check("an unexpected failure is not reported as nothing changed: 500, reload",
+      status == 500 and json.loads(body)["reload"] and b"Nothing changed" not in body, (status, body))
 status, _, body = request("GET", "/health", {"Host": HOST})
 check("/health names the app for a second start", status == 200 and server.ours(port), body)
 try:
@@ -525,6 +670,18 @@ foreign = socket.socket()
 foreign.bind(("127.0.0.1", 0))
 foreign.listen(1)
 check("a port held by another program is reported", server.main(["--port", str(foreign.getsockname()[1])]) == 2)
+shown: list = []
+real_alert = server.alert
+server.alert = shown.append
+code_alert = server.main(["--port", str(foreign.getsockname()[1]), "--alert"])
+code_quiet = server.main(["--port", str(foreign.getsockname()[1])])
+server.alert = real_alert
+check("with --alert, a held port is also said in a message box; without it, nothing waits for a click",
+      code_alert == 2 and code_quiet == 2 and len(shown) == 1 and "did not start" in shown[0], shown)
+launcher = (HERE / "owner-dashboard.cmd").read_text(encoding="utf-8")
+check("the shortcut's launcher asks for the message box, and tests (OWNER_DASHBOARD_NO_OPEN) do not",
+      'set "OPEN=--open --alert"' in launcher and 'if defined OWNER_DASHBOARD_NO_OPEN set "OPEN="' in launcher
+      and "pause" not in launcher.lower(), launcher)
 foreign.close()
 httpd.shutdown()
 httpd.server_close()

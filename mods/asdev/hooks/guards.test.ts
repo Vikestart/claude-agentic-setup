@@ -120,7 +120,9 @@ test('only the owner writes a `You (` line on their list; a reply, or moving an 
     expect((await edit(from, to)).deny).toContain('owner\'s own word')
   }
   expect((await call('Write', { content: `${list}  You (2026-12-12): drop it.\n` })).deny).toContain('owner\'s own word')
-  for (const [from, to] of [['blue.', 'blue.\n  Done: the header is blue now.'], ['Sign out.', 'Sign out.\n  Asked You (yesterday) about it.']]) {
+  // Only a line owner_tasks.py counts as the owner's (a date in the brackets) is refused.
+  for (const [from, to] of [['blue.', 'blue.\n  Done: the header is blue now.'], ['Sign out.', 'Sign out.\n  Asked You (yesterday) about it.'],
+    ['Sign out.', 'Sign out.\n  You (or your partner) need to sign in first.'], ['Sign out.', 'Sign out.\n  - You (both of you): agree first.']]) {
     expect((await edit(from, to)).deny).toBeUndefined()
   }
   const moved = '# Owner tasks\n\n- [ ] Sign out.\n- [ ] Which colour?\n  You (2026-12-12): blue.\n'

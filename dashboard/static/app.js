@@ -237,6 +237,7 @@
     vanished: {},                                             // project id -> the key of a selected item that changed on disk
     drafts: store.json("sessionStorage", "ownerTasks.drafts"),   // item key -> half-typed comment
     pending: store.json("sessionStorage", "ownerTasks.pending"), // item key -> an unsaved click
+    orphans: store.json("sessionStorage", "ownerTasks.orphans"), // project id -> [{title, text}]: drafts whose item is gone
     msgs: {},                                                  // item key -> {text, err}
     reportMsgs: {},                                            // report key -> error text
     busy: new Set(),
@@ -247,7 +248,10 @@
   };
   const saveDrafts = () => store.set("sessionStorage", "ownerTasks.drafts", JSON.stringify(S.drafts));
   const savePending = () => store.set("sessionStorage", "ownerTasks.pending", JSON.stringify(S.pending));
+  const saveOrphans = () => store.set("sessionStorage", "ownerTasks.orphans", JSON.stringify(S.orphans));
   const keyOf = (pid, id) => pid + "\u0001" + JSON.stringify([id.path, id.words, id.nth, id.of]);
+  const pidOf = key => key.slice(0, key.indexOf("\u0001"));
+  function wordsOf(key) { try { return String(JSON.parse(key.slice(key.indexOf("\u0001") + 1))[1]); } catch (e) { return ""; } }
   const zero = () => ({ waiting: 0, agent: 0, dropped: 0, ticked: 0, total: 0, later: 0 });
 
   let $ = {};
@@ -303,8 +307,53 @@
       S.loading = false;
     }
   }
+  // An item's key holds its words, and a chat's reply beneath it is part of them: a reply changes the key.
+  // The one item that only gained lines (same headings, level, parent and title, its old words followed
+  // by more, no twin before or after) is the same item: the selection, draft and note move to it.
+  // Its checkbox line is compared, not its title: a reply right beneath it joins the title's paragraph.
+  // Anything less sure is never carried over; a draft left without its item is kept as an orphan,
+  // shown until the owner copies or throws it away.
+  function successor(op, oit, np) {
+    if (!op || !oit || oit.id.of !== 1) return null;
+    const parentTitle = (p, it) => (it.parent === null || it.parent === undefined ? null : (p.items[it.parent] || {}).title);
+    const path = JSON.stringify(oit.id.path);
+    const hits = (np.items || []).filter(it => it.id.of === 1 && JSON.stringify(it.id.path) === path && it.level === oit.level
+      && typeof it.head === "string" && it.head === oit.head && it.id.words.startsWith(oit.id.words + " ") && parentTitle(np, it) === parentTitle(op, oit));
+    return hits.length === 1 ? hits[0] : null;
+  }
+  function follow(oldProjects, newProjects) {
+    let changed = false;
+    for (const np of newProjects || []) {
+      if (!np.ok) continue;
+      const op = (oldProjects || []).find(q => q.id === np.id && q.ok) || null;
+      const now = new Set((np.items || []).map(it => keyOf(np.id, it.id)));
+      const moved = k => {
+        if (now.has(k)) return k;
+        const oit = op && (op.items || []).find(it => keyOf(op.id, it.id) === k);
+        const s = successor(op, oit, np);
+        return s ? keyOf(np.id, s.id) : null;
+      };
+      const k = S.sel[np.id];
+      if (typeof k === "string" && !now.has(k)) { const nk = moved(k); if (nk) S.sel[np.id] = nk; }
+      for (const dk of Object.keys(S.drafts)) {
+        if (pidOf(dk) !== np.id || now.has(dk)) continue;
+        const nk = moved(dk);
+        if (nk && !S.drafts[nk]) S.drafts[nk] = S.drafts[dk];
+        else {
+          const oit = op && (op.items || []).find(it => keyOf(op.id, it.id) === dk);
+          (S.orphans[np.id] = S.orphans[np.id] || []).push({ title: oit ? oit.title : wordsOf(dk).slice(0, 200), text: S.drafts[dk] });
+        }
+        if (nk && S.msgs[dk]) { S.msgs[nk] = S.msgs[dk]; delete S.msgs[dk]; }
+        delete S.drafts[dk];
+        if (ta && ta.dataset.key === dk) ta.dataset.key = nk || "";
+        changed = true;
+      }
+    }
+    if (changed) { saveDrafts(); saveOrphans(); }
+  }
   function setModel(m, force) {
     const sig = JSON.stringify([m.projects, m.reports]);
+    follow(S.model && S.model.projects, m.projects);
     S.model = m;
     if (force || sig !== S.sig) {
       // A list read afresh may no longer show what a "Ticked." or "Dropped." note said; errors stay.
@@ -316,6 +365,7 @@
   }
   function replaceProject(p) {
     if (!S.model || !p) return;
+    follow(S.model.projects, [p]);
     S.model.projects = S.model.projects.map(q => (q.id === p.id ? p : q));
     S.sig = "";
   }
@@ -704,8 +754,37 @@
   const KIND = { jobs: "Job only you can do", questions: "Question for you" };
   const STATE = { open: ["Waiting on you", "st-you"], agent: ["With the agent", "st-agent"],
     ticked: ["Ticked · archived on the next pass", "st-done"], dropped: ["Dropped · the agent removes it", "st-drop"] };
+  // Comments typed for an item that was then changed or removed in the file: shown as text to copy or
+  // throw away, never sent anywhere by the page.
+  function orphans(p, dt) {
+    const list = S.orphans[p.id] || [];
+    list.forEach((o, i) => {
+      const box = el("div", "code orph");
+      const head = el("div", "code-h");
+      head.append(el("span", "", "Not saved: your comment on “" + o.title + "”. That item was changed or removed in the file."));
+      const btns = el("span", "orph-b");
+      const copy = el("button", "copy");
+      copy.type = "button";
+      const label = el("span", "", "Copy");
+      copy.append(icon("copy"), label);
+      copy.setAttribute("aria-label", "Copy this unsaved comment");
+      const pre = el("pre", "", o.text);
+      copy.addEventListener("click", () => copyText(o.text, pre, copy, label));
+      const away = button("copy", "Throw away", () => {
+        list.splice(i, 1);
+        if (!list.length) delete S.orphans[p.id];
+        saveOrphans(); render();
+      });
+      away.setAttribute("aria-label", "Throw away this unsaved comment");
+      btns.append(copy, away);
+      head.append(btns);
+      box.append(head, pre);
+      dt.append(box);
+    });
+  }
   function renderDetail(p, sel) {
     const dt = el("div", "dt");
+    orphans(p, dt);
     if (!sel) {
       dt.classList.add("is-empty");
       const gone = p.ok && S.vanished[p.id];
@@ -718,7 +797,7 @@
       else {
         $.det.replaceChildren();
         // One column has no detail pane: say it under the heading instead.
-        if (gone) { dt.classList.add("gone"); $.list.insertBefore(dt, $.list.children[1] || null); }
+        if (gone || S.orphans[p.id]) { dt.classList.add("gone"); $.list.insertBefore(dt, $.list.children[1] || null); }
       }
       return;
     }
@@ -795,7 +874,9 @@
     const msg = S.msgs[key];
     if (pend) {
       f.classList.add("err");
-      f.append(el("p", "", "Not saved: " + pend.error + ". The file keeps the item as it was."));
+      // Offline, the answer may have been lost after the write: say only what the page knows.
+      f.append(el("p", "", "Not saved, as far as the page knows: " + pend.error
+        + ". Try again: a comment or drop that did reach the file is not added twice."));
       const again = button("btn", "Try again", () => retry(key));
       again.disabled = S.busy.has(key);
       f.append(again, button("btn quiet", "Forget it", () => { delete S.pending[key]; savePending(); render(); }));
@@ -826,7 +907,8 @@
       if (action === "comment") { delete S.drafts[key]; saveDrafts(); if (ta.dataset.key === key) ta.value = ""; }
       S.offline = false;
       replaceProject(r.project);
-      S.msgs[key] = { text: DONE[action] || "Saved." };
+      S.msgs[key] = r.warning ? { text: (DONE[action] || "Saved.") + " But: " + r.warning + ".", err: true }
+        : { text: DONE[action] || "Saved." };
     } catch (e) {
       if (e.offline || e.status === 503 || (e.status === 403 && e.reload)) {
         if (e.offline && !S.offline) { S.offline = true; S.offlineSince = nowHHMM(); }
@@ -836,7 +918,8 @@
       } else {
         delete S.pending[key]; savePending();
         const path = p ? p.path : "the list";
-        S.msgs[key] = { text: "Could not write to " + path + ": " + e.message + ". Nothing changed.", err: true };
+        S.msgs[key] = { text: e.status === 500 ? "Not confirmed: " + e.message + "."
+          : "Could not write to " + path + ": " + e.message + ". Nothing changed.", err: true };
         reread = e.reload;
       }
     } finally {
@@ -989,6 +1072,17 @@
     const t = e.target;
     if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
     const c = current();
+    if ((e.key === "x" || e.key === "c" || e.key === "d") && c) {
+      // The highlight and the focus ring must name the same item when a key acts. Focus on another
+      // item's row: the key only moves the highlight there; pressing it again acts.
+      const f = t && t.closest && t.closest("[data-fk]");
+      const m = f && /^(?:row|tick):([\s\S]*)$/.exec(f.dataset.fk);
+      if (m && (!c.sel || c.sel.key !== m[1])) {
+        e.preventDefault();
+        if (selectable(c.p).some(x => x.key === m[1])) { S.sel[c.p.id] = m[1]; render(); }
+        return;
+      }
+    }
     switch (e.key) {
       case "j": e.preventDefault(); move(1); break;
       case "k": e.preventDefault(); move(-1); break;
