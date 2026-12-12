@@ -266,7 +266,11 @@ try:
     breach("a note the index cannot reach fails", lambda: note(db, "island"), "reach")
     breach("an index over 40 lines fails", lambda: add_index("- filler\n" * 40), "index size")
     breach("an index line over 150 characters fails", lambda: add_index("- " + "x" * 149 + "\n"), "index size")
-    breach("a hub listing over 40 notes fails", lambda: add_index("- [[leaf]] — again\n" * 40, "hub.md"), "hubs")
+    hub_text = (db / "hub.md").read_bytes()
+    add_index("- [[leaf]] — again\n" * 19, "hub.md")
+    check("a hub listing 20 notes passes", brain("check", d)[0] == 0)
+    (db / "hub.md").write_bytes(hub_text)
+    breach("a hub listing over 20 notes fails", lambda: add_index("- [[leaf]] — again\n" * 20, "hub.md"), "hubs")
     breach("a hub line over 150 characters fails", lambda: add_index("- [[leaf]] — " + "x" * 138 + "\n", "hub.md"),
            "hubs")
     breach("a hub line with no hook fails", lambda: add_index("- [[leaf]]\n", "hub.md"), "hubs")

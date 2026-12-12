@@ -86,7 +86,8 @@ code, out = caps(root)
 check("a move, the owner's list and the archive never block", code == 0, out)
 
 expected = {".docs/implementation_plan.md": 30, ".docs/task.md": 15, ".docs/handover.md": 10,
-            ".docs/backlog.md": 20, ".docs/brain/MEMORY.md": 6, ".docs/brain/note.md": 30,
+            ".docs/backlog.md": 20, ".docs/brain/MEMORY.md": 6, ".docs/brain/note.md": 5,
+            ".docs/brain/traps/deep.md": 5,
             ".docs/reference/a.md": 60, "AGENTS.md": 20, "sub/CLAUDE.md": 20, "README.md": None,
             ".docs/owner-task.md": None, ".docs/reference/archive/x.md": None, ".docs/data.json": None}
 got = {rel: hygiene.cap_kb(rel) for rel in expected}
@@ -110,7 +111,7 @@ def table(name: str) -> dict:
 ours = {k.lower(): v for k, v in hygiene.BUDGET_KB.items()
         if k.startswith(".docs/") and k != ".docs/owner-task.md"}
 ours[".docs/brain/memory.md"] = hygiene.MEMORY_KB
-rest = {"instructions": hygiene.BUDGET_KB["AGENTS.md"], "memory": hygiene.MEMORY_KB,
+rest = {"instructions": hygiene.BUDGET_KB["AGENTS.md"], "memory": hygiene.MEMORY_KB, "brain": hygiene.BRAIN_KB,
         "reference": hygiene.REFERENCE_KB, "other": hygiene.OTHER_KB}
 check("the mod's caps are these caps", table("CAPS_KB") == ours and table("REST_KB") == rest,
       f"{table('CAPS_KB')} {table('REST_KB')}")

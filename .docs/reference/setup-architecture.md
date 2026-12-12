@@ -140,6 +140,11 @@ skill must still work without it.
   The owner's list is exempt: refusing an addition there would lose a task. With it: `handover.md` is
   rewritten whole and no longer re-read after a compaction (the chat still has its summary),
   `walkthrough.md` is gone (changelog, commits and reference said the same), `backlog.md` is official.
+- **A brain note is capped at 5 kB, a hub at 20 entries (2026-12-12, owner).** A project's note had grown
+  into a 626 kB log: only the 30 kB "other document" cap limited it. The note cap is `BRAIN_KB`, enforced as
+  above, hubs included; `brain.py check` splits a hub past 20 entries (sub-hubs to any depth). The index
+  keeps 6 kB and 40 lines. No logs in the brain: where work stands goes in `task.md`. Notes already over are
+  split when next touched, so a first commit of an oversize note does block the gate.
 - **`xhigh` is the highest effort proposed, for Opus and Fable** (2026-09-28; superseded 2026-12-02: no
   `max` agent remains, and the Opus `xhigh` designer and reviewer run only on the owner's word). `max`
   spent more than twice the tokens of `xhigh` for next to no gain.

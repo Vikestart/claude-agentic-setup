@@ -1,13 +1,7 @@
 # Tasks
 
-## Next: the brain rules (approved 2026-12-12; the full decision is in [roadmap](roadmap.md), "Brain rules")
-
-- [ ] 5 kB cap on every brain note, hubs included: `guards.ts`, `doc_hygiene.py` (`doc_caps.py` follows it),
-  their tests (`test_doc_caps.py` holds guard and hygiene equal), a falsify entry.
-- [ ] Hub splits past 20 entries (`brain.py`; the index keeps 40 lines), with a test.
-- [ ] `asdev-brain`: a "where the work stands goes in `task.md`" row, a lesson gets its own note when
-  learned, the two new limits.
-- [ ] `verify.py`, commit, push; then the FYI paste block for running chats and the one for Nebulingo's chat.
+No task is open. The brain rules shipped 2026-12-12 ([why](reference/setup-architecture.md)); the notes
+for the project chats are on the owner's list.
 
 ## Also open
 

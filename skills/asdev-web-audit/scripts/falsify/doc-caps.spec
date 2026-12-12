@@ -41,6 +41,14 @@ expect: FAIL and the audit gate fails on it
 >>>>>>> END
 
 @@@ skills/asdev-web-audit/scripts/doc_hygiene.py
+name: a brain note has no cap of its own
+expect: FAIL each kind of file has its cap
+<<<<<<< OLD
+        return BRAIN_KB
+======= NEW
+        return OTHER_KB
+>>>>>>> END
+
 name: stray files are not named
 expect: FAIL only a stray file directly in .docs is named
 <<<<<<< OLD

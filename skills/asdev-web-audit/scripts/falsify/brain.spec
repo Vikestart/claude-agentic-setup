@@ -109,6 +109,14 @@ expect: FAIL an index over 40 lines fails
     size_ok = True
 >>>>>>> END
 
+name: a hub keeps the index's line limit
+expect: FAIL a hub listing over 20 notes fails
+<<<<<<< OLD
+        if len(entries) > HUB_MAX_ENTRIES:
+======= NEW
+        if len(entries) > INDEX_MAX_LINES:
+>>>>>>> END
+
 name: a type user note passes
 expect: FAIL a type: user note fails
 <<<<<<< OLD
@@ -181,10 +189,10 @@ expect: FAIL a note the harness left in the old folder after setup is moved in
     if current and same_path(current, where.brain):
 >>>>>>> END
 
-name: a hub over 40 notes passes
-expect: FAIL a hub listing over 40 notes fails
+name: a hub over 20 notes passes
+expect: FAIL a hub listing over 20 notes fails
 <<<<<<< OLD
-        if len(entries) > INDEX_MAX_LINES:
+        if len(entries) > HUB_MAX_ENTRIES:
 ======= NEW
         if False:
 >>>>>>> END

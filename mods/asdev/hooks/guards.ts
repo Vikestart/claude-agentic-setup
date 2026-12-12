@@ -382,7 +382,12 @@ const CAPS_KB: Record<string, number> = {
   '.docs/backlog.md': 20,
   '.docs/brain/memory.md': 6,
 }
-const REST_KB = { instructions: 20, memory: 6, reference: 60, other: 30 }
+const REST_KB = { instructions: 20, memory: 6, brain: 5, reference: 60, other: 30 }
+const TRIM = 'so trim it first: move what is done or durable to .docs/reference/, the changelog or the roadmap '
+  + '(never delete open work; handover.md is rewritten whole), then add.'
+// A brain note is one fact (owner, 2026-12-12: one note had grown into a 626 kB log).
+const SPLIT = 'and a brain note holds one fact: split it into a note per subject (a hub can list them), move a '
+  + 'whole subject to .docs/reference/, and put where the work stands in .docs/task.md.'
 
 function capKb(path: string): number | undefined {
   const p = path.replace(/\\/g, '/').toLowerCase()
@@ -391,7 +396,9 @@ function capKb(path: string): number | undefined {
   if (rel === '.docs/owner-task.md' || rel?.startsWith('.docs/reference/archive/')) return undefined
   if (/(^|\/)(agents|claude)\.md$/.test(p)) return REST_KB.instructions
   if (rel === undefined) return /\/memory\/memory\.md$/.test(p) ? REST_KB.memory : undefined
-  return CAPS_KB[rel] ?? (rel.startsWith('.docs/reference/') ? REST_KB.reference : REST_KB.other)
+  if (CAPS_KB[rel] !== undefined) return CAPS_KB[rel]
+  if (rel.startsWith('.docs/brain/')) return REST_KB.brain
+  return rel.startsWith('.docs/reference/') ? REST_KB.reference : REST_KB.other
 }
 
 // Bytes on disk, a CRLF file's line ends included (no TextEncoder is promised to a mod).
@@ -421,9 +428,7 @@ async function docCap(tool: string, input: Input, readFile: ReadFile) {
   const size = diskBytes(now, crlf)
   if (size <= cap * 1024 || size <= diskBytes(old, crlf)) return undefined
   return `Refused: ${path.split(/[\\/]/).pop()} would be ${Math.ceil(size / 1024)} kB, over its ${cap} kB cap, `
-    + 'and bigger than before. An edit that makes it smaller always passes, so trim it first: move what is '
-    + 'done or durable to .docs/reference/, the changelog or the roadmap (never delete open work; '
-    + 'handover.md is rewritten whole), then add.'
+    + `and bigger than before. An edit that makes it smaller always passes, ${cap === REST_KB.brain ? SPLIT : TRIM}`
 }
 
 const CHECKS: Record<string, Check> = {

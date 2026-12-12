@@ -76,7 +76,12 @@ test('a working document over its cap cannot grow; trimming it passes', async ($
   expect((await write('/p/.docs/task.md', 16)).deny).toContain('15 kB cap')
   expect((await write('/p/.docs/notes.md', 31)).deny).toContain('30 kB cap')
   expect((await write('C:\\p\\.docs\\brain\\MEMORY.md', 7)).deny).toContain('6 kB cap')
-  for (const [path, kb] of [['/p/.docs/task.md', 15], ['/p/.docs/reference/big.md', 59], ['/p/.docs/owner-task.md', 40],
+  for (const path of ['/p/.docs/brain/a-hub.md', 'C:\\p\\.docs\\brain\\traps\\deep.md']) {
+    const { deny } = await write(path, 6)
+    expect(deny).toContain('5 kB cap')
+    expect(deny).toContain('one fact')
+  }
+  for (const [path, kb] of [['/p/.docs/brain/a-hub.md', 5], ['/p/.docs/brain/MEMORY.md', 6], ['/p/.docs/task.md', 15],['/p/.docs/reference/big.md', 59], ['/p/.docs/owner-task.md', 40],
     ['/p/.docs/reference/archive/2026-12/old.md', 90], ['/p/src/notes.md', 90], ['/p/.docs/data.json', 90]] as const) {
     expect((await write(path, kb)).deny).toBeUndefined()
   }

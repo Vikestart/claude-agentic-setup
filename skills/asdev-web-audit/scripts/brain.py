@@ -54,6 +54,7 @@ INDEX = "MEMORY.md"
 # The index is loaded into every turn of the main chat and every agent: 40 lines of at most 150
 # characters keeps it near the 6 kB doc_hygiene allows a memory index.
 INDEX_MAX_LINES = 40
+HUB_MAX_ENTRIES = 20
 INDEX_MAX_CHARS = 150
 # Matches a session folder's file at any depth, so subfolder sessions are covered too.
 SETTINGS_IGNORE = "**/.claude/settings.local.json"
@@ -465,8 +466,8 @@ def check(where: Where, out: Out) -> None:
     if unwritten:
         out.step(True, "unwritten", f"links to notes not written yet: {shorten(sorted(unwritten))}", warn=True)
 
-    # A hub is drilled through like the index, so it keeps the index's limits; an entry without a hook
-    # makes the session open every listed note to find the one it needs.
+    # A hub is drilled through like the index: it splits sooner (sub-hubs, to any depth), and an entry
+    # without a hook makes the session open every listed note to find the one it needs.
     hubs, over = 0, []
     for rel, path in sorted(notes.items()):
         entries = [(n, ln, m.group(1)) for n, ln in enumerate(read(path).splitlines(), 1)
@@ -476,7 +477,7 @@ def check(where: Where, out: Out) -> None:
         hubs += 1
         long_entries = [n for n, ln, _ in entries if len(ln) > INDEX_MAX_CHARS]
         bare = [n for n, _, hook in entries if not hook.strip(" \t—–-:")]
-        if len(entries) > INDEX_MAX_LINES:
+        if len(entries) > HUB_MAX_ENTRIES:
             over.append(f"{rel} lists {len(entries)} notes")
         if long_entries:
             over.append(f"{rel}:{long_entries[0]} is over {INDEX_MAX_CHARS} characters")
@@ -484,9 +485,9 @@ def check(where: Where, out: Out) -> None:
             over.append(f"{rel}:{bare[0]} has no hook")
     if hubs:
         out.step(not over, "hubs",
-                 f"{shorten(over)}; a hub lists at most {INDEX_MAX_LINES} notes as `- [[name]] — hook`, each "
+                 f"{shorten(over)}; a hub lists at most {HUB_MAX_ENTRIES} notes as `- [[name]] — hook`, each "
                  f"line at most {INDEX_MAX_CHARS} characters, and a full one splits into sub-hubs" if over
-                 else f"{hubs} hub(s), each within the index's limits")
+                 else f"{hubs} hub(s), each within the limits")
 
     personal = []
     secrets = []

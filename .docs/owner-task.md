@@ -9,6 +9,8 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
   has not had it.
 - [ ] Paste the lean-trial block ([setup-audit](setup-audit.md), part B) into the Tilspire chat, or drop the trial.
 - [ ] Run Windows Memory Diagnostic (`mdsched`): the PC froze twice in sleep in early December.
+- [ ] Paste the [2026-12-12 notes](reference/chat-notes-2026-12-12.md) into your project chats; Nebulingo gets an
+  extra block.
 
 ## Questions waiting for you
 

@@ -15,8 +15,8 @@ Obsidian. The harness's own memory points there, so "save a memory" writes a bra
 - `autoMemoryDirectory` in the git-ignored `.claude/settings.local.json` of the session's folder
   holds the absolute path of the **main repo's** `.docs/brain/`, so worktree and subfolder sessions
   share one brain. The committed `settings.json` cannot set it: the harness ignores it there.
-- The harness reads the setting once, at session start. In the session that set it up, its memory
-  still goes to the old hidden folder: write new notes to `.docs/brain/` yourself until the next one.
+- The harness reads it once, at session start: in the session that set it up, write new notes to
+  `.docs/brain/` yourself.
 - The asdev mod's start-up hook sets up and migrates every repo with `.docs/`, once per device, and
   says so in context. A folder without git or `.docs/` keeps the harness default.
 
@@ -27,13 +27,16 @@ Obsidian. The harness's own memory points there, so "save a memory" writes a bra
 | A decision and its reason, a trap, an owner correction about this project, a pointer to an outside resource | a brain note |
 | A whole subject: architecture, a subsystem, an API, an audit | `.docs/reference/`; a note links to it, never restates it |
 | Work still to do | `roadmap.md` |
+| Where the work stands | `task.md`, rewritten in place; old history in `.docs/reference/archive/`. Never a log in a note |
 | The owner as a person, or how they want Claude to work in every project | one line in `~/.claude/CLAUDE.personal.md`, never a brain |
 | What the code, git history or a CLAUDE.md already says | nowhere |
 
 ## The note
 
-- One fact per file, `<name>.md`, the name in kebab-case. Frontmatter: `name`, a one-line
-  `description` (what a later session judges relevance by) and `metadata.type`: `project`,
+- One fact per file, `<name>.md`, kebab-case. A new lesson gets its own note, never a line on a
+  running one.
+- At most 5 kB, hubs too: split an oversize note, one subject each, when you next touch it.
+- Frontmatter: `name`, a one-line `description` (what relevance is judged by), `metadata.type`: `project`,
   `feedback` or `reference`. **Never `user`:** the harness treats those as private to the person,
   and `check` refuses them.
 - Body: the fact; for `feedback` and `project`, a **Why:** and a **How to apply:** line. Absolute
@@ -45,10 +48,10 @@ Obsidian. The harness's own memory points there, so "save a memory" writes a bra
 
 ## The index, `MEMORY.md`
 
-Only it is loaded, every turn, in the main chat and every agent, so it stays small: at most 40
-lines, each under 150 characters, `- [Title](file.md) — hook`. When it fills, gather related notes
-under a hub note listing each as `- [[name]] — hook`, within the same limits, and give the hub one
-index line; a full hub splits into sub-hubs. Drill down by hook; open only what the task needs.
+Only it is loaded, every turn, in every chat and agent: at most 40 lines, each under 150 characters,
+`- [Title](file.md) — hook`. When it fills, gather related notes under a hub listing each as
+`- [[name]] — hook`, with one index line for the hub. A hub lists at most 20, lines as short; a full
+one splits into sub-hubs, to any depth. Open only what the task needs.
 Every note must be reachable from the index. Lines written on two devices merge on pull
 (`merge=union`); drop any doubled line.
 
@@ -65,10 +68,9 @@ Every note must be reachable from the index. Lines written on two devices merge 
   their own. Uncommitted notes reach no other device. Commit them before any branch switch
   (`asdev-release`); the handover and the compaction break report any left over.
 - **Check:** `python $HOME/.claude/skills/asdev-web-audit/scripts/brain.py check` from the project
-  root. It fails on an index line pointing at no note, a note the index cannot reach, an index or
-  hub over its limits, a `type: user` note, a secret, or a hidden memory folder the harness
-  recreated for the project, which means the setting stopped working: report that to the owner. It
-  lists links to notes not yet written. `doc_hygiene.py` runs it at every gate.
+  root. It fails on a dead index line, an unreachable note, an index or hub over its limits, a
+  `type: user` note, a secret, or a recreated hidden memory folder (the setting stopped working:
+  tell the owner). It lists links not yet written; `doc_hygiene.py` runs it at every gate.
 
 ## Setting up and migrating by hand
 
@@ -84,5 +86,4 @@ Only where the start-up hook could not (its message says why). From the project 
 
 ## Obsidian
 
-Open the project's `.docs/` as a vault, so brain notes and reference docs share one graph.
-`.obsidian/` is git-ignored. Nothing may depend on Obsidian: it is only a viewer.
+Open `.docs/` as a vault: brain and reference share one graph. Nothing may depend on it.

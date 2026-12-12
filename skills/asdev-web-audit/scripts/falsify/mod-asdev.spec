@@ -1329,6 +1329,14 @@ expect: (fail) a working document over its cap
   if (size <= cap * 1024) return undefined
 >>>>>>> END
 
+name: a brain note has no cap of its own
+expect: (fail) a working document over its cap
+<<<<<<< OLD
+  if (rel.startsWith('.docs/brain/')) return REST_KB.brain
+======= NEW
+  if (false) return REST_KB.brain
+>>>>>>> END
+
 name: the owner list is capped too
 expect: (fail) a working document over its cap
 <<<<<<< OLD

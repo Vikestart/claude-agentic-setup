@@ -9,8 +9,8 @@ Checks:
   * working docs sitting in the project root instead of .docs/
   * .docs/ that is neither ignored nor intentionally tracked
   * working files over their size BUDGET (plan, task, roadmap, changelog, handover, backlog, the
-    project's AGENTS.md / CLAUDE.md, its memory index, any other .docs file) - a file over its cap
-    cannot grow (`cap_kb`: the asdev mod and doc_caps.py); the after-compact hook names them too
+    project's AGENTS.md / CLAUDE.md, its memory index, a brain note, any other .docs file) - a file
+    over its cap cannot grow (`cap_kb`: the asdev mod and doc_caps.py); the after-compact hook names them too
   * reference files over REFERENCE_KB (archive/ exempt) - split by topic on the next edit
   * stray .md files directly in .docs/
   * shipped/done sections still present in the plan (delete-on-ship drift)
@@ -103,6 +103,8 @@ def over_budget(root: str) -> list:
 
 # Any other .md under .docs/ (notes, proofs, loose plans).
 OTHER_KB = 30
+# A brain note is one fact, a hub a list of them (owner, 2026-12-12: one note had grown into a 626 kB log).
+BRAIN_KB = 5
 
 
 def cap_kb(rel: str) -> int | None:
@@ -120,6 +122,8 @@ def cap_kb(rel: str) -> int | None:
     known = {k.lower(): v for k, v in BUDGET_KB.items()}
     if low in known:
         return known[low]
+    if low.startswith(".docs/brain/"):
+        return BRAIN_KB
     return REFERENCE_KB if low.startswith(".docs/reference/") else OTHER_KB
 
 
