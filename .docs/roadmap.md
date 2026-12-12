@@ -8,6 +8,10 @@ request, so a Sonnet chat can have canvases drawn); next part B, the one-week le
 
 ## Waiting
 
+- **Working documents and the owner's dashboard** (approved 2026-12-12, active in [task.md](task.md)):
+  capped docs that cannot grow past their size, a rewritten `handover.md`, no `walkthrough.md`, an
+  official `backlog.md`, stray files flagged, and a local dashboard over every `owner-task.md`. Then
+  each project's chat tidies its own files (Tilspire's 315 kB handover, Nebulingo's loose plans).
 - **Privacy and legal rules, what is left** (phase shipped 2026-12-11):
   - What waits on the owner (pasting [the audit instruction](reference/privacy-legal-project-pass.md),
     after which each project puts its gaps on its roadmap; the before-going-commercial list) is in

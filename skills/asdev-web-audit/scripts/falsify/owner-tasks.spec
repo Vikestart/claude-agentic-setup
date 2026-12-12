@@ -7,6 +7,30 @@ expect: FAIL words matching several items move nothing
     if not found:
 >>>>>>> END
 
+name: a whole-text match no longer wins
+expect: FAIL an item's whole text wins over an item containing it
+<<<<<<< OLD
+    return exact[:1] or [(i, t) for i, t in found if want in t.lower()]
+======= NEW
+    return [(i, t) for i, t in found if want in t.lower()]
+>>>>>>> END
+
+name: a changed full stop counts as a loss
+expect: FAIL a full stop giving way to more words loses nothing
+<<<<<<< OLD
+    stem = text.rstrip(END_MARKS)
+======= NEW
+    stem = text + " "
+>>>>>>> END
+
+name: a rewording is recorded for an item still listed
+expect: FAIL --reworded refuses an item still listed
+<<<<<<< OLD
+    hits = [] if verdict == "reworded" else pick([(i, t) for i, _, t in items(text.splitlines())], want)
+======= NEW
+    hits = pick([(i, t) for i, _, t in items(text.splitlines())], want)
+>>>>>>> END
+
 name: a parent leaves with its open sub-item
 expect: FAIL a parent with an open sub-item stays
 <<<<<<< OLD

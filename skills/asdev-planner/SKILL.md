@@ -72,7 +72,7 @@ local → staging → production (or which stage is excluded, and why)
 Put the roster to the owner in chat **as its own question**, separate from pointing at the plan: one
 line per agent (definition, exact model release with its version, task, files owned), for a large
 phase how many continuation or correction agents it expects (`asdev-orchestrator`), or "No
-subagents" with the one-line reason. Approving the roster IS the owner's request to spawn it.
+subagents" with the one-line reason. Approving the roster IS the owner's request to spawn it; they may override any of it.
 
 ## Plan review — only for an intricate, sensitive or complex plan
 

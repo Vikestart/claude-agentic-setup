@@ -1275,9 +1275,25 @@ expect: (fail) an item leaves the owner list
 name: an agent ticks an item
 expect: (fail) an item leaves the owner list
 <<<<<<< OLD
-  if (after.filter(i => i.ticked).length > before.filter(i => i.ticked).length) {
+  if (pairs.some(p => p.is?.ticked !== p.was.ticked) || added.some(i => i.ticked)) {
 ======= NEW
   if (false) {
+>>>>>>> END
+
+name: an HTML comment may hide an item
+expect: (fail) an item leaves the owner list
+<<<<<<< OLD
+  if (comments(now) > comments(old)) {
+======= NEW
+  if (false) {
+>>>>>>> END
+
+name: any longer word passes as an added one
+expect: (fail) an item leaves the owner list
+<<<<<<< OLD
+  return longer.startsWith(stem) && (longer.length === stem.length || ' (.!?;:,'.includes(longer[stem.length]))
+======= NEW
+  return longer.startsWith(stem)
 >>>>>>> END
 
 name: a Write of the owner list is not checked
@@ -1291,7 +1307,7 @@ expect: (fail) an item leaves the owner list
 name: adding a line under an item is refused too
 expect: (fail) an item leaves the owner list
 <<<<<<< OLD
-    .find(t => !take(free.findIndex(n => n.startsWith(`${t} `))))
+  for (const same of [(a: string, b: string) => a === b, extended]) {
 ======= NEW
-    .find(() => true)
+  for (const same of [(a: string, b: string) => a === b]) {
 >>>>>>> END

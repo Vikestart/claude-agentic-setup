@@ -12,6 +12,8 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 
 ## Questions waiting for you
 
+- [ ] You wrote "his" for your partner; `CLAUDE.personal.md` says "she". Which is right?
+
 ## Screens to check
 
 - [ ] Usage bar: the heat colours and arrows draw, the row wraps cleanly when narrow, and the cache ring counts

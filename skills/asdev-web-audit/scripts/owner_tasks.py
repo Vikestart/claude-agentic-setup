@@ -2,14 +2,15 @@
 """The owner's list, `.docs/owner-task.md`: nothing leaves it without the owner's word.
 
 Every `- [ ]` item (with the lines indented under it) stays until the owner confirms it done or says
-to drop it, and then moves, word for word, to .docs/reference/archive/<YYYY-MM>/owner-tasks.md. Its
-words are never changed; an update is a line added under it. `--check` (and the audit gate) reads git
+to drop it, and then moves, word for word, to .docs/reference/archive/<YYYY-MM>/owner-task.md. Its
+words are never changed; an update is added after them. `--check` (and the audit gate) reads git
 history, so an item that vanished in a commit is still found. The asdev mod refuses the same edits
 as they are made; keep its reading of an item the same as this one.
 
     python $HOME/.claude/skills/asdev-web-audit/scripts/owner_tasks.py --path . --done "words"
     ... --drop "words"      the owner said to drop it
     ... --ticked            move what the owner ticked in their editor
+    ... --reworded "words"  the owner changed an item's wording themselves; records the old words
     ... --check             every item ever committed is still listed or archived
 
 Exit 0 ok, 1 nothing matched / several did / an item is missing, 2 operational.
@@ -32,7 +33,9 @@ from _common import Report  # noqa: E402
 
 REL = ".docs/owner-task.md"
 ITEM = re.compile(r"^(\s*)[-*] \[([ xX])\] (.*)$")
-HEADINGS = {"done": "done, confirmed by the owner", "drop": "dropped by the owner"}
+HEADINGS = {"done": "done, confirmed by the owner", "drop": "dropped by the owner",
+            "reworded": "reworded by the owner, old wording"}
+END_MARKS = ".!?;:,"
 
 
 def depth(line: str) -> int:
@@ -63,6 +66,12 @@ def items(lines: list[str]) -> list[tuple[int, bool, str]]:
     return found
 
 
+def extended(text: str, longer: str) -> bool:
+    """`longer` is `text` with more added after it; the full stop it ended on may have given way."""
+    stem = text.rstrip(END_MARKS)
+    return longer.startswith(stem) and (len(longer) == len(stem) or longer[len(stem)] in " (" + END_MARKS)
+
+
 def lost(old: list[str], new: list[str]) -> list[str]:
     """The old items with no counterpart: the same words, or those words with more added after."""
     free = Counter(new)
@@ -74,7 +83,7 @@ def lost(old: list[str], new: list[str]) -> list[str]:
             rest.append(text)
     gone = []
     for text in sorted(rest, key=len, reverse=True):
-        longer = next((n for n in free if free[n] > 0 and n.startswith(text + " ")), None)
+        longer = next((n for n in free if free[n] > 0 and extended(text, n)), None)
         if longer is None:
             gone.append(text)
         else:
@@ -117,22 +126,25 @@ def committed(root: Path) -> list[list[str]]:
 def missing(root: Path) -> list[str]:
     """Items that were committed and are now neither in the list nor in the archive."""
     present = words(root / REL)
-    for path in sorted(root.glob(".docs/reference/archive/*/owner-tasks.md")):
+    for path in sorted(root.glob(".docs/reference/archive/*/owner-task.md")):
         present += words(path)
     gone: list[str] = []
     for version in committed(root):
         gone += [t for t in lost(version, present) if t not in gone]
-    return [t for t in gone if not any(o != t and o.startswith(t + " ") for o in gone)]
+    return [t for t in gone if not any(len(o) > len(t) and extended(t, o) for o in gone)]
 
 
-def archive(root: Path, verdict: str, block: list[str]) -> Path:
+def archive(root: Path, verdict: str, block: list[str], newline: str) -> Path:
     today = datetime.date.today()
-    path = root / ".docs" / "reference" / "archive" / today.strftime("%Y-%m") / "owner-tasks.md"
+    path = root / ".docs" / "reference" / "archive" / today.strftime("%Y-%m") / "owner-task.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    head = "" if path.is_file() else f"# Owner items closed, {today:%Y-%m}\n"
-    body = "\n".join(ln[depth(block[0]):] for ln in block)
-    with path.open("a", encoding="utf-8", newline="") as fh:
-        fh.write(f"{head}\n## {today.isoformat()} — {HEADINGS[verdict]}\n\n{body}\n")
+    head = [f"# Owner items closed, {today:%Y-%m}"]
+    if path.is_file():
+        head, newline = [], "\r\n" if b"\r\n" in path.read_bytes() else "\n"
+    lines = [*head, "", f"## {today.isoformat()} — {HEADINGS[verdict]}", "",
+             *(ln[depth(block[0]):] for ln in block)]
+    with path.open("ab") as fh:
+        fh.write((newline.join(lines) + newline).encode("utf-8"))
     return path
 
 
@@ -149,35 +161,50 @@ def close(root: Path, at: int, verdict: str) -> str:
     if verdict == "done":
         block[0] = block[0].replace("[ ]", "[x]", 1)
     # Archived first: a failure between the two leaves the item listed twice, never nowhere.
-    archive(root, verdict, block)
+    archive(root, verdict, block, newline)
     keep = lines[:at] + lines[end:]
     if 0 < at < len(keep) and not keep[at - 1].strip() and not keep[at].strip():
         del keep[at]
+    while keep and not keep[-1].strip():
+        del keep[-1]
     path.write_bytes((newline.join(keep) + newline).encode("utf-8"))
     return ""
 
 
+def plain(text: str) -> str:
+    return " ".join(text.split()).lower().rstrip(END_MARKS)
+
+
+def pick(found: list[tuple[int, str]], want: str) -> list[tuple[int, str]]:
+    """The items the words name: an item whose whole text they are wins over those containing them."""
+    exact = [(i, t) for i, t in found if plain(t) == want]
+    return exact[:1] or [(i, t) for i, t in found if want in t.lower()]
+
+
 def resolve(root: Path, fragment: str, verdict: str) -> int:
-    want = " ".join(fragment.split()).lower()
+    want = plain(fragment)
     path = root / REL
-    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
-    hits = [(i, t) for i, _, t in items(lines) if want in t.lower()]
+    text = path.read_bytes().decode("utf-8") if path.is_file() else ""
+    newline = "\r\n" if "\r\n" in text else "\n"
+    # A rewording is recorded only for words that already left the list.
+    hits = [] if verdict == "reworded" else pick([(i, t) for i, _, t in items(text.splitlines())], want)
     # An item already gone from the file (the owner deleted it, or a loss the gate found).
-    gone = [] if hits else [t for t in missing(root) if want in t.lower()]
-    found = [t for _, t in hits] or gone
+    gone = [] if hits else pick([(-1, t) for t in missing(root)], want)
+    found = hits or gone
     if not want or len(found) != 1:
         print(f"owner_tasks: {len(found)} items match {fragment!r}; nothing moved")
-        for t in found:
+        for _, t in found:
             print(f"  - {t[:150]}")
         return 1
+    at, item = found[0]
     if gone:
-        archive(root, verdict, [f"- [{'x' if verdict == 'done' else ' '}] {gone[0]}"])
+        archive(root, verdict, [f"- [{'x' if verdict == 'done' else ' '}] {item}"], newline)
     else:
-        why = close(root, hits[0][0], verdict)
+        why = close(root, at, verdict)
         if why:
             print(f"owner_tasks: not moved, {why}")
             return 1
-    print(f"owner_tasks: {HEADINGS[verdict]}: {found[0][:120]}")
+    print(f"owner_tasks: {HEADINGS[verdict]}: {item[:120]}")
     return 0
 
 
@@ -185,8 +212,13 @@ def ticked(root: Path) -> int:
     path = root / REL
     moved = 0
     # From the bottom up, so a ticked sub-item leaves before its parent is judged.
-    for at, is_ticked, _ in reversed(items(path.read_text(encoding="utf-8").splitlines())):
-        if is_ticked and not close(root, at, "done"):
+    for at, is_ticked, text in reversed(items(path.read_text(encoding="utf-8").splitlines())):
+        if not is_ticked:
+            continue
+        why = close(root, at, "done")
+        if why:
+            print(f"owner_tasks: ticked but not moved, {why}: {text[:120]}")
+        else:
             moved += 1
     print(f"owner_tasks: moved {moved} ticked item(s) to the archive")
     return 0
@@ -200,7 +232,7 @@ def run(args) -> Report:
     for text in missing(root):
         report.add(REL, None, "OWNER_ITEM_LOST",
                    f"\"{text[:100]}\" left the list without being archived: put it back, or on the owner's "
-                   "word run owner_tasks.py --done or --drop")
+                   "word run owner_tasks.py --done, --drop or --reworded")
     return report
 
 
@@ -212,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     what = ap.add_mutually_exclusive_group(required=True)
     what.add_argument("--done", metavar="WORDS", help="the owner confirmed this item is done")
     what.add_argument("--drop", metavar="WORDS", help="the owner said to drop this item")
+    what.add_argument("--reworded", metavar="WORDS", help="the owner changed this item's wording themselves")
     what.add_argument("--ticked", action="store_true", help="move the items the owner ticked")
     what.add_argument("--check", action="store_true", help="report missing items; exit 1 if any")
     args = ap.parse_args(argv)
@@ -225,7 +258,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if gone else 0
         if args.ticked:
             return ticked(root)
-        return resolve(root, args.done or args.drop or "", "done" if args.done is not None else "drop")
+        verdict = next(v for v in HEADINGS if getattr(args, v) is not None)
+        return resolve(root, getattr(args, verdict), verdict)
     except (OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

@@ -5,8 +5,6 @@ leaves only when you confirm it done or say to drop it. Tick it yourself, or jus
 
 ## Jobs only you can do
 
-- [ ] <Create the staging and production vhosts, deploy keys and webhooks.>
-
 ## Questions waiting for you
 
 ## Screens to check

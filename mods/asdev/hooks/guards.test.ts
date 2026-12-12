@@ -75,6 +75,11 @@ test('an item leaves the owner list, is reworded or ticked only through owner_ta
   }
   expect((await call('Write', { content: '# Owner tasks\n' })).deny).toContain('remove or reword')
   expect((await edit('- [ ] Sign out.', '- [x] Sign out.')).deny).toContain('only the owner ticks')
+  const swap = list.replace('- [ ] Sign out.', '- [x] Sign out.').replace('- [x] Ticked', '- [ ] Ticked')
+  expect((await call('Write', { content: swap })).deny).toContain('only the owner ticks')
+  expect((await edit('- [ ] Sign out.', '<!--\n- [ ] Sign out.\n-->')).deny).toContain('HTML comment')
+  expect((await edit('- [ ] Sign out.', '- [ ] Sign out, in both browsers.')).deny).toBeUndefined()
+  expect((await edit('- [ ] Sign out.', '- [ ] Sign outside.')).deny).toContain('remove or reword')
   for (const [from, to] of [['Sign out.', 'Sign out.\n  Update: both browsers.'], ['# Owner tasks', '# Owner tasks\n\n- [ ] A new one.'],
     ['two hosts\n  from', 'two hosts from'], ['not there', '']]) {
     expect((await edit(from, to)).deny).toBeUndefined()

@@ -268,7 +268,9 @@ function agent(input: Input) {
 const OWNER_FILE = /(^|[\\/])\.docs[\\/]owner-task\.md$/i
 const OWNER_ITEM = /^(\s*)[-*] \[([ xX])\] (.*)$/
 
-function ownerItems(text: string): { ticked: boolean; text: string }[] {
+type OwnerItem = { ticked: boolean; text: string }
+
+function ownerItems(text: string): OwnerItem[] {
   const lines = text.split(/\r?\n/)
   const depth = (l: string) => l.length - l.trimStart().length
   return lines.flatMap((line, i) => {
@@ -284,13 +286,28 @@ function ownerItems(text: string): { ticked: boolean; text: string }[] {
   })
 }
 
-// The first old item with no counterpart: the same words, or those words with more added after.
-function lostItem(old: string[], now: string[]): string | undefined {
-  const free = [...now]
-  const take = (at: number) => at >= 0 && free.splice(at, 1).length > 0
-  return old.filter(t => !take(free.indexOf(t)))
-    .sort((a, b) => b.length - a.length)
-    .find(t => !take(free.findIndex(n => n.startsWith(`${t} `))))
+// `longer` is `text` with more added after it; the full stop it ended on may have given way.
+function extended(text: string, longer: string) {
+  const stem = text.replace(/[.!?;:,]+$/, '')
+  return longer.startsWith(stem) && (longer.length === stem.length || ' (.!?;:,'.includes(longer[stem.length]))
+}
+
+// Pairs each old item with its counterpart: the same words first, then those words with more added,
+// an item with the same tick preferred. `added` is what has no old counterpart.
+function counterparts(old: OwnerItem[], now: OwnerItem[]) {
+  const added = [...now]
+  const pairs = old.map(was => ({ was, is: undefined as OwnerItem | undefined }))
+  const longestFirst = [...pairs].sort((a, b) => b.was.text.length - a.was.text.length)
+  for (const same of [(a: string, b: string) => a === b, extended]) {
+    for (const ticks of [true, false]) {
+      for (const p of longestFirst) {
+        if (p.is) continue
+        const at = added.findIndex(n => same(p.was.text, n.text) && (!ticks || n.ticked === p.was.ticked))
+        if (at >= 0) p.is = added.splice(at, 1)[0]
+      }
+    }
+  }
+  return { pairs, added }
 }
 
 async function ownerList(tool: string, input: Input, readFile: ReadFile) {
@@ -313,16 +330,20 @@ async function ownerList(tool: string, input: Input, readFile: ReadFile) {
     now = input.replace_all ? old.split(from).join(lf(input.new_string))
       : old.slice(0, at) + lf(input.new_string) + old.slice(at + from.length)
   }
-  const [before, after] = [ownerItems(old), ownerItems(now)]
+  const { pairs, added } = counterparts(ownerItems(old), ownerItems(now))
   const script = `python ${AUDIT}/owner_tasks.py --path <project> --done "<words>"`
-  const gone = lostItem(before.map(i => i.text), after.map(i => i.text))
+  const gone = pairs.find(p => !p.is)?.was.text
   if (gone !== undefined) {
     return `Refused: this would remove or reword an item on the owner's list ("${gone.slice(0, 80)}"). It leaves `
       + `only when the owner confirms it done (\`${script}\`) or says to drop it (\`--drop\`). To update it, `
-      + 'keep its words and add an indented line under it.'
+      + 'keep its words and add an indented line after its last line.'
   }
-  if (after.filter(i => i.ticked).length > before.filter(i => i.ticked).length) {
-    return `Refused: only the owner ticks an item on their list. When they say it is done: \`${script}\`.`
+  if (pairs.some(p => p.is?.ticked !== p.was.ticked) || added.some(i => i.ticked)) {
+    return `Refused: only the owner ticks or unticks an item on their list. When they say it is done: \`${script}\`.`
+  }
+  const comments = (t: string) => t.split('<!--').length
+  if (comments(now) > comments(old)) {
+    return 'Refused: an HTML comment would hide lines on the owner\'s list. Write it as plain text.'
   }
   return undefined
 }

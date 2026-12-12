@@ -69,7 +69,7 @@ def read(root: Path) -> str:
     return (root / ".docs" / "owner-task.md").read_bytes().decode("utf-8")
 
 
-archive_rel = Path(".docs", "reference", "archive", f"{datetime.date.today():%Y-%m}", "owner-tasks.md")
+archive_rel = Path(".docs", "reference", "archive", f"{datetime.date.today():%Y-%m}", "owner-task.md")
 
 root = project()
 code, out = tool(root, "--check")
@@ -129,6 +129,34 @@ root = project(newline="\r\n")
 code, out = tool(root, "--done", "Sign the pane")
 data = (root / ".docs" / "owner-task.md").read_bytes()
 check("CRLF survives a move", code == 0 and b"\r\n" in data and data.count(b"\n") == data.count(b"\r\n"), out)
+
+root = project("# Owner tasks\n\n- [ ] Renew the domain.\n- [ ] beta child open\n- [ ] child open\n"
+               "- [ ] Renew the domain.\n")
+code, out = tool(root, "--done", "child open")
+check("an item's whole text wins over an item containing it",
+      code == 0 and "beta child open" in read(root) and "- [ ] child open" not in read(root), out + read(root))
+code, out = tool(root, "--drop", "Renew the domain")
+check("one of two identical items can be closed",
+      code == 0 and read(root).count("Renew the domain") == 1 and not read(root).endswith("\n\n"), out + read(root))
+
+root = project()
+write(root, LIST.replace("template maps where.", "template maps where, and the two new ones."))
+code, out = tool(root, "--check")
+check("a full stop giving way to more words loses nothing", code == 0, out)
+write(root, LIST.replace("Say which template maps where.", "Map the templates."))
+code, out = tool(root, "--reworded", "Sign the pane")
+check("--reworded refuses an item still listed", code == 1 and "Sign the pane" in read(root), out)
+code, out = tool(root, "--reworded", "Say which template")
+archived = (root / archive_rel).read_text(encoding="utf-8")
+check("--reworded records the old words", code == 0 and "reworded by the owner" in archived
+      and "Say which template maps where." in archived and tool(root, "--check")[0] == 0, out + archived)
+
+root = project(newline="\r\n")
+write(root, LIST.replace("- [ ] Parent job", "- [x] Parent job").replace("- [ ] Sign", "- [x] Sign"), "\r\n")
+code, out = tool(root, "--ticked")
+data = (root / archive_rel).read_bytes()
+check("--ticked says why a ticked parent stays", code == 0 and "ticked but not moved" in out, out)
+check("the archive follows the list's line endings", data.count(b"\n") == data.count(b"\r\n") > 0, repr(data))
 
 root = project()
 spec = root / "p.spec"
