@@ -76,7 +76,9 @@ it and reply on an indented line beneath; `--ticked`; `--drop` only where the **
 "What waits on me" bullet in `CLAUDE.shared.md` is rewritten to point there and to say never write a `You (`
 line or use the dashboard. It has 20 bytes to spare (`test_setup.py`), so it is rewritten, not added to;
 `asdev-planner` (76 bytes) is left alone. The guard (`guards.ts`, `ownerList`) refuses an Edit or Write that
-adds a `You (` line whose exact text is not already in the file, so moving an item still works.
+leaves more copies of a `You (` line than the file had (built stricter than "text not already there", so a
+drop cannot be copied onto another item; moving an item in one edit passes, insert-then-delete is refused).
+The click log is written after the swap, so a refused click never reads as a lost one.
 
 ## Steps
 1. `owner_tasks.py`: the lock, atomic writes, `--inbox`. It is live in every project chat as soon as it is saved

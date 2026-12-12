@@ -12,18 +12,26 @@ as they are made; keep its reading of an item the same as this one.
     ... --ticked            move what the owner ticked in their editor
     ... --reworded "words"  the owner changed an item's wording themselves; records the old words
     ... --check             every item ever committed is still listed or archived
+    ... --inbox             what the owner ticked, commented on or dropped on the dashboard
 
-Exit 0 ok, 1 nothing matched / several did / an item is missing, 2 operational.
+The owner's own lines read `You (YYYY-MM-DD): <text>` under an item; `You (...): drop it.` as the
+last of them asks to drop it. Only the owner (through the dashboard) writes them. The four moving
+commands take the dashboard's lock (`lock()`) and swap the list in whole; `--check` and `--inbox`
+only read.
+
+Exit 0 ok, 1 nothing matched / several did / an item is missing, 2 operational (the lock included).
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import os
 import re
 import subprocess
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -36,10 +44,95 @@ ITEM = re.compile(r"^(\s*)[-*] \[([ xX])\] (.*)$")
 HEADINGS = {"done": "done, confirmed by the owner", "drop": "dropped by the owner",
             "reworded": "reworded by the owner, old wording"}
 END_MARKS = ".!?;:,"
+YOU = re.compile(r"^\s*You \((\d{4}-\d{2}-\d{2})\): (.*)$")
+DATA_ENV = "ASDEV_DASHBOARD_DIR"
 
 
 def depth(line: str) -> int:
     return len(line) - len(line.lstrip())
+
+
+def is_drop(text: str) -> bool:
+    """A `You` line's text that asks to drop the item."""
+    return text.strip().lower().rstrip(END_MARKS) == "drop it"
+
+
+def data_dir() -> Path:
+    """The dashboard's own folder (lock, click log, backups), outside every repository."""
+    return Path(os.environ.get(DATA_ENV) or Path.home() / ".claude" / "asdev-dashboard")
+
+
+if os.name == "nt":
+    import msvcrt
+
+    def _grab(fh) -> None:
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+
+    def _release(fh) -> None:
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+else:
+    import fcntl
+
+    def _grab(fh) -> None:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def _release(fh) -> None:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+
+@contextlib.contextmanager
+def lock(wait: float = 15.0, folder: Path | None = None):
+    """One writer of any owner list at a time, this tool and the dashboard alike. An operating-system
+    lock: the system drops it when its process dies, so a crash never leaves it held."""
+    folder = folder or data_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    with open(folder / "lock", "a+b") as fh:
+        deadline = time.monotonic() + wait
+        while True:
+            try:
+                _grab(fh)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"another writer still holds {folder / 'lock'} after {wait:.0f} s") from None
+                time.sleep(0.05)
+        try:
+            yield
+        finally:
+            _release(fh)
+
+
+def swap(tmp: Path, path: Path, unchanged=None, limit: float = 3.0) -> None:
+    """Put `tmp` in place of `path` in one step. Another program holding the file open makes Windows
+    refuse; then wait and retry, asking `unchanged()` again before every try, since that program may
+    have written in between. Raises ChangedError when it has, TimeoutError past `limit` seconds."""
+    deadline = time.monotonic() + limit
+    while True:
+        if unchanged is not None and not unchanged():
+            raise ChangedError(f"{path} changed while it was being written")
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"{path} is held open by another program") from None
+            time.sleep(0.1)
+
+
+class ChangedError(OSError):
+    """The file changed on disk between reading it and swapping in the new version."""
+
+
+def atomic_write(path: Path, data: bytes) -> None:
+    """Write through a temporary file (`.tmp`, never `.md`) swapped in whole: a crash leaves the old file."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    try:
+        swap(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def block_end(lines: list[str], start: int, indent: int, stop_at_item: bool) -> int:
@@ -64,6 +157,23 @@ def items(lines: list[str]) -> list[tuple[int, bool, str]]:
             body = lines[i + 1:block_end(lines, i, len(m.group(1)), True)]
             found.append((i, m.group(2) != " ", " ".join(" ".join([m.group(3), *body]).split())))
     return found
+
+
+def own_end(lines: list[str], at: int) -> int:
+    """The line after the item's own body: before its first sub-item, trailing blank lines left out."""
+    return block_end(lines, at, depth(lines[at]), True)
+
+
+def state(lines: list[str], at: int) -> str:
+    """"ticked"; else "dropped" when its last `You` line is a drop; else "agent" when its last body
+    line is a `You` line (the owner spoke last); else "open", waiting on the owner."""
+    if ITEM.match(lines[at]).group(2) != " ":
+        return "ticked"
+    body = [ln for ln in lines[at + 1:own_end(lines, at)] if ln.strip()]
+    yours = [m.group(2) for ln in body if (m := YOU.match(ln))]
+    if yours and is_drop(yours[-1]):
+        return "dropped"
+    return "agent" if body and YOU.match(body[-1]) else "open"
 
 
 def extended(text: str, longer: str) -> bool:
@@ -138,13 +248,13 @@ def archive(root: Path, verdict: str, block: list[str], newline: str) -> Path:
     today = datetime.date.today()
     path = root / ".docs" / "reference" / "archive" / today.strftime("%Y-%m") / "owner-task.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    head = [f"# Owner items closed, {today:%Y-%m}"]
+    head, was = [f"# Owner items closed, {today:%Y-%m}"], b""
     if path.is_file():
-        head, newline = [], "\r\n" if b"\r\n" in path.read_bytes() else "\n"
+        was = path.read_bytes()
+        head, newline = [], "\r\n" if b"\r\n" in was else "\n"
     lines = [*head, "", f"## {today.isoformat()} — {HEADINGS[verdict]}", "",
              *(ln[depth(block[0]):] for ln in block)]
-    with path.open("ab") as fh:
-        fh.write((newline.join(lines) + newline).encode("utf-8"))
+    atomic_write(path, was + (newline.join(lines) + newline).encode("utf-8"))
     return path
 
 
@@ -167,7 +277,7 @@ def close(root: Path, at: int, verdict: str) -> str:
         del keep[at]
     while keep and not keep[-1].strip():
         del keep[-1]
-    path.write_bytes((newline.join(keep) + newline).encode("utf-8"))
+    atomic_write(path, (newline.join(keep) + newline).encode("utf-8"))
     return ""
 
 
@@ -224,6 +334,40 @@ def ticked(root: Path) -> int:
     return 0
 
 
+INBOX = {
+    "ticked": ("TICKED", "the owner ticked it: `--ticked` moves every ticked item to the archive"),
+    "dropped": ("DROP", "the owner's last line says drop it: `--drop \"<words>\"`"),
+    "agent": ("ANSWER", "act on the owner's last line, then reply on a line beneath it, indented like it"),
+    "open": ("ANSWERED", "the agent replied last: nothing to do until the owner writes again"),
+}
+
+
+def inbox(root: Path) -> int:
+    """Every item with a tick or a `You` line, and what a chat does about each. Reads only."""
+    path = root / REL
+    lines = path.read_text(encoding="utf-8-sig").splitlines() if path.is_file() else []
+    found: dict[str, list[str]] = {k: [] for k in INBOX}
+    for at, _, text in items(lines):
+        yours = [m for ln in lines[at + 1:own_end(lines, at)] if (m := YOU.match(ln))]
+        st = state(lines, at)
+        if st == "ticked" or yours:
+            words = text.split(" You (")[0]
+            last = f"  (last: You ({yours[-1].group(1)}): {yours[-1].group(2)[:200]})" if yours and st == "agent" else ""
+            found[st].append(f"{INBOX[st][0]:9}{words[:150]}{last}")
+    shown = [ln for k in INBOX for ln in found[k]]
+    if not shown:
+        print("owner_tasks: inbox empty - nothing ticked, commented on or dropped")
+        return 0
+    print("\n".join(shown))
+    print("\nWhat to do (never write a `You (` line yourself, nor use the dashboard):")
+    for k, (word, what) in INBOX.items():
+        if found[k]:
+            print(f"  {word}: {what}")
+    print(f"owner_tasks: inbox - {len(found['ticked'])} ticked, {len(found['dropped'])} to drop, "
+          f"{len(found['agent'])} to answer, {len(found['open'])} answered")
+    return 0
+
+
 def run(args) -> Report:
     """The audit gate's part: blocking, whatever the scope, because a loss is rarely in the delta."""
     report = Report("owner_tasks")
@@ -247,6 +391,7 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument("--reworded", metavar="WORDS", help="the owner changed this item's wording themselves")
     what.add_argument("--ticked", action="store_true", help="move the items the owner ticked")
     what.add_argument("--check", action="store_true", help="report missing items; exit 1 if any")
+    what.add_argument("--inbox", action="store_true", help="what the owner ticked, commented on or dropped")
     args = ap.parse_args(argv)
     root = Path(args.path)
     try:
@@ -256,10 +401,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"MISSING  {t[:150]}")
             print(f"owner_tasks: {len(gone)} item(s) missing" if gone else "owner_tasks: ok - nothing missing")
             return 1 if gone else 0
-        if args.ticked:
-            return ticked(root)
-        verdict = next(v for v in HEADINGS if getattr(args, v) is not None)
-        return resolve(root, getattr(args, verdict), verdict)
+        if args.inbox:
+            return inbox(root)
+        with lock():
+            if args.ticked:
+                return ticked(root)
+            verdict = next(v for v in HEADINGS if getattr(args, v) is not None)
+            return resolve(root, getattr(args, verdict), verdict)
     except (OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

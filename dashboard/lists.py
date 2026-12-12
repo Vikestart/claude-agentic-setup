@@ -1,0 +1,575 @@
+"""The owner's lists for the dashboard: read every project's `.docs/owner-task.md` into the page's
+model, and change one item per click without losing a chat's edit or the owner's click.
+
+Items are owner_tasks.py's (`items`, `block_end`, `state`), never a second reading, so the page, the
+gate and the chats agree on what an item is. A click changes only its item, under owner_tasks's lock:
+re-read the file, change the item, keep a backup, write a temporary file, check the list still holds
+the bytes it read (again before every retry), swap it in, log the click. Each load checks that every
+logged click still shows, so a click an editor or a script overwrote is reported, not lost quietly.
+"""
+from __future__ import annotations
+
+import datetime
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import unicodedata
+from collections import Counter
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SETUP = HERE.parent
+sys.path.insert(0, str(SETUP / "skills" / "asdev-web-audit" / "scripts"))
+
+import owner_tasks as ot  # noqa: E402
+
+HTDOCS = Path("C:/xampp/htdocs")
+MAX_BYTES = 1024 * 1024
+MAX_TEXT = 2000
+BACKUPS = 10
+REDO = 3
+LOCK_WAIT = 10.0
+ACTIONS = ("tick", "untick", "comment", "drop", "undrop", "uncomment")
+KEEP_TEXT = "keep it, do not drop it."
+FENCE = re.compile(r"^\s*(```|~~~)")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+BULLET = re.compile(r"^\s*([-*+]|\d+[.)])\s")
+BIDI = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+BOM = b"\xef\xbb\xbf"
+
+# Tests only: called once the temporary file is written, before the swap.
+PAUSE = None
+
+
+class Refused(Exception):
+    """A click that changes nothing. `reload`: the page should re-read the lists (the item moved)."""
+
+    def __init__(self, message: str, status: int = 409, reload: bool = True):
+        super().__init__(message)
+        self.status, self.reload = status, reload
+
+
+class Unreadable(Exception):
+    """A list the page shows as unreadable and the server never writes."""
+
+
+# ---------------------------------------------------------------- projects
+
+def default_roots() -> list[Path]:
+    found = [SETUP]
+    if HTDOCS.is_dir():
+        found += sorted(p for p in HTDOCS.iterdir() if p.is_dir() and (p / ot.REL).is_file())
+    return found
+
+
+class Project:
+    def __init__(self, root: Path, pid: str):
+        self.root, self.id, self.name = root, pid, root.name
+        self.key = str(root.resolve())
+
+    @property
+    def shown(self) -> str:
+        return f"{self.name}/{ot.REL}"
+
+
+def list_path(root: Path) -> Path:
+    """The list's real path; Unreadable when it leaves its project (a link pointing elsewhere)."""
+    path = (root / ot.REL).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise Unreadable("the list resolves outside its project")
+    return path
+
+
+def read_raw(root: Path) -> bytes:
+    path = list_path(root)
+    if not path.is_file():
+        raise Unreadable(f"there is no {ot.REL}")
+    if path.stat().st_size > MAX_BYTES:
+        raise Unreadable("it is over 1 MB")
+    data = path.read_bytes()
+    if len(data) > MAX_BYTES:
+        raise Unreadable("it is over 1 MB")
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Unreadable("it is not UTF-8") from None
+    return data
+
+
+def split_bom(raw: bytes) -> tuple[bytes, str]:
+    bom = BOM if raw.startswith(BOM) else b""
+    return bom, raw[len(bom):].decode("utf-8")
+
+
+# ---------------------------------------------------------------- reading
+
+def fence_map(lines: list[str]) -> list[bool]:
+    """Per line: inside a fenced code block (the fence lines themselves included)."""
+    inside, marker, out = False, "", []
+    for ln in lines:
+        m = FENCE.match(ln)
+        if m and (not inside or m.group(1) == marker):
+            out.append(True)
+            inside, marker = (False, "") if inside else (True, m.group(1))
+            continue
+        out.append(inside)
+    return out
+
+
+def words_of(lines: list[str], at: int) -> str:
+    """An item's words without the owner's `You` lines: what identifies it across a reply or comment."""
+    body = [ln for ln in lines[at + 1:ot.own_end(lines, at)] if not ot.YOU.match(ln)]
+    return " ".join(" ".join([ot.ITEM.match(lines[at]).group(3), *body]).split())
+
+
+def kind_of(title: str) -> str:
+    low = title.lower()
+    for word, kind in (("jobs", "jobs"), ("questions", "questions"), ("screens", "screens"),
+                       ("before going commercial", "later"), ("later", "later")):
+        if low.startswith(word):
+            return kind
+    return "other"
+
+
+def tally(items: list[dict]) -> dict:
+    c = Counter(it["state"] for it in items)
+    return {"waiting": c["open"], "agent": c["agent"], "dropped": c["dropped"], "ticked": c["ticked"],
+            "total": len(items)}
+
+
+def trim(lines: list[str]) -> list[str]:
+    while lines and not lines[0].strip():
+        lines = lines[1:]
+    while lines and not lines[-1].strip():
+        lines = lines[:-1]
+    return lines
+
+
+def parse(text: str) -> dict:
+    """The page's model of one list: sections (`##`), groups (`###` release, `####` area), items."""
+    lines = text.splitlines()
+    fenced = fence_map(lines)
+    found = {i for i, _, _ in ot.items(lines)}
+    doc: dict = {"title": "", "intro": [], "sections": []}
+    section = group = owner = None
+    release = area = None
+    flat: list[dict] = []
+    parents: list[tuple[dict, int]] = []
+    skip_to = 0
+
+    def new_section(title: str) -> dict:
+        s = {"title": title, "kind": kind_of(title), "skip": "do not check" in title.lower(),
+             "intro": [], "groups": []}
+        doc["sections"].append(s)
+        return s
+
+    def new_group(rel, ar) -> dict:
+        nonlocal section
+        if section is None:
+            section = new_section("")
+        g = {"release": rel, "area": ar, "skip": section["skip"] or "do not check" in f"{rel} {ar}".lower(),
+             "intro": [], "items": []}
+        section["groups"].append(g)
+        return g
+
+    for i, ln in enumerate(lines):
+        if i < skip_to:
+            continue
+        h = None if fenced[i] else HEADING.match(ln)
+        if h:
+            level, title = len(h.group(1)), h.group(2)
+            if level == 1:
+                doc["title"] = doc["title"] or title
+            elif level == 2:
+                section, group, release, area = new_section(title), None, None, None
+            elif level == 3:
+                release, area = title, None
+                group = new_group(release, None)
+            else:
+                area = title
+                group = new_group(release, area)
+            owner = None
+            continue
+        if i in found:
+            if group is None:
+                group = new_group(None, None)
+            item = build(lines, fenced, i)
+            item["path"] = [t for t in (section["title"], release, area) if t]
+            item["counted"] = section["kind"] != "later" and not group["skip"]
+            while parents and i >= parents[-1][1]:
+                parents.pop()
+            item["level"] = len(parents)
+            item["parent"] = parents[-1][0]["n"] if parents else None
+            item["n"] = len(flat)
+            parents.append((item, ot.block_end(lines, i, ot.depth(ln), False)))
+            flat.append(item)
+            group["items"].append(item)
+            owner, skip_to = item, ot.own_end(lines, i)
+            continue
+        if owner is not None:
+            owner["after"].append(ln)
+        elif group is not None:
+            group["intro"].append(ln)
+        elif section is not None:
+            section["intro"].append(ln)
+        else:
+            doc["intro"].append(ln)
+
+    twins = Counter((tuple(it["path"]), it["words"]) for it in flat)
+    seen: Counter = Counter()
+    for it in flat:
+        k = (tuple(it["path"]), it["words"])
+        it["id"] = {"path": it.pop("path"), "words": it.pop("words"), "nth": seen[k], "of": twins[k]}
+        seen[k] += 1
+        it["after"] = trim(it["after"])
+    doc["intro"] = trim(doc["intro"])
+    for s in doc["sections"]:
+        s["intro"] = trim(s["intro"])
+        for g in s["groups"]:
+            g["intro"] = trim(g["intro"])
+            g["counts"] = tally(g["items"])
+        s["counts"] = tally([it for g in s["groups"] for it in g["items"]])
+    counted = [it for it in flat if it["counted"]]
+    doc["counts"] = {**tally(counted),
+                     "later": sum(len(g["items"]) for s in doc["sections"] if s["kind"] == "later" for g in s["groups"])}
+    doc["items"] = flat
+    return doc
+
+
+def build(lines: list[str], fenced: list[bool], at: int) -> dict:
+    m = ot.ITEM.match(lines[at])
+    end = ot.own_end(lines, at)
+    body = lines[at + 1:end]
+    title, k = [m.group(3)], 0
+    while k < len(body) and body[k].strip() and not ot.YOU.match(body[k]) and not BULLET.match(body[k]) \
+            and not FENCE.match(body[k]):
+        title.append(body[k].strip())
+        k += 1
+    rest = trim(body[k:])
+    cut = min((ot.depth(ln) for ln in rest if ln.strip()), default=0)
+    rest = [ln[cut:] if ln.strip() else "" for ln in rest]
+    notes = [{"line": j, "date": y.group(1), "text": y.group(2), "drop": ot.is_drop(y.group(2))}
+             for j, ln in enumerate(rest) if (y := ot.YOU.match(ln))]
+    full = ot.block_end(lines, at, ot.depth(lines[at]), False)
+    readonly = ""
+    if fenced[at]:
+        readonly = "this checkbox is inside a code block"
+    elif any(fenced[j] and ot.ITEM.match(lines[j]) for j in range(at + 1, full)):
+        readonly = "it holds a checkbox inside a code block"
+    elif sum(1 for ln in body if FENCE.match(ln)) % 2:
+        readonly = "it has a code block that is not closed"
+    return {"line": at + 1, "state": ot.state(lines, at), "title": " ".join(title), "body": rest,
+            "notes": notes, "after": [], "readonly": readonly, "words": words_of(lines, at)}
+
+
+# ---------------------------------------------------------------- changing
+
+def clean(text) -> str:
+    """The owner's comment as one line: every line break `splitlines` knows becomes a space."""
+    if not isinstance(text, str):
+        raise Refused("a comment must be text", 400, False)
+    one = " ".join(text.splitlines()).strip()
+    if not one:
+        raise Refused("the comment is empty", 400, False)
+    if len(one) > MAX_TEXT:
+        raise Refused(f"a comment is at most {MAX_TEXT} characters", 400, False)
+    if any(unicodedata.category(c) == "Cc" or c in BIDI for c in one):
+        raise Refused("the comment holds a control character", 400, False)
+    if "<!--" in one:
+        raise Refused("the comment holds `<!--`, which would hide lines", 400, False)
+    return one
+
+
+def find(doc: dict, item: dict) -> dict:
+    hits = [it for it in doc["items"] if it["id"]["path"] == item["path"] and it["id"]["words"] == item["words"]]
+    if not hits:
+        raise Refused("that item is gone or was reworded: the page re-read the list")
+    if len(hits) != item["of"]:
+        raise Refused("that item now has a different number of identical twins: the page re-read the list")
+    return hits[item["nth"]]
+
+
+def edit(text: str, item: dict, action: str, comment, today: str, committed: Counter | None) -> tuple[str, dict]:
+    """The list's new text with one item changed, and the click's record for the log."""
+    parts = text.splitlines(keepends=True)
+    lines = [(p.splitlines() or [""])[0] for p in parts]
+    ends = [p[len(ln):] for p, ln in zip(parts, lines)]
+    newline = "\r\n" if "\r\n" in text else "\n"
+    target = find(parse(text), item)
+    if target["readonly"]:
+        raise Refused(f"this item is read-only here: {target['readonly']}", 409, False)
+    at = target["line"] - 1
+    end = ot.own_end(lines, at)
+    yours = [j for j in range(at + 1, end) if ot.YOU.match(lines[j])]
+
+    def insert(words: str) -> None:
+        body = [ln for ln in lines[at + 1:end] if ln.strip()]
+        shallow = min(body, key=ot.depth) if body else ""
+        prefix = shallow[:ot.depth(shallow)] if body else lines[at][:ot.depth(lines[at])] + "  "
+        new = f"{prefix}You ({today}): {words}"
+        assert new.splitlines() == [new]
+        after = ends[end - 1] if ends[end - 1] in ("\n", "\r\n") else newline
+        if ends[end - 1] == "":
+            ends[end - 1], after = newline, ""
+        lines.insert(end, new)
+        ends.insert(end, after)
+
+    def uncommitted(j: int) -> bool:
+        """Line j is not in the last commit: the file holds more copies of it than the commit did.
+        Removing a committed line would read as a lost item to the gate."""
+        if committed is None:
+            return True
+        return Counter(ln.strip() for ln in lines)[lines[j].strip()] > committed[lines[j].strip()]
+
+    def take_out(j: int) -> None:
+        """Remove line j; the file's last line keeps having (or lacking) its final line break."""
+        if ends[j] == "" and j > 0:
+            ends[j - 1] = ""
+        del lines[j], ends[j]
+
+    removed = False
+    mark = ot.ITEM.match(lines[at])
+    state = target["state"]
+    if action in ("tick", "untick"):
+        if (action == "tick") == (mark.group(2) != " "):
+            raise Refused(f"that item is already {'ticked' if action == 'tick' else 'unticked'}")
+        p = mark.start(2)
+        lines[at] = lines[at][:p] + ("x" if action == "tick" else " ") + lines[at][p + 1:]
+    elif action == "comment":
+        insert(clean(comment))
+    elif action == "drop":
+        if state in ("dropped", "ticked"):
+            raise Refused(f"that item is already {state}")
+        insert("drop it.")
+    elif action == "undrop":
+        if state != "dropped":
+            raise Refused("that item is not dropped")
+        if uncommitted(yours[-1]):
+            take_out(yours[-1])
+            removed = True
+        else:
+            insert(KEEP_TEXT)
+    elif action == "uncomment":
+        if state != "agent" or ot.is_drop(ot.YOU.match(lines[yours[-1]]).group(2)):
+            raise Refused("only your last comment, before the agent replies, can be taken back")
+        if not uncommitted(yours[-1]):
+            raise Refused("that comment is already committed: add a new comment instead", 409, False)
+        take_out(yours[-1])
+        removed = True
+    new_text = "".join(ln + e for ln, e in zip(lines, ends))
+    # A safety net: an added line or a tick never loses an item to the gate. A removal is done only
+    # while the line is uncommitted, which the gate allows.
+    if not removed:
+        old_words = [t for _, _, t in ot.items(text.splitlines())]
+        if ot.lost(old_words, [t for _, _, t in ot.items(new_text.splitlines())]):
+            raise Refused("the change would lose an item: nothing written", 500, False)
+    new_lines = new_text.splitlines()
+    record = {"item": item, "action": action, "text": comment if action == "comment" else None,
+              "after": [t for i, _, t in ot.items(new_lines) if i == at][0],
+              "ticked": ot.ITEM.match(new_lines[at]).group(2) != " "}
+    return new_text, record
+
+
+def committed_lines(root: Path) -> Counter | None:
+    """The stripped lines of the list in the last commit; None outside git or before any commit."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), "show", f"HEAD:./{ot.REL}"], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 0:
+        return None
+    return Counter(ln.strip() for ln in done.stdout.decode("utf-8-sig", errors="replace").splitlines())
+
+
+# ---------------------------------------------------------------- the dashboard
+
+def click_key(root_key: str, item: dict) -> str:
+    raw = "\0".join([root_key, "\x1f".join(item["path"]), item["words"]])
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]
+
+
+def valid_item(item) -> bool:
+    return (isinstance(item, dict) and set(item) == {"path", "words", "nth", "of"}
+            and isinstance(item["path"], list) and all(isinstance(p, str) for p in item["path"])
+            and isinstance(item["words"], str) and type(item["nth"]) is int and type(item["of"]) is int
+            and 0 <= item["nth"] < item["of"])
+
+
+class Dashboard:
+    def __init__(self, roots: list[Path] | None = None, data: Path | None = None):
+        self.override = [Path(r) for r in roots] if roots else None
+        self.data = Path(data) if data else ot.data_dir()
+        self.seen: dict[str, bytes] = {}
+
+    # -- projects
+    def roots(self) -> list[Path]:
+        if self.override:
+            return self.override
+        config = self.data / "config.json"
+        if config.is_file():
+            roots = json.loads(config.read_text(encoding="utf-8")).get("roots")
+            if isinstance(roots, list) and all(isinstance(r, str) for r in roots):
+                return [Path(r) for r in roots]
+        return default_roots()
+
+    def projects(self) -> list[Project]:
+        out, used = [], Counter()
+        for root in self.roots():
+            slug = re.sub(r"[^a-z0-9]+", "-", root.name.lower()).strip("-") or "project"
+            used[slug] += 1
+            out.append(Project(root, slug if used[slug] == 1 else f"{slug}-{used[slug]}"))
+        return out
+
+    def project(self, pid) -> Project:
+        hit = next((p for p in self.projects() if p.id == pid), None)
+        if hit is None:
+            raise Refused("no such project", 404, True)
+        return hit
+
+    # -- reading
+    def read_project(self, p: Project) -> tuple[dict, list[str] | None]:
+        base = {"id": p.id, "name": p.name, "path": p.shown}
+        try:
+            raw = read_raw(p.root)
+        except (Unreadable, OSError) as exc:
+            return {**base, "ok": False, "error": str(exc)}, None
+        self.seen[p.key] = raw
+        text = split_bom(raw)[1]
+        return {**base, "ok": True, "error": "", "version": hashlib.sha256(raw).hexdigest()[:16],
+                **parse(text)}, text.splitlines()
+
+    def model(self) -> dict:
+        projects, lines = [], {}
+        for p in self.projects():
+            doc, ls = self.read_project(p)
+            projects.append(doc)
+            if ls is not None:
+                lines[p.key] = ls
+        totals = Counter()
+        for doc in projects:
+            totals.update({k: v for k, v in doc.get("counts", {}).items()})
+        return {"read_at": datetime.datetime.now().isoformat(timespec="seconds"), "projects": projects,
+                "counts": dict(totals), "reports": self.check_log(lines)}
+
+    # -- clicks
+    def act(self, pid, item, action, text=None) -> dict:
+        if action not in ACTIONS:
+            raise Refused("unknown action", 400, False)
+        if not valid_item(item):
+            raise Refused("malformed item", 400, False)
+        p = self.project(pid)
+        today = datetime.date.today().isoformat()
+        try:
+            with ot.lock(wait=LOCK_WAIT, folder=self.data):
+                for _ in range(REDO):
+                    try:
+                        raw = read_raw(p.root)
+                        path = list_path(p.root)
+                    except Unreadable as exc:
+                        raise Refused(f"can't write {p.shown}: {exc}", 409, True) from None
+                    bom, text_now = split_bom(raw)
+                    committed = committed_lines(p.root) if action in ("undrop", "uncomment") else None
+                    new_text, record = edit(text_now, item, action, text, today, committed)
+                    self.backup(p, raw)
+                    tmp = path.with_name(path.name + ".tmp")
+                    tmp.write_bytes(bom + new_text.encode("utf-8"))
+                    try:
+                        if PAUSE is not None:
+                            PAUSE()
+                        ot.swap(tmp, path, unchanged=lambda: path.read_bytes() == raw)
+                    except ot.ChangedError:
+                        continue
+                    finally:
+                        tmp.unlink(missing_ok=True)
+                    self.log({"root": p.key, "project": p.name, "key": click_key(p.key, item), **record})
+                    break
+                else:
+                    raise Refused("the list kept changing while it was being written: try again", 503, False)
+        except TimeoutError as exc:
+            raise Refused(f"{exc}: try again", 503, False) from None
+        doc, _ = self.read_project(p)
+        return {"ok": True, "project": doc}
+
+    def backup(self, p: Project, raw: bytes) -> None:
+        folder = self.data / "backups" / f"{p.name}-{hashlib.sha256(p.key.encode()).hexdigest()[:8]}"
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        (folder / f"{stamp}.bak").write_bytes(raw)
+        for old in sorted(folder.glob("*.bak"))[:-BACKUPS]:
+            old.unlink(missing_ok=True)
+
+    def log(self, entry: dict) -> None:
+        self.data.mkdir(parents=True, exist_ok=True)
+        entry = {"time": datetime.datetime.now().isoformat(timespec="seconds"), **entry}
+        with open(self.data / "clicks.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def entries(self) -> list[dict]:
+        path = self.data / "clicks.jsonl"
+        if not path.is_file():
+            return []
+        out = []
+        for ln in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                e = json.loads(ln)
+            except ValueError:
+                continue
+            if isinstance(e, dict) and isinstance(e.get("key"), str):
+                out.append(e)
+        return out
+
+    def check_log(self, lines: dict[str, list[str]]) -> list[dict]:
+        """The latest click per item must show in its list (its words, or more after them; a tick
+        as a tick), or the item in the archive. One that does not is reported."""
+        latest: dict[str, dict] = {}
+        for e in self.entries():
+            latest[e["key"]] = e
+        reports, done = [], set()
+        for key, e in latest.items():
+            if e.get("dismiss"):
+                done.add(key)
+                continue
+            now = lines.get(e.get("root"))
+            if now is None or not isinstance(e.get("after"), str):
+                continue
+            ticks = e.get("action") in ("tick", "untick")
+            if any(ot.extended(e["after"], t) and (not ticks or ticked == e.get("ticked"))
+                   for _, ticked, t in ot.items(now)):
+                continue
+            archived = []
+            for path in Path(e["root"]).glob(".docs/reference/archive/*/owner-task.md"):
+                archived += ot.words(path)
+            if any(ot.extended(e["after"], t) for t in archived):
+                done.add(key)
+                continue
+            pid = next((p.id for p in self.projects() if p.key == e["root"]), None)
+            reports.append({"key": key, "project": pid, "project_name": e.get("project"), "time": e.get("time"),
+                            "action": e.get("action"), "words": e["item"]["words"][:300], "text": e.get("text")})
+        if done:
+            self.prune(done)
+        return reports
+
+    def prune(self, keys: set[str]) -> None:
+        try:
+            with ot.lock(wait=2.0, folder=self.data):
+                keep = [e for e in self.entries() if e["key"] not in keys]
+                body = "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in keep)
+                ot.atomic_write(self.data / "clicks.jsonl", body.encode("utf-8"))
+        except TimeoutError:
+            pass  # pruned on a later load
+
+    def resolve_report(self, key, what) -> dict:
+        if what not in ("restore", "dismiss") or not isinstance(key, str):
+            raise Refused("malformed report action", 400, False)
+        e = next((e for e in reversed(self.entries()) if e["key"] == key), None)
+        if e is None or e.get("dismiss"):
+            raise Refused("that report is gone", 404, True)
+        if what == "dismiss":
+            self.log({"key": key, "root": e.get("root"), "dismiss": True})
+            return {"ok": True}
+        pid = next((p.id for p in self.projects() if p.key == e.get("root")), None)
+        if pid is None:
+            raise Refused("that project is no longer listed", 409, True)
+        return self.act(pid, e["item"], e["action"], e.get("text"))

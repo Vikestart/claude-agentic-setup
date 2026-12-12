@@ -6,13 +6,17 @@ in a commit, fails --check and the gate; an item with a line added does not; CRL
 Prints one line per check and `N/N ok` last; exit 1 on any failure.
 """
 import datetime
+import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 results: list = []
+# The lock lives in a throwaway folder, never the real ~/.claude/asdev-dashboard/.
+os.environ["ASDEV_DASHBOARD_DIR"] = tempfile.mkdtemp()
 
 LIST = """# Owner tasks
 
@@ -164,6 +168,59 @@ spec.write_text("@@@ .docs/owner-task.md\n<<<<<<< OLD\n- [ ] Sign the pane out o
                 encoding="utf-8")
 code, out = run(sys.executable, str(TOOLS / "patch.py"), str(spec), "--root", str(root))
 check("patch.py will not write the list", code == 1 and "Sign the pane" in read(root), out)
+
+HOLD = 2.0
+
+
+def holder() -> subprocess.Popen:
+    """Another process holding the dashboard's lock for HOLD seconds."""
+    code = (f"import sys, time; sys.path.insert(0, {str(TOOLS)!r}); import owner_tasks\n"
+            f"with owner_tasks.lock():\n    print('held', flush=True); time.sleep({HOLD})")
+    p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+    assert p.stdout.readline().strip() == "held"
+    return p
+
+
+root = project()
+p = holder()
+start = time.monotonic()
+code, out = tool(root, "--check")
+check("--check does not wait for the lock", code == 0 and time.monotonic() - start < HOLD * 0.75, out)
+start = time.monotonic()
+code, out = tool(root, "--done", "Sign the pane")
+waited = time.monotonic() - start
+p.wait()
+check("--done waits while another process holds the lock",
+      code == 0 and waited >= HOLD * 0.75 and "Sign the pane" not in read(root), f"{waited:.2f}s {out}")
+check("the swap leaves no temporary file behind", not list((root / ".docs").glob("*.tmp")),
+      str(list((root / ".docs").glob("*"))))
+
+INBOX_LIST = """# Owner tasks
+
+## Jobs only you can do
+
+- [x] Ticked by the owner.
+- [ ] Asked about.
+  You (2026-12-12): use the blue one.
+- [ ] Answered already.
+  You (2026-12-11): which one?
+  The blue one, done in 1.2.
+- [ ] Dropped one.
+  You (2026-12-12): drop it.
+- [ ] Drop taken back.
+  You (2026-12-12): drop it.
+  You (2026-12-12): keep it after all.
+- [ ] Untouched.
+"""
+root = project(INBOX_LIST)
+code, out = tool(root, "--inbox")
+check("--inbox names each state and what to do",
+      code == 0 and "TICKED   Ticked by the owner." in out and "DROP     Dropped one." in out
+      and "ANSWER   Asked about." in out and "use the blue one" in out and "ANSWERED Answered already." in out
+      and "Untouched" not in out and "--drop" in out, out)
+check("--inbox asks to drop only where the last You line is a drop",
+      "ANSWER   Drop taken back." in out and "DROP     Drop taken back" not in out, out)
+check("--inbox changes nothing", read(root) == INBOX_LIST, read(root))
 
 print(f"{sum(results)}/{len(results)} ok")
 sys.exit(0 if all(results) else 1)

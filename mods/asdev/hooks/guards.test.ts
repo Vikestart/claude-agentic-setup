@@ -109,6 +109,24 @@ test('an item leaves the owner list, is reworded or ticked only through owner_ta
   expect((await call('Write', { content: '- [x] Migrated.\n' }, '/q/.docs/owner-task.md')).deny).toBeUndefined()
 })
 
+test('only the owner writes a `You (` line on their list; a reply, or moving an item with its lines, runs', async ($: any, on) => {
+  const list = '# Owner tasks\n\n- [ ] Which colour?\n  You (2026-12-12): blue.\n- [ ] Sign out.\n'
+  world(on, { '/p/.docs/owner-task.md': list })
+  const call = (tool: string, input: object) =>
+    $.tool.call({ tool, tool_use_id: `u${Math.random()}`, file_path: '/p/.docs/owner-task.md', ...input })
+  const edit = (old_string: string, new_string: string) => call('Edit', { old_string, new_string })
+  for (const [from, to] of [['- [ ] Sign out.', '- [ ] Sign out.\n  You (2026-12-12): drop it.'],
+    ['blue.', 'blue.\n  You (2026-12-12): blue.'], ['Sign out.', 'Sign out.\n  - You (2026-12-13): ok']]) {
+    expect((await edit(from, to)).deny).toContain('owner\'s own word')
+  }
+  expect((await call('Write', { content: `${list}  You (2026-12-12): drop it.\n` })).deny).toContain('owner\'s own word')
+  for (const [from, to] of [['blue.', 'blue.\n  Done: the header is blue now.'], ['Sign out.', 'Sign out.\n  Asked You (yesterday) about it.']]) {
+    expect((await edit(from, to)).deny).toBeUndefined()
+  }
+  const moved = '# Owner tasks\n\n- [ ] Sign out.\n- [ ] Which colour?\n  You (2026-12-12): blue.\n'
+  expect((await call('Write', { content: moved })).deny).toBeUndefined()
+})
+
 test('the Read tool is not refused, whole or in part: it limits its own size', async ($: any, on) => {
   world(on, { '/p/big.php': 5000 })
   const read = (input: object) => $.tool.call({ tool: 'Read', tool_use_id: `u${Math.random()}`, ...input })

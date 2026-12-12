@@ -23,6 +23,8 @@ def checks(gate_roots: list[Path]) -> list[tuple[str, list[str], str]]:
     py = sys.executable
     # Found, not listed: test_code_nav.py was written but never added here, so it never ran (2026-10-30).
     suites = sorted([*AUDIT.glob("test_*.py"), *(HOME / "hooks").glob("test_*.py")])
+    # The owner's dashboard lives in the repo itself, not behind a ~/.claude link.
+    suites += sorted((REPO / "dashboard").glob("test_*.py"))
     found = [
         ("web-audit self-test", [py, str(AUDIT / "self_test.py")], ""),
         ("blueprints self-test", [py, str(HOME / "skills" / "asdev-blueprints" / "scripts" / "self_test.py")], ""),
@@ -63,7 +65,7 @@ def main() -> int:
                     help="extra folder for the audit gate (repeatable); the default set is always run")
     args = ap.parse_args()
 
-    gate_roots = [HOME / "hooks", *sorted(HOME.joinpath("skills").glob("asdev-*")), *args.gate]
+    gate_roots = [HOME / "hooks", *sorted(HOME.joinpath("skills").glob("asdev-*")), REPO / "dashboard", *args.gate]
     log_dir = Path(tempfile.mkdtemp(prefix="setup-verify-"))
     failed = 0
     for name, argv, pattern in checks(gate_roots):

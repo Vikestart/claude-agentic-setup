@@ -37,8 +37,11 @@
   ([implementation_plan.md](implementation_plan.md)) and carries the plan review's 12 findings (2026-12-12).
   Design files written and checked against the plan (the plan wins where they differ).
   **Approved 2026-12-12. Building:**
-  - [ ] Engine and server (plan steps 1–4): first `opus-medium-executor`.
-  - [ ] Page and launcher (step 5): second `opus-medium-executor`, after it.
+  - [x] Engine and server (plan steps 1–4): committed locally, **not pushed** (push after the review). Re-run
+    2026-12-12: owner tests 30/30, dashboard 73/73, mod 136/0; builder's `verify.py` 0 of 43 failed. API
+    contract: the docstring of `dashboard/server.py`. `owner_tasks.py` and the guard are live in every chat.
+  - [ ] Page and launcher (step 5): second `opus-medium-executor`, running since 2026-12-12; owns
+    `dashboard/static/` and `dashboard/owner-dashboard.cmd`, leaves them uncommitted.
   - [ ] `opus-high-reviewer` on the result; then step 6, commit, push.
 
 ## Also open

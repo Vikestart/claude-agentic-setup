@@ -350,8 +350,24 @@ async function ownerList(tool: string, input: Input, readFile: ReadFile) {
   if (comments(now) > comments(old)) {
     return 'Refused: an HTML comment would hide lines on the owner\'s list. Write it as plain text.'
   }
+  // A `You (` line is the owner's own word, written only from their dashboard. Each one the edit
+  // leaves must already be in the file as often, so moving an item with its lines still passes.
+  const had = new Map<string, number>()
+  for (const l of ownerLines(old)) had.set(l, (had.get(l) ?? 0) + 1)
+  for (const l of ownerLines(now)) {
+    const n = had.get(l) ?? 0
+    if (n === 0) {
+      return 'Refused: a `You (` line on the owner\'s list is the owner\'s own word, written only from their '
+        + 'dashboard. Reply on an indented line beneath it, in your own words '
+        + `(\`python ${AUDIT}/owner_tasks.py --path <project> --inbox\` says what each one asks).`
+    }
+    had.set(l, n - 1)
+  }
   return undefined
 }
+
+const OWNER_YOU = /^(?:[-*+]\s+)?You \(/
+const ownerLines = (text: string) => text.split('\n').map(l => l.trim()).filter(l => OWNER_YOU.test(l))
 
 // Document caps (owner, 2026-12-12): a working document over its size cannot grow. The numbers are
 // doc_hygiene.py's (test_doc_caps.py holds them equal); doc_caps.py gates what a shell writes.
