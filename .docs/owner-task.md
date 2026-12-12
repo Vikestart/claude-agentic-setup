@@ -16,6 +16,8 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 
 ## Screens to check
 
+- [ ] Dashboard: the "Owner tasks" desktop shortcut opens the page in your browser; it looks like the design
+  you picked; tick something and untick it; write a comment and take it back.
 - [ ] Usage bar: the heat colours and arrows draw, the row wraps cleanly when narrow, and the cache ring counts
   down and turns red under 10 minutes.
 - [ ] Usage bar: each hover card reads cleanly, the cache ring's grows leftwards, and the limits read

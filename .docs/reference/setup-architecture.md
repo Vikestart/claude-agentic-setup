@@ -123,6 +123,16 @@ skill must still work without it.
   (`owner_tasks.py`). None can tell whether the owner really said so; the dated archive shows it. A
   shell command can still rewrite the file, which the gate then catches. Each project's list is its
   owner's alone.
+- **The dashboard over those lists, `dashboard/` (2026-12-12, owner).** Ticks, comments and drops in a
+  local page, instead of opening one file per project; the files stay the only copy. Design:
+  [owner-dashboard-design](owner-dashboard-design.md); API: the docstring of `dashboard/server.py`. A click
+  sends one action, never the file, because a chat may write the same list: the server re-reads under the
+  lock `owner_tasks.py` also takes, changes only that item, and checks the bytes again before each swap. A
+  click log reports what a shell rewrite or git restore undid. A committed line is never removed (the gate
+  would read it as lost): when in doubt the page adds "keep it". `You (` lines are the owner's; the guard
+  stops a chat writing them. Standard library, `127.0.0.1` only, `Host`, `Origin` and a per-start token.
+  Not blocked: a chat posting to the server by script (a rule only), and a write by another program in the
+  instant before the swap. A chat in a worktree edits a copy the page does not show.
 - **A working document cannot grow past its cap (2026-12-12, owner).** Advisory budgets did not hold: one
   project's handover reached 315 kB, another kept 40 loose files. `doc_hygiene.cap_kb` holds the numbers;
   the mod refuses an Edit or Write that leaves a file over its cap **and** bigger, so trimming always

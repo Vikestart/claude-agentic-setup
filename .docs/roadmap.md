@@ -8,10 +8,17 @@ request, so a Sonnet chat can have canvases drawn); next part B, the one-week le
 
 ## Waiting
 
-- **Working documents and the owner's dashboard** (approved 2026-12-12, active in [task.md](task.md)):
-  capped docs that cannot grow past their size, a rewritten `handover.md`, no `walkthrough.md`, an
-  official `backlog.md`, stray files flagged, and a local dashboard over every `owner-task.md`. Then
-  each project's chat tidies its own files (Tilspire's 315 kB handover, Nebulingo's loose plans).
+- **Brain rules** (approved 2026-12-12: "Let's do all; 1-5. But for #1 set the limit to 5 kb"; from
+  Nebulingo's note: a brain note had grown to a 626 kB log, and only the 30 kB "other document" cap limited
+  it). Build right after the dashboard: (1) every brain note, hubs included, is capped at 5 kB and cannot grow
+  past it (guard, `doc_caps.py`, `doc_hygiene.py`); the index keeps 6 kB and 40 lines; (2) a hub splits past
+  20 entries (today 40), sub-hubs at any depth; (3) no logs in the brain: a row in `asdev-brain`'s table puts
+  where the work stands in `task.md`, rewritten in place, history in `reference/archive/`; (4) a lesson gets
+  its own note when learned; (5) existing notes are tidied when next touched, no tidy day. Over 5 kB that
+  day: 3 Nebulingo notes; over 20 entries: only its traps hub (26). Then an FYI for Nebulingo's chat: split
+  that hub and drop its `brain-notes-short-clustered` note.
+- **Working documents, the projects' part** (the setup's part shipped 2026-12-12): each project's chat
+  tidies its own files (Tilspire's 315 kB handover, Nebulingo's loose plans).
 - **Privacy and legal rules, what is left** (phase shipped 2026-12-11):
   - What waits on the owner (pasting [the audit instruction](reference/privacy-legal-project-pass.md),
     after which each project puts its gaps on its roadmap; the before-going-commercial list) is in

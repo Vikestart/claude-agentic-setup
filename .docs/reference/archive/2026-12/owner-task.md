@@ -16,3 +16,8 @@
 
 - [x] How should the dashboard start: from a double-click shortcut (recommended), by itself when you sign in to
   Windows, or by asking a chat?
+
+## 2026-12-12 — done, confirmed by the owner
+
+- [x] Brain rules (from Nebulingo's note): a 4 kB cap on a note, "where the work stands" in `task.md` and not
+  the brain, and a hub splits past 20 entries. Yes to all three? (My recommendation: yes, after the dashboard.)
