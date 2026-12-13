@@ -13,6 +13,19 @@ as they are made; keep its reading of an item the same as this one.
     ... --reworded "words"  the owner changed an item's wording themselves; records the old words
     ... --check             every item ever committed is still listed or archived
     ... --inbox             what the owner ticked, commented on or dropped on the dashboard
+    ... --sync              only where the main folder is never committed or pulled (see below)
+
+One live list per repository: the MAIN folder's (as `.docs/brain/` is). Run from a linked worktree,
+every command works on the main folder's list and archive. The main folder commits the list and its
+archive as it commits any doc; a worktree's commits leave them alone. Were a worktree to commit the
+list, a later merge or pull into a main folder whose list has uncommitted changes (the owner's ticks
+and `You (` lines) would abort. `--sync` copies the live list and archive into a worktree, and is ONLY
+for a project whose main folder is never committed or pulled, so that abort cannot happen there.
+`--check` reads this checkout's history and every committed version of the archive on any ref (an
+item archived on another branch is not lost), and never counts this checkout's stale copy of the list
+(a real loss from the live list would hide behind it) — except until the project has moved: the main
+folder has no list but this checkout has one. Then `--check` and `--inbox` read this checkout's copy,
+and the other commands change nothing and say how to move the list to the main folder (exit 2).
 
 The owner's own lines read `You (YYYY-MM-DD): <text>` under an item; `You (...): drop it.` as the
 last of them asks to drop it. Only the owner (through the dashboard) writes them. The four moving
@@ -201,46 +214,140 @@ def lost(old: list[str], new: list[str]) -> list[str]:
     return gone
 
 
+class Place:
+    """Where one run's list lives. `here` is the checkout given (its git history is what --check reads);
+    `live` the same folder in the repository's main checkout, whose list and archive are the live ones.
+    Outside git, or in the main checkout, the two are one folder."""
+
+    def __init__(self, root: Path):
+        self.here = Path(os.path.abspath(root))
+        self.live = self.here
+        try:
+            found = subprocess.run(["git", "-C", str(self.here), "rev-parse", "--path-format=absolute",
+                                    "--show-toplevel", "--git-common-dir"], capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace", timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            found = None
+        lines = found.stdout.splitlines() if found is not None and found.returncode == 0 else []
+        if len(lines) >= 2:
+            top, common = Path(lines[0]).resolve(), Path(lines[1]).resolve()
+            # A linked worktree's common dir is the main checkout's `.git`.
+            main = common.parent if common.name == ".git" else top
+            if main != top:
+                try:
+                    self.live = main / self.here.resolve().relative_to(top)
+                except ValueError:
+                    self.live = main
+        self.linked = self.live != self.here and self.live.resolve() != self.here.resolve()
+        # Not moved yet: only this checkout has a list. It stays the one counted until it is copied over.
+        self.unmoved = self.linked and not (self.live / REL).is_file() and (self.here / REL).is_file()
+
+    def move_first(self) -> str:
+        return (f"owner_tasks: the owner list is not in the main folder yet; nothing changed. The main "
+                f"folder's list ({self.live / REL}) is the live one for every chat and the dashboard. If the "
+                "main folder's branch (or its upstream) already has the list, update the main folder (pull "
+                "or merge) instead of copying. Otherwise create its `.docs` (mkdir -p) and copy "
+                f"{self.here / REL} AND this checkout's {ARCHIVE_GLOB} files there, keeping their paths. A "
+                "copied, untracked list must be moved aside before the main folder later pulls a branch "
+                "that tracks it (git refuses to overwrite it). Then run this again.")
+
+
+ARCHIVE_GLOB = ".docs/reference/archive/*/owner-task.md"
+
+
 def words(path: Path) -> list[str]:
     if not path.is_file():
         return []
     return [t for _, _, t in items(path.read_text(encoding="utf-8-sig", errors="replace").splitlines())]
 
 
-def committed(root: Path) -> list[list[str]]:
-    """The items of every committed version of the list; [] outside git."""
-    def git(*args: str, feed: bytes = b"") -> bytes:
-        try:
-            done = subprocess.run(["git", "-C", str(root), *args], input=feed, capture_output=True, timeout=60)
-        except (OSError, subprocess.TimeoutExpired):
-            return b""
-        return done.stdout if done.returncode == 0 else b""
+def git_out(root: Path, *args: str, feed: bytes = b"") -> bytes:
+    """A git command's output in `root`; b"" outside git, on an error or a timeout."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), *args], input=feed, capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return b""
+    return done.stdout if done.returncode == 0 else b""
 
-    commits = git("log", "--format=%H", "--", REL).split()
-    if not commits:
+
+def blobs(root: Path, specs: list[bytes]) -> list[str | None]:
+    """The text of each `<commit>:<path>` in one `git cat-file --batch`; None where it has none."""
+    if not specs:
         return []
-    raw = git("cat-file", "--batch", feed=b"".join(c + b":./" + REL.encode() + b"\n" for c in commits))
-    versions, at = [], 0
-    while at < len(raw):
+    raw = git_out(root, "cat-file", "--batch", feed=b"".join(s + b"\n" for s in specs))
+    found: list[str | None] = []
+    at = 0
+    while at < len(raw) and len(found) < len(specs):
         end = raw.index(b"\n", at)
         head = raw[at:end].split()
         at = end + 1
         if len(head) == 3 and head[1] == b"blob":
             size = int(head[2])
-            text = raw[at:at + size].decode("utf-8-sig", errors="replace")
-            versions.append([t for _, _, t in items(text.splitlines())])
+            found.append(raw[at:at + size].decode("utf-8-sig", errors="replace"))
             at += size + 1
-    return versions
+        else:
+            found.append(None)
+    return found
+
+
+def committed(root: Path) -> list[list[str]]:
+    """The items of every committed version of the list; [] outside git."""
+    commits = git_out(root, "log", "--format=%H", "--", REL).split()
+    return [[t for _, _, t in items(text.splitlines())]
+            for text in blobs(root, [c + b":./" + REL.encode() for c in commits]) if text is not None]
+
+
+def archived(root: Path) -> dict[str, Counter]:
+    """Per archive file (its path under `root`), each item text at the highest number it has in any
+    one committed version of that file, on any ref (`git log --all`); {} outside git. Unfetched
+    commits cannot be seen."""
+    out = git_out(root, "-c", "core.quotePath=false", "log", "--all", "--format=%x01%H", "--name-only",
+                  "--relative", "--", ARCHIVE_GLOB)
+    specs: list[tuple[str, bytes]] = []
+    commit = b""
+    for line in out.splitlines():
+        if line.startswith(b"\x01"):
+            commit = line[1:].strip()
+        elif line.strip() and commit:
+            specs.append((line.strip().decode("utf-8", errors="replace"), commit + b":./" + line.strip()))
+    best: dict[str, Counter] = {}
+    for (rel, _), text in zip(specs, blobs(root, [s for _, s in specs])):
+        if text is not None:
+            have = best.setdefault(rel, Counter())
+            for t, n in Counter(t for _, _, t in items(text.splitlines())).items():
+                have[t] = max(have[t], n)
+    return best
+
+
+def present(place: Place) -> list[str]:
+    """The item texts that count as kept: the live list (and, before the move, this checkout's), and
+    the archive. Each archive file counts each text at its highest number in any one version of it —
+    the live file, this checkout's, or any committed one on any ref — never the sum across versions, so
+    a copy of an archived item cannot hide the loss of a second, live one."""
+    kept = words(place.live / REL)
+    if place.unmoved:
+        kept += words(place.here / REL)
+    files = archived(place.here)
+    # A worktree may sit inside the main folder, so each file is named against the folder it was found in.
+    for base in dict.fromkeys([place.live, place.here]):
+        for path in sorted(base.glob(ARCHIVE_GLOB)):
+            have = files.setdefault(path.relative_to(base).as_posix(), Counter())
+            for t, n in Counter(words(path)).items():
+                have[t] = max(have[t], n)
+    for have in files.values():
+        kept += list(have.elements())
+    return kept
 
 
 def missing(root: Path) -> list[str]:
-    """Items that were committed and are now neither in the list nor in the archive."""
-    present = words(root / REL)
-    for path in sorted(root.glob(".docs/reference/archive/*/owner-task.md")):
-        present += words(path)
+    """Items committed in this checkout and now neither in the live list nor in an archive (`present`).
+    A linked worktree's own copy of the list never counts, unless the project has not moved yet
+    (`Place.unmoved`)."""
+    place = Place(root)
+    present_now = present(place)
     gone: list[str] = []
-    for version in committed(root):
-        gone += [t for t in lost(version, present) if t not in gone]
+    for version in committed(place.here):
+        gone += [t for t in lost(version, present_now) if t not in gone]
     return [t for t in gone if not any(len(o) > len(t) and extended(t, o) for o in gone)]
 
 
@@ -291,15 +398,16 @@ def pick(found: list[tuple[int, str]], want: str) -> list[tuple[int, str]]:
     return exact[:1] or [(i, t) for i, t in found if want in t.lower()]
 
 
-def resolve(root: Path, fragment: str, verdict: str) -> int:
+def resolve(place: Place, fragment: str, verdict: str) -> int:
     want = plain(fragment)
+    root = place.live
     path = root / REL
     text = path.read_bytes().decode("utf-8") if path.is_file() else ""
     newline = "\r\n" if "\r\n" in text else "\n"
     # A rewording is recorded only for words that already left the list.
     hits = [] if verdict == "reworded" else pick([(i, t) for i, _, t in items(text.splitlines())], want)
     # An item already gone from the file (the owner deleted it, or a loss the gate found).
-    gone = [] if hits else pick([(-1, t) for t in missing(root)], want)
+    gone = [] if hits else pick([(-1, t) for t in missing(place.here)], want)
     found = hits or gone
     if not want or len(found) != 1:
         print(f"owner_tasks: {len(found)} items match {fragment!r}; nothing moved")
@@ -368,11 +476,98 @@ def inbox(root: Path) -> int:
     return 0
 
 
+def in_endings(data: bytes, like: Path) -> bytes:
+    """`data` with the line endings `like` has (CRLF or LF); as it is when `like` does not exist."""
+    if not like.is_file():
+        return data
+    lf = data.replace(b"\r\n", b"\n")
+    return lf.replace(b"\n", b"\r\n") if b"\r\n" in like.read_bytes() else lf
+
+
+def sections(text: str) -> list[str]:
+    """An archive file's `## ` sections, each with line endings and trailing blank lines left out."""
+    found: list[list[str]] = []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            found.append([])
+        if found:
+            found[-1].append(line)
+    return ["\n".join(trim_end(s)) for s in found]
+
+
+def trim_end(lines: list[str]) -> list[str]:
+    while lines and not lines[-1].strip():
+        lines = lines[:-1]
+    return lines
+
+
+def sync(place: Place) -> int:
+    """Copy the live list and archive into this worktree, one way: the list in whole, the archive only
+    added to (a stale main folder may lack sections this checkout already committed). Only for a
+    project whose main folder is never committed or pulled: elsewhere the main folder commits the list,
+    and a worktree commit of it would make a later merge or pull into the main folder abort whenever
+    its list has uncommitted changes."""
+    if not place.linked:
+        print("owner_tasks: this is the main folder, whose list is the live one: nothing to sync")
+        return 0
+    if place.unmoved:
+        print(place.move_first())
+        return 2
+    source = place.live / REL
+    if not source.is_file():
+        print(f"owner_tasks: there is no {source}: nothing to sync")
+        return 0
+    gone = lost(words(place.here / REL), present(place))
+    if gone:
+        print(f"owner_tasks: not synced, nothing written: {len(gone)} item(s) in {place.here / REL} are in "
+              f"neither {source} nor an archive. Put them on the live list (or close them there), then sync:")
+        for t in gone:
+            print(f"  - {t[:150]}")
+        return 1
+    copied = 0
+    target = place.here / REL
+    data = in_endings(source.read_bytes(), target)
+    if not target.is_file() or target.read_bytes() != data:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write(target, data)
+        copied += 1
+    added = 0
+    for live_file in sorted(place.live.glob(ARCHIVE_GLOB)):
+        mine = place.here / live_file.relative_to(place.live)
+        raw = live_file.read_bytes()
+        if not mine.is_file():
+            mine.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(mine, raw)
+            added += len(sections(raw.decode("utf-8-sig", errors="replace")))
+            continue
+        was = mine.read_bytes()
+        have = Counter(sections(was.decode("utf-8-sig", errors="replace")))
+        new = []
+        for s in sections(raw.decode("utf-8-sig", errors="replace")):
+            if have[s] > 0:
+                have[s] -= 1
+            else:
+                new.append(s)
+        if not new:
+            continue
+        newline = "\r\n" if b"\r\n" in was else "\n"
+        body = was.rstrip(b"\r\n") + (newline * 2).encode() if was.strip() else b""
+        atomic_write(mine, body + (newline * 2).join(s.replace("\n", newline) for s in new).encode("utf-8")
+                     + newline.encode())
+        added += len(new)
+    print(f"owner_tasks: synced from {place.live}: list {'copied' if copied else 'already the same'}, "
+          f"{added} archive section(s) added. Only for a project whose main folder is never committed or "
+          "pulled: elsewhere leave the list and archive out of worktree commits (the main folder commits "
+          "them), or a later merge or pull into a main folder with uncommitted list changes aborts")
+    return 0
+
+
 def run(args) -> Report:
     """The audit gate's part: blocking, whatever the scope, because a loss is rarely in the delta."""
     report = Report("owner_tasks")
     root = Path(args.path)
-    report.scanned = int((root / REL).is_file())
+    place = Place(root)
+    report.scanned = int((place.live / REL).is_file() or (place.unmoved and (place.here / REL).is_file()))
     for text in missing(root):
         report.add(REL, None, "OWNER_ITEM_LOST",
                    f"\"{text[:100]}\" left the list without being archived: put it back, or on the owner's "
@@ -392,6 +587,11 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument("--ticked", action="store_true", help="move the items the owner ticked")
     what.add_argument("--check", action="store_true", help="report missing items; exit 1 if any")
     what.add_argument("--inbox", action="store_true", help="what the owner ticked, commented on or dropped")
+    what.add_argument("--sync", action="store_true",
+                      help="from a worktree: copy the main folder's live list and archive into it. ONLY "
+                           "for a project whose main folder is never committed or pulled: elsewhere the "
+                           "main folder commits the list, and a worktree commit of it makes a later merge "
+                           "or pull into a main folder with uncommitted list changes abort")
     args = ap.parse_args(argv)
     root = Path(args.path)
     try:
@@ -401,13 +601,24 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"MISSING  {t[:150]}")
             print(f"owner_tasks: {len(gone)} item(s) missing" if gone else "owner_tasks: ok - nothing missing")
             return 1 if gone else 0
+        place = Place(root)
+        if args.sync:
+            with lock():
+                return sync(place)
         if args.inbox:
-            return inbox(root)
+            if place.unmoved:
+                print(f"owner_tasks: the main folder has no list yet; reading this checkout's copy, "
+                      f"{place.here / REL}")
+                return inbox(place.here)
+            return inbox(place.live)
+        if place.unmoved:
+            print(place.move_first())
+            return 2
         with lock():
             if args.ticked:
-                return ticked(root)
+                return ticked(place.live)
             verdict = next(v for v in HEADINGS if getattr(args, v) is not None)
-            return resolve(root, getattr(args, verdict), verdict)
+            return resolve(place, getattr(args, verdict), verdict)
     except (OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

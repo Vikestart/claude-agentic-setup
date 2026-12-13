@@ -14,3 +14,4 @@
 - 2026-12-11 — Phase: privacy and legal rules in the blueprints (eleven new capability ids, duties tables) and the advisory scanner `third_party_audit.py` → [`reference/setup-architecture.md`](reference/setup-architecture.md), [`reference/privacy-legal-project-pass.md`](reference/privacy-legal-project-pass.md)
 - 2026-12-12 — Phase: the owner's list `.docs/owner-task.md`, document caps that block growth, and the local dashboard over every list (`dashboard/`, desktop shortcut "Owner tasks") → [`reference/setup-architecture.md`](reference/setup-architecture.md)
 - 2026-12-12 — Brain rules: a note capped at 5 kB, a hub at 20 entries, no logs in the brain → [`reference/setup-architecture.md`](reference/setup-architecture.md)
+- 2026-12-13 — One live owner list per repository (the main folder's), worktree chats and the dashboard alike; the dashboard names projects with no list → [`reference/setup-architecture.md`](reference/setup-architecture.md)

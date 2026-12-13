@@ -22,7 +22,7 @@ approval covers. This skill is how to do the work around it.
 | `roadmap.md` | Future outcomes, their order and dependencies — never tasks or implementation detail. Always exists, even if it only says it is empty. |
 | `implementation_plan.md` | ONE phase: the active one, or the ready-next one. |
 | `task.md` | That phase's tasks, and only those. |
-| `owner-task.md` | What waits on the owner: jobs, questions, screens to check, before going commercial. One `- [ ]` each, details indented. Permanent, never trimmed; only `owner_tasks.py` closes one (`--done`, `--drop` on the owner's word; `--ticked`). |
+| `owner-task.md` | What waits on the owner: jobs, questions, screens to check, before going commercial. One `- [ ]` each, details indented. Permanent, never trimmed; only `owner_tasks.py` closes one (`--done`, `--drop` on the owner's word; `--ticked`). Main folder's copy: live, committed. |
 
 | `backlog.md` | Small fixes with no phase of their own, one line each, deleted when done. |
 

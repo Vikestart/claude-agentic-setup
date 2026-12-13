@@ -323,9 +323,69 @@ function edited(tool: string, input: Input, old: string): string | undefined {
     : old.slice(0, at) + lf(input.new_string) + old.slice(at + from.length)
 }
 
+// The main folder of the linked worktree `root` is in, from its `.git` file
+// (`gitdir: <main>/.git/worktrees/<name>`); undefined for a main checkout, whose `.git` is a folder
+// (the read fails), and for a submodule (`/.git/modules/`).
+async function worktreeMain(root: string, readFile: ReadFile): Promise<string | undefined> {
+  let text = ''
+  try {
+    text = await readFile(`${root}.git`)
+  } catch {
+    return undefined
+  }
+  let gitdir = /^gitdir:\s*(.+?)\s*$/m.exec(text)?.[1]?.replace(/\\/g, '/')
+  if (!gitdir) return undefined
+  if (!/^([A-Za-z]:|\/)/.test(gitdir)) gitdir = `${root.replace(/\\/g, '/')}${gitdir}`
+  const at = gitdir.search(/\/\.git\/worktrees\/[^/]+\/?$/)
+  if (at < 0) return undefined
+  // A relative gitdir (worktree.useRelativePaths) is resolved here: `a/b/../c` -> `a/c`.
+  const parts: string[] = []
+  for (const p of gitdir.slice(0, at).split('/')) {
+    if (p === '..' && parts.length > 1) parts.pop()
+    else if (p !== '.') parts.push(p)
+  }
+  return parts.join('/')
+}
+
+// The owner's list is ONE live file, the main folder's: a linked worktree's copy is a stale snapshot
+// (`owner_tasks.py --sync` refreshes it before a docs commit), so reading or changing it would miss
+// the owner's ticks and `You (` lines. Read stays allowed until the main folder has a list, so the
+// one-time copy over is still possible.
+async function worktreeList(tool: string, input: Input, readFile: ReadFile) {
+  const path = String(input.file_path ?? '')
+  const m = OWNER_FILE.exec(path)
+  if (!m) return undefined
+  const main = await worktreeMain(path.slice(0, m.index + m[1].length), readFile)
+  if (main === undefined) return undefined
+  const live = `${main}/.docs/owner-task.md`
+  let moved = true
+  try {
+    await readFile(live)
+  } catch {
+    moved = false
+  }
+  const why = `${path} is a worktree's snapshot of the owner's list; the live list, for every chat and the dashboard, `
+    + `is the main folder's: ${live}.`
+  if (moved) {
+    return `Refused: ${why} ${tool === 'Read' ? 'Read' : 'Edit'} that one instead. The main folder commits the list `
+      + 'and its archive; leave them out of this worktree\'s commits.'
+  }
+  if (tool === 'Read') return undefined
+  const docs = live.slice(0, -'/owner-task.md'.length)
+  const here = path.slice(0, -'/owner-task.md'.length)
+  return `Refused: ${why} The main folder has no list yet. If the main folder's branch (or its upstream) already `
+    + 'has the list, update the main folder (pull or merge) instead of copying. Otherwise create its `.docs` '
+    + `(\`mkdir -p "${docs}"\`) and copy this file AND this worktree's archive owner-task.md files there `
+    + `(\`cp "${path}" "${live}"\`; each \`${here}/reference/archive/<YYYY-MM>/owner-task.md\` to the same path under `
+    + `"${docs}"), then Read and edit that one. A copied, untracked list must be moved aside before the main `
+    + 'folder later pulls a branch that tracks it (git refuses to overwrite it).'
+}
+
 async function ownerList(tool: string, input: Input, readFile: ReadFile) {
   const path = String(input.file_path ?? '')
   if (!OWNER_FILE.test(path)) return undefined
+  const there = await worktreeList(tool, input, readFile)
+  if (there) return there
   let old = ''
   try {
     old = lf(await readFile(path))
@@ -435,6 +495,8 @@ const CHECKS: Record<string, Check> = {
   Bash: (input, readFile) => shell(input, readFile, false),
   PowerShell: (input, readFile) => shell(input, readFile, true),
   Agent: agent,
+  // Only the owner list's path is ever read further (worktreeList tests it first): every other Read is free.
+  Read: (input, readFile) => worktreeList('Read', input, readFile),
   Edit: async (input, readFile) => (await ownerList('Edit', input, readFile)) ?? docCap('Edit', input, readFile),
   Write: async (input, readFile) => (await ownerList('Write', input, readFile)) ?? docCap('Write', input, readFile),
 }

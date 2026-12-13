@@ -352,7 +352,7 @@
     if (changed) { saveDrafts(); saveOrphans(); }
   }
   function setModel(m, force) {
-    const sig = JSON.stringify([m.projects, m.reports]);
+    const sig = JSON.stringify([m.projects, m.reports, m.no_list]);
     follow(S.model && S.model.projects, m.projects);
     S.model = m;
     if (force || sig !== S.sig) {
@@ -543,6 +543,8 @@
     };
     if (busy.length) { out.push(el("div", "rail-h", "Waiting")); busy.forEach(p => out.push(one(p, false))); }
     if (quiet.length) { out.push(el("div", "rail-h", "Nothing waiting")); quiet.forEach(p => out.push(one(p, true))); }
+    const none = (S.model && S.model.no_list) || [];
+    if (none.length) out.push(el("div", "rail-h", "No list here: " + none.join(", ")));
     $.rail.replaceChildren(...out);
   }
   function choose(pid) {

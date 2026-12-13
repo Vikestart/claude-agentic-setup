@@ -123,6 +123,13 @@ skill must still work without it.
   (`owner_tasks.py`). None can tell whether the owner really said so; the dated archive shows it. A
   shell command can still rewrite the file, which the gate then catches. Each project's list is its
   owner's alone.
+- **One live list per repository, the main folder's (2026-12-13, owner; from Nebulingo, whose list the
+  dashboard could not see).** A linked worktree's commands, and the gate, use the main folder's list and
+  archive; the mod refuses a worktree's own copy. The main folder commits it: a worktree commit of the
+  list made git refuse the merge into a main folder with unsaved clicks (reproduced by the closing
+  review). `--sync` copies it into a worktree only where the main folder is never committed or pulled.
+  `--check` reads this checkout's history, and counts an item archived on any branch, so an old worktree
+  reports no false loss. The dashboard's undo judges "committed" against every branch and worktree copy.
 - **The dashboard over those lists, `dashboard/` (2026-12-12, owner).** Ticks, comments and drops in a
   local page, instead of opening one file per project; the files stay the only copy. Design:
   [owner-dashboard-design](owner-dashboard-design.md); API: the docstring of `dashboard/server.py`. A click

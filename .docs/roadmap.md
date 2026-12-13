@@ -67,6 +67,12 @@ request, so a Sonnet chat can have canvases drawn); next part B, the one-week le
 
 ## Later
 
+- **The owner's dashboard inside Xampp Pulse — on hold (owner, 2026-12-12).** Feasible. Recommended then: a
+  Pulse tile with each project's open count and a button that opens the dashboard (counts from the
+  dashboard's `/health`, the dashboard started at Windows sign-in, the tile built by the Pulse chat). Not
+  an embed (any `localhost` page could then frame it) or a rebuild in Pulse (Apache runs as SYSTEM, every
+  local project shares Pulse's origin, and the list-writing code would exist twice).
+
 - **A code graph beside the brain (owner, 2026-11-17).** Graphify (`pip install graphifyy`) builds a
   graph of a project's code and docs, with an HTML view, a report, a JSON graph and a hook that queries
   it before Grep. Kept out of the second-brain phase: Obsidian's graph view covers the notes, and

@@ -100,7 +100,7 @@ expect: FAIL a committed drop is kept when another item has the same uncommitted
 <<<<<<< OLD
         mine = next(t for i, _, t in ot.items(lines) if i == at)
 ======= NEW
-        return sum(ln.strip() == lines[j].strip() for ln in lines) > sum(ln.strip() == lines[j].strip() for ln in head.splitlines())
+        return sum(ln.strip() == lines[j].strip() for ln in lines) > max(sum(ln.strip() == lines[j].strip() for ln in v.splitlines()) for v in head)
 >>>>>>> END
 
 name: an undo removes a line when git cannot tell
@@ -147,4 +147,61 @@ expect: FAIL a Dismiss that comes in while prune rewrites the log is kept
 ======= NEW
                 if True:
                     self.log({"key": key, "root": e.get("root"), "dismiss": True})
+>>>>>>> END
+
+@@@ dashboard/lists.py
+name: a linked worktree under htdocs is listed as a project
+expect: FAIL the default roots skip an htdocs folder that is a linked worktree
+<<<<<<< OLD
+    return sorted(p for p in HTDOCS.iterdir() if p.is_dir() and not linked_worktree(p))
+======= NEW
+    return sorted(p for p in HTDOCS.iterdir() if p.is_dir())
+>>>>>>> END
+
+name: htdocs projects with a list are named as having none
+expect: FAIL htdocs main checkouts with .docs/ but no list are named once, quietly
+<<<<<<< OLD
+    return [p.name for p in htdocs_folders() if (p / ".docs").is_dir() and not (p / ot.REL).is_file()]
+======= NEW
+    return [p.name for p in htdocs_folders() if (p / ".docs").is_dir()]
+>>>>>>> END
+
+name: a worktree's working copy of the list is not read for undo
+expect: FAIL a drop a worktree's working copy holds is kept
+<<<<<<< OLD
+            versions.append(copy.read_bytes().decode("utf-8-sig", errors="replace"))
+======= NEW
+            copy.read_bytes()
+>>>>>>> END
+
+name: undo reads only this branch's history
+expect: FAIL a drop committed only on a worktree's detached HEAD is kept
+<<<<<<< OLD
+    logged = git("log", "--all", "--format=%H", "--", ot.REL)
+======= NEW
+    logged = git("log", "--format=%H", "--", ot.REL)
+>>>>>>> END
+
+name: two matching items in one version let the line go
+expect: FAIL two matching items in one version on another branch keep the line
+<<<<<<< OLD
+            if len(hits) > 1 or (hits and not ot.extended(hits[0], now)):
+======= NEW
+            if hits and not ot.extended(hits[0], now):
+>>>>>>> END
+
+name: versions that all lack the item let the line go
+expect: FAIL versions exist but none holds the item
+<<<<<<< OLD
+        return held
+======= NEW
+        return True
+>>>>>>> END
+
+name: the live list counts as a worktree version
+expect: FAIL with linked worktrees, a drop in no commit and no worktree copy is taken back
+<<<<<<< OLD
+        if tree.resolve() == here:
+            continue  # this folder's own list: the live one
+======= NEW
 >>>>>>> END

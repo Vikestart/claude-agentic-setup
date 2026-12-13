@@ -9,15 +9,17 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
   has not had it.
 - [ ] Paste the lean-trial block ([setup-audit](setup-audit.md), part B) into the Tilspire chat, or drop the trial.
 - [ ] Run Windows Memory Diagnostic (`mdsched`): the PC froze twice in sleep in early December.
-- [ ] Paste the [2026-12-12 notes](reference/chat-notes-2026-12-12.md) into your project chats; Nebulingo gets an
-  extra block.
+- [ ] Paste the [2026-12-13 notes](reference/chat-notes-2026-12-13.md): the first into each project chat, the
+  second into Nebulingo.
+- [ ] Restart the dashboard so it runs the new code: close the minimised "Owner tasks" window, then open the
+  shortcut again.
 
 ## Questions waiting for you
 
-- [ ] You wrote "his" for your partner; `CLAUDE.personal.md` says "she". Which is right?
-
 ## Screens to check
 
+- [ ] Dashboard: the "No list here" line under the projects names the ones without a list (8 folders on
+  2026-12-13). Say if you want it narrower.
 - [ ] Dashboard: the "Owner tasks" desktop shortcut opens the page in your browser; it looks like the design
   you picked; tick something and untick it; write a comment and take it back.
 - [ ] Usage bar: the heat colours and arrows draw, the row wraps cleanly when narrow, and the cache ring counts

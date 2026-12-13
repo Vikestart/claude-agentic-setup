@@ -21,3 +21,13 @@
 
 - [x] Brain rules (from Nebulingo's note): a 4 kB cap on a note, "where the work stands" in `task.md` and not
   the brain, and a hub splits past 20 entries. Yes to all three? (My recommendation: yes, after the dashboard.)
+
+## 2026-12-12 — done, confirmed by the owner
+
+- [x] Paste the [2026-12-12 notes](reference/chat-notes-2026-12-12.md) into your project chats; Nebulingo gets an
+  extra block.
+
+## 2026-12-13 — done, confirmed by the owner
+
+- [x] You wrote "his" for your partner; `CLAUDE.personal.md` says "she". Which is right?
+  You (2026-12-12): 'his' is correct

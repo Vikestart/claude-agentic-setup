@@ -230,5 +230,127 @@ check("--inbox asks to drop only where the last You line is a drop",
       "ANSWER   Drop taken back." in out and "DROP     Drop taken back" not in out, out)
 check("--inbox changes nothing", read(root) == INBOX_LIST, read(root))
 
+
+# One live list: the main folder's. A linked worktree's copy is a snapshot taken by --sync.
+def worktree(main: Path) -> Path:
+    wt = Path(tempfile.mkdtemp()) / "wt"
+    git(main, "worktree", "add", "-q", "-b", f"b{time.monotonic_ns()}", str(wt))
+    return wt
+
+
+main = project()
+wt = worktree(main)
+code, out = tool(wt, "--done", "Sign the pane")
+check("--done from a worktree closes the item on the main folder's list",
+      code == 0 and "Sign the pane" not in read(main) and "Sign the pane" in (main / archive_rel).read_text(encoding="utf-8")
+      and "Sign the pane" in read(wt) and not (wt / archive_rel).exists(), out + read(main))
+code, out = tool(wt, "--check")
+check("--check from a worktree: the stale copy's closed item is found in the live archive", code == 0, out)
+write(main, read(main).replace("- [ ] Say which template maps where.\n", ""))
+code, out = tool(wt, "--check")
+check("--check from a worktree: a loss from the live list fails though the stale copy still has it",
+      code == 1 and "which template" in out, out)
+code, out = run(sys.executable, str(TOOLS / "audit_all.py"), "--path", str(wt))
+check("and the audit gate run from the worktree fails on it", code == 1 and "OWNER_ITEM_LOST" in out, out)
+write(main, INBOX_LIST)
+code, out = tool(wt, "--inbox")
+check("--inbox from a worktree reads the main folder's list", code == 0 and "ANSWER   Asked about." in out, out)
+
+main = project()
+(main / ".docs" / "owner-task.md").unlink()
+git(main, "commit", "-qam", "no list on this branch")
+wt = worktree(main)
+(wt / ".docs").mkdir(exist_ok=True)
+write(wt, LIST)
+git(wt, "add", "-A")
+git(wt, "commit", "-qm", "list on the work branch")
+code, out = tool(wt, "--check")
+check("not moved yet: --check counts the worktree's list, so nothing is missing", code == 0, out)
+code, out = tool(wt, "--done", "Sign the pane")
+check("not moved yet: --done changes nothing and names both paths",
+      code == 2 and read(wt) == LIST and not (main / ".docs" / "owner-task.md").exists()
+      and str(wt / ".docs" / "owner-task.md") in out and str(main / ".docs" / "owner-task.md") in out, out)
+check("not moved yet: the move instruction says to update the main folder if its branch has the list, "
+      "else mkdir -p and copy the list and the archive, and to move a copied list aside before a pull",
+      "upstream" in out and "update the main folder" in out and "mkdir -p" in out
+      and "archive/*/owner-task.md" in out and "moved aside" in out, out)
+code, out = tool(wt, "--sync")
+check("not moved yet: --sync changes nothing either", code == 2 and read(wt) == LIST, out)
+write(wt, INBOX_LIST)
+code, out = tool(wt, "--inbox")
+check("not moved yet: --inbox reads this checkout's copy and says so",
+      code == 0 and "ANSWER   Asked about." in out and "this checkout's copy" in out, out)
+write(wt, LIST)
+
+# A branch archived an item before the move; a worktree at an older commit still has it in its history.
+main = project("# Owner tasks\n\n- [ ] Item X old one.\n- [ ] Item Y.\n")
+git(main, "checkout", "-q", "-b", "older")
+git(main, "checkout", "-q", "-b", "newer")
+(main / archive_rel).parent.mkdir(parents=True)
+(main / archive_rel).write_text("## Done\n\n- [x] Item X old one.\n", encoding="utf-8")
+write(main, "# Owner tasks\n\n- [ ] Item Y.\n")
+git(main, "add", "-A")
+git(main, "commit", "-qm", "archive X")
+git(main, "checkout", "-q", "older")
+write(main, "# Owner tasks\n\n- [ ] Item Y.\n")  # the move: the newer list copied, without its archive
+older = Path(tempfile.mkdtemp()) / "wt"
+git(main, "worktree", "add", "-q", "--detach", str(older), "older")
+code, out = tool(older, "--check")
+check("--check from an older worktree counts an item archived on another branch", code == 0, out)
+code, out = tool(older, "--sync")
+check("--sync from it counts that item too, so it says nothing is missing", code == 0, out)
+check("--sync says it is only for a main folder never committed or pulled, and why",
+      "never committed or pulled" in out and "aborts" in out, out)
+code, out = run(sys.executable, str(TOOLS / "owner_tasks.py"), "--help")
+check("--help says --sync is only for a main folder never committed or pulled",
+      "never committed or pulled" in " ".join(out.split()), out)
+
+# Two copies of one item: one archived (in two committed versions of the archive), one lost.
+main = project("# Owner tasks\n\n- [ ] Twice listed.\n- [ ] Twice listed.\n- [ ] Kept.\n")
+(main / archive_rel).parent.mkdir(parents=True)
+(main / archive_rel).write_text("## Done\n\n- [x] Twice listed.\n", encoding="utf-8")
+write(main, "# Owner tasks\n\n- [ ] Kept.\n")
+git(main, "add", "-A")
+git(main, "commit", "-qm", "archive one, lose one")
+(main / archive_rel).write_text("## Done\n\n- [x] Twice listed.\n\n## More\n\n- [x] Kept.\n", encoding="utf-8")
+write(main, "# Owner tasks\n")
+git(main, "checkout", "-q", "-b", "other")
+git(main, "add", "-A")
+git(main, "commit", "-qm", "archive more")
+(main / archive_rel).unlink()  # only the two committed versions hold the archived copy now
+code, out = tool(main, "--check")
+check("archive versions are not summed: the second copy is still missing", code == 1 and "Twice listed." in out, out)
+
+main = project()
+wt = worktree(main)
+code, out = tool(main, "--sync")
+check("--sync in the main folder does nothing and says so", code == 0 and "main folder" in out, out)
+write(wt, LIST, "\r\n")
+older = "# Owner items closed\n\n## 2026-01-01 — done, confirmed by the owner\n\n- [x] Committed on the work branch.\n"
+(wt / archive_rel).parent.mkdir(parents=True)
+(wt / archive_rel).write_bytes(older.replace("\n", "\r\n").encode("utf-8"))
+tool(main, "--done", "Sign the pane")
+write(main, read(main).replace("- [ ] Parent job", "- [ ] Parent job\n  You (2026-12-12): soon."))
+code, out = tool(wt, "--sync")
+synced = (wt / ".docs" / "owner-task.md").read_bytes()
+arch = (wt / archive_rel).read_bytes()
+check("--sync copies the live list, keeping the worktree file's CRLF",
+      code == 0 and synced == read(main).replace("\n", "\r\n").encode("utf-8"), out + repr(synced))
+check("--sync adds the live archive's new section and keeps the one only the worktree had",
+      b"Committed on the work branch." in arch and b"Sign the pane" in arch and arch.count(b"\n") == arch.count(b"\r\n")
+      and arch.startswith(older.replace("\n", "\r\n").encode("utf-8").rstrip()), repr(arch))
+code, out = tool(wt, "--sync")
+check("a second --sync adds nothing", code == 0 and (wt / archive_rel).read_bytes() == arch, out)
+write(wt, read(wt).replace("- [ ] Parent job", "- [ ] Only in the worktree.\n- [ ] Parent job"))
+before, arch_before = (wt / ".docs" / "owner-task.md").read_bytes(), (wt / archive_rel).read_bytes()
+write(main, read(main).replace("- [ ] Say which template maps where.", "- [ ] Say which template maps where, now."))
+code, out = tool(wt, "--sync")
+check("--sync refuses, writing nothing, when the worktree's list holds an item the live one lacks",
+      code == 1 and "Only in the worktree." in out and (wt / ".docs" / "owner-task.md").read_bytes() == before
+      and (wt / archive_rel).read_bytes() == arch_before, out)
+write(wt, read(main).replace("where, now.", "where, now and later."))
+code, out = tool(wt, "--sync")
+check("--sync refuses a longer version of an item than the live list's", code == 1 and "now and later" in out, out)
+
 print(f"{sum(results)}/{len(results)} ok")
 sys.exit(0 if all(results) else 1)

@@ -1,7 +1,7 @@
 # Tasks
 
-No task is open. The brain rules shipped 2026-12-12 ([why](reference/setup-architecture.md)); the notes
-for the project chats are on the owner's list.
+No task is open. One live owner list per repository shipped 2026-12-13
+([why](reference/setup-architecture.md)); the notes for the project chats are on the owner's list.
 
 ## Also open
 

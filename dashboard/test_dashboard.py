@@ -433,6 +433,76 @@ b = board(root)
 act(b, root, "Which colour", "drop")
 act(b, root, "Which colour", "undrop")
 check("outside git nothing is committed: undo removes the drop", read(root) == LIST.encode(), read(root)[:200])
+# Linked worktrees: every committed version on any ref, and each worktree's working copy, is judged.
+DROP_LINE = f"  You ({TODAY}): drop it.\n".encode()
+KEEP_LINE = f"  You ({TODAY}): {lists.KEEP_TEXT}\n".encode()
+root = project()
+wt = Path(tempfile.mkdtemp(prefix="dash-wt-")) / "wt"
+git(root, "worktree", "add", "-q", "-b", "work", str(wt))
+b = board(root)
+act(b, root, "Which colour", "drop")
+before = read(root)
+r = act(b, root, "Which colour", "undrop")
+check("with linked worktrees, a drop in no commit and no worktree copy is taken back",
+      not isinstance(r, lists.Refused) and removed_last(before, read(root), DROP_LINE), r)
+act(b, root, "Which colour", "drop")
+write(wt, read(root))  # a synced copy in the worktree, not committed
+before = read(root)
+r = act(b, root, "Which colour", "undrop")
+check("a drop a worktree's working copy holds is kept: undo adds a line", added_only(before, read(root), KEEP_LINE), r)
+root = project()
+wt = Path(tempfile.mkdtemp(prefix="dash-wt-")) / "wt"
+git(root, "worktree", "add", "-q", "--detach", str(wt))
+b = board(root)
+act(b, root, "Which colour", "drop")
+write(wt, read(root))
+git(wt, "commit", "-qam", "snapshot on a detached worktree HEAD")
+write(wt, LIST.encode())  # its working copy no longer has the drop: only the commit does
+before = read(root)
+r = act(b, root, "Which colour", "undrop")
+check("a drop committed only on a worktree's detached HEAD is kept: undo adds a line",
+      added_only(before, read(root), KEEP_LINE), r)
+root = project()
+git(root, "checkout", "-q", "-b", "twice")
+write(root, LIST.replace("- [ ] Which colour?\n", "- [ ] Which colour?\n- [ ] Which colour?\n").encode())
+git(root, "commit", "-qam", "two of it on another branch")
+git(root, "checkout", "-q", "-")
+b = board(root)
+act(b, root, "Which colour", "drop")
+before = read(root)
+r = act(b, root, "Which colour", "undrop")
+check("two matching items in one version on another branch keep the line: undo adds a line",
+      added_only(before, read(root), KEEP_LINE), r)
+root = project()
+write(root, read(root).replace(b"- [ ] Which colour?\n", b"- [ ] Which colour?\n- [ ] Brand new.\n"))
+b = board(root)
+act(b, root, "Brand new", "drop")
+before = read(root)
+r = act(b, root, "Brand new", "undrop")
+check("versions exist but none holds the item: undo adds a line", added_only(before, read(root), KEEP_LINE), r)
+
+# The default rail: htdocs main checkouts with a list; a linked worktree's snapshot is not one.
+htdocs = Path(tempfile.mkdtemp(prefix="dash-htdocs-"))
+main_root = htdocs / "alpha"
+(main_root / ".docs").mkdir(parents=True)
+listfile(main_root).write_bytes(LIST.encode("utf-8"))
+git(main_root, "init", "-q")
+git(main_root, "add", "-A")
+git(main_root, "commit", "-qm", "list")
+git(main_root, "worktree", "add", "-q", "-b", "work", str(htdocs / "alpha-wt"))
+(htdocs / "bare-docs" / ".docs").mkdir(parents=True)
+(htdocs / "no-docs").mkdir()
+saved = lists.HTDOCS
+lists.HTDOCS = htdocs
+try:
+    roots = lists.default_roots()
+    names = lists.Dashboard(None, Path(tempfile.mkdtemp(prefix="dash-data2-"))).no_list()
+finally:
+    lists.HTDOCS = saved
+check("the default roots skip an htdocs folder that is a linked worktree",
+      [p.name for p in roots[1:]] == ["alpha"] and listfile(htdocs / "alpha-wt").is_file(), roots)
+check("htdocs main checkouts with .docs/ but no list are named once, quietly", names == ["bare-docs"], names)
+check("a board with its own roots names none", board(root).model()["no_list"] == [], board(root).model().get("no_list"))
 
 root = project()
 b = board(root)

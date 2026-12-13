@@ -58,11 +58,31 @@ class Unreadable(Exception):
 
 # ---------------------------------------------------------------- projects
 
+def linked_worktree(folder: Path) -> bool:
+    """`folder` is a linked worktree: its `.git` is a file pointing into a main repo's `.git/worktrees/`.
+    Its list is a snapshot; the live one is its main folder's (owner_tasks.Place)."""
+    try:
+        text = (folder / ".git").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    m = re.match(r"gitdir:\s*(.+?)\s*$", text, re.M)
+    return bool(m and re.search(r"[\\/]\.git[\\/]worktrees[\\/][^\\/]+[\\/]?$", m.group(1)))
+
+
+def htdocs_folders() -> list[Path]:
+    """The main checkouts under htdocs (a linked worktree among them is skipped)."""
+    if not HTDOCS.is_dir():
+        return []
+    return sorted(p for p in HTDOCS.iterdir() if p.is_dir() and not linked_worktree(p))
+
+
 def default_roots() -> list[Path]:
-    found = [SETUP]
-    if HTDOCS.is_dir():
-        found += sorted(p for p in HTDOCS.iterdir() if p.is_dir() and (p / ot.REL).is_file())
-    return found
+    return [SETUP, *(p for p in htdocs_folders() if (p / ot.REL).is_file())]
+
+
+def no_list_names() -> list[str]:
+    """Main checkouts under htdocs with working docs but no owner list: shown, quietly, as having none."""
+    return [p.name for p in htdocs_folders() if (p / ".docs").is_dir() and not (p / ot.REL).is_file()]
 
 
 class Project:
@@ -293,8 +313,8 @@ def find(doc: dict, item: dict) -> dict:
 
 
 def edit(text: str, item: dict, action: str, comment, today: str, head=UNSURE) -> tuple[str, dict]:
-    """The list's new text with one item changed, and the click's record for the log. `head` is the
-    list in the last commit (committed_text): its text, None when nothing is committed, or UNSURE."""
+    """The list's new text with one item changed, and the click's record for the log. `head` is what
+    committed_text says: the list's committed and worktree versions, None when there is none, or UNSURE."""
     parts = text.splitlines(keepends=True)
     lines = [(p.splitlines() or [""])[0] for p in parts]
     ends = [p[len(ln):] for p, ln in zip(parts, lines)]
@@ -319,22 +339,26 @@ def edit(text: str, item: dict, action: str, comment, today: str, head=UNSURE) -
         ends.insert(end, after)
 
     def uncommitted(j: int) -> bool:
-        """Line j of this item can go without the gate missing anything: the item in the last commit
-        is still there, word for word or with more after, once the line is taken out. Decided from this
-        item's own lines against this item in HEAD (the one committed item its words extend, as the
-        gate matches them); same-day lines elsewhere in the file read alike and say nothing. When it
-        cannot be told for sure (git unsure, a twin, not exactly one match in HEAD),
-        the line counts as committed: adding a line is always safe, removing one is not."""
+        """Line j of this item can go without the gate missing anything: in every version of the list
+        (committed_text), the item this one extends is still extended, word for word or with more
+        after, once the line is taken out. Decided from this item's own lines against the one item its
+        words extend in each version (as the gate matches them); same-day lines elsewhere in the file
+        read alike and say nothing. When it cannot be told for sure (git unsure, a twin, two matches in
+        one version, versions that all lack the item), the line counts as committed: adding a line is
+        always safe, removing one is not."""
         if head is None:
             return True
         if head == UNSURE or item["of"] != 1:
             return False
         mine = next(t for i, _, t in ot.items(lines) if i == at)
-        hits = [t for _, _, t in ot.items(head.splitlines()) if ot.extended(t, mine)]
-        if len(hits) != 1:
-            return False
         now = next(t for i, _, t in ot.items(lines[:j] + lines[j + 1:]) if i == at)
-        return ot.extended(hits[0], now)
+        held = False
+        for version in head:
+            hits = [t for _, _, t in ot.items(version.splitlines()) if ot.extended(t, mine)]
+            if len(hits) > 1 or (hits and not ot.extended(hits[0], now)):
+                return False
+            held = held or bool(hits)
+        return held
 
     def take_out(j: int) -> None:
         """Remove line j; the file's last line keeps having (or lacking) its final line break."""
@@ -396,25 +420,61 @@ def record_of(new_text: str, item: dict, action: str, comment, at: int) -> dict:
 
 
 def committed_text(root: Path):
-    """The list in the last commit: its text; None when nothing of it is committed (no `.git` in the
-    project or above it, or a HEAD without the list); UNSURE whenever git cannot say (an error, a
-    timeout, no HEAD yet)."""
+    """Every version of the list the gate may hold against this folder's live one: each committed
+    version on any ref (`git log --all`, which takes in every worktree's HEAD), and each linked
+    worktree's working copy (a synced snapshot not yet committed). A list of texts; None when there is
+    none (no `.git` in the project or above it, or the list in no commit and no worktree); UNSURE
+    whenever git cannot say (an error, a timeout, a worktree copy that cannot be read). The live list
+    itself is never counted. Commits not fetched into this repository cannot be seen."""
     if not any((d / ".git").exists() for d in (root.resolve(), *root.resolve().parents)):
         return None
 
-    def git(*args: str):
+    def git(*args: str, feed: bytes = b""):
         try:
-            return subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=30)
+            done = subprocess.run(["git", "-C", str(root), *args], input=feed, capture_output=True, timeout=30)
         except (OSError, subprocess.TimeoutExpired):
             return None
+        return done.stdout if done.returncode == 0 else None
 
-    done = git("show", f"HEAD:./{ot.REL}")
-    if done is not None and done.returncode == 0:
-        return done.stdout.decode("utf-8-sig", errors="replace")
-    listed = git("ls-tree", "--name-only", "HEAD", "--", ot.REL)
-    if listed is not None and listed.returncode == 0 and not listed.stdout.strip():
-        return None
-    return UNSURE
+    logged = git("log", "--all", "--format=%H", "--", ot.REL)
+    trees = git("worktree", "list", "--porcelain")
+    top = git("rev-parse", "--show-toplevel")
+    prefix = git("rev-parse", "--show-prefix")
+    if logged is None or trees is None or top is None or prefix is None:
+        return UNSURE
+    versions: list[str] = []
+    commits = logged.split()
+    if commits:
+        raw = git("cat-file", "--batch", feed=b"".join(c + b":./" + ot.REL.encode() + b"\n" for c in commits))
+        if raw is None:
+            return UNSURE
+        at = 0
+        for _ in commits:
+            end = raw.find(b"\n", at)
+            if end < 0:
+                return UNSURE
+            head = raw[at:end].split()
+            at = end + 1
+            if len(head) == 3 and head[1] == b"blob":
+                size = int(head[2])
+                versions.append(raw[at:at + size].decode("utf-8-sig", errors="replace"))
+                at += size + 1
+    here = Path(top.decode("utf-8", errors="replace").strip()).resolve()
+    sub = prefix.decode("utf-8", errors="replace").strip()
+    for line in trees.splitlines():
+        if not line.startswith(b"worktree "):
+            continue
+        tree = Path(line[len(b"worktree "):].decode("utf-8", errors="replace").strip())
+        if tree.resolve() == here:
+            continue  # this folder's own list: the live one
+        copy = tree / sub / ot.REL
+        try:
+            versions.append(copy.read_bytes().decode("utf-8-sig", errors="replace"))
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return UNSURE
+    return versions or None
 
 
 # ---------------------------------------------------------------- the dashboard
@@ -438,7 +498,8 @@ class Dashboard:
         self.seen: dict[str, bytes] = {}
 
     # -- projects
-    def roots(self) -> list[Path]:
+    def configured(self) -> list[Path] | None:
+        """The roots given or set in config.json; None when the default roots apply."""
         if self.override:
             return self.override
         config = self.data / "config.json"
@@ -446,7 +507,15 @@ class Dashboard:
             roots = json.loads(config.read_text(encoding="utf-8")).get("roots")
             if isinstance(roots, list) and all(isinstance(r, str) for r in roots):
                 return [Path(r) for r in roots]
-        return default_roots()
+        return None
+
+    def roots(self) -> list[Path]:
+        roots = self.configured()
+        return default_roots() if roots is None else roots
+
+    def no_list(self) -> list[str]:
+        """htdocs projects with no list, named only when the rail lists htdocs itself."""
+        return no_list_names() if self.configured() is None else []
 
     def projects(self) -> list[Project]:
         out, used = [], Counter()
@@ -485,7 +554,7 @@ class Dashboard:
         for doc in projects:
             totals.update({k: v for k, v in doc.get("counts", {}).items()})
         return {"read_at": datetime.datetime.now().isoformat(timespec="seconds"), "projects": projects,
-                "counts": dict(totals), "reports": self.check_log(lines)}
+                "counts": dict(totals), "reports": self.check_log(lines), "no_list": self.no_list()}
 
     # -- clicks
     def act(self, pid, item, action, text=None) -> dict:
