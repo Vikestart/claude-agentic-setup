@@ -9,3 +9,4 @@
 - [asdev-blueprints skill](asdev-blueprints-skill.md) — its chat never fixes a project; lessons from building it
 - [falsify.py: one run per --cwd](falsify-one-run-per-cwd.md) — parallel runs share a recovery file; the second undoes the first's edit
 - [Design is always Opus](design-is-always-opus.md) — canvases, artifacts and front-end look planning never go to Sonnet
+- [The PC's blue screens](pc-blue-screens.md) — crash dumps show only Windows' own code; hardware suspected, memory test open
