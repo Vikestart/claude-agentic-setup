@@ -2,7 +2,7 @@
 
 *Part of the `asdev-blueprints` skill. Tier 1. Read this before scaffolding, auditing, or building any of: admin.panel, admin.rbac, admin.users, admin.settings, admin.kill-switches, admin.audit-log, admin.dashboard.*
 
-Related files: `identity.md` owns authentication, MFA and the account lifecycle a user drives themselves — this file owns *authority over other people's accounts and over the running site*. `privacy-legal.md` owns the erasure contract that admin deletion calls into. `notifications.md` owns the emitter seam, of which admin notifications are one audience. `foundation.md` owns `.env`, secret resolution and the environments. Visual rules for admin surfaces — settings cards, the three permitted dropdown styles, the design-restraint directive — belong in the project's own UI-contracts reference; read that before adding or restyling a control, and do not restate it here. Code idiom belongs to `asdev-conventions`.
+Related files: `identity.md` owns authentication, MFA and the account lifecycle a user drives themselves — this file owns *authority over other people's accounts and over the running site*. `privacy-legal.md` owns the erasure contract that admin deletion calls into. `notifications.md` owns the emitter seam, of which admin notifications are one audience. `foundation.md` owns `.env`, secret resolution and the environments. Visual rules for admin surfaces — settings cards, the three permitted dropdown styles, the design-restraint directive — belong in the project's own UI-contracts reference; read that before adding or restyling a control, and do not restate it here. Code idiom follows the project's own code.
 
 ## 1. Scope and timing
 

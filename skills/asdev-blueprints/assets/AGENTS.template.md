@@ -1,8 +1,7 @@
 # <Project> — Project Architecture & Constraints
 
 *Global web-dev rules (dependency-free vanilla stack, strict native PHP types, no frameworks, the
-`.docs/` workflow, git/deploy topology) are inherited from the global config and the
-`asdev-conventions` skill. This file is <Project> domain logic and the facts that differ per project.
+`.docs/` workflow, git/deploy topology) are inherited from the global config. This file is <Project> domain logic and the facts that differ per project.
 It is a MAP — keep it short and point into `.docs/reference/` for the reasoning.*
 
 ## What this is
@@ -29,7 +28,8 @@ It is a MAP — keep it short and point into `.docs/reference/` for the reasonin
 ## Architecture (orientation)
 - **Routing:** <front controller / action-dispatch / CMS router — one line, with the file>.
 - **API shape:** <JSON envelope, CSRF rule, auth gate order — one line each>.
-- **Views / JS entry / CSS:** <one line each; the house patterns are in asdev-conventions>.
+- **Views / JS entry / CSS:** <one line each>.
+- Fonts, icons and libraries are self-hosted, so the CSP needs no other origin.
 - **Global state / boot gotchas:** <only what a new session will get wrong>.
 
 ## API & database
@@ -42,6 +42,9 @@ It is a MAP — keep it short and point into `.docs/reference/` for the reasonin
 ## Testing scope
 - `<release gate command>` is the release gate. <Scope flags, the DB-suite rule, CI jobs — link
   `.docs/reference/testing.md` once it exists.>
+
+- **Dev sign-ins:** `<tools/dev script>` makes one throwaway account per role, on the local database only.
+  Never the owner's login, never a bypass route.
 
 ## Versioning
 - Bump `<APP_VERSION constant/file>` (and `<CACHE_NAME>` in lockstep if a service worker exists) on

@@ -93,7 +93,17 @@ class AuditPlumbingTests(unittest.TestCase):
             set_scope({"app.html"}, "fixture")
             report = convention_audit.run(SimpleNamespace(path=root))
             rules = {item["rule"] for item in report.items}
-            self.assertEqual({"BASE64_IMAGE", "INLINE_SVG"}, rules)
+            self.assertEqual({"BASE64_IMAGE"}, rules)
+
+    def test_formatting_is_left_to_the_code_around_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            Path(root, "style.css").write_text(
+                ".a {\n  color: red;\n  margin: 0;\n}\n.b { top: 0; left: 0; }\n.empty i.fa-solid { display: block; }\n",
+                encoding="utf-8",
+            )
+            set_scope({"style.css"}, "fixture")
+            report = lint_rules.run(SimpleNamespace(path=root))
+            self.assertEqual(["CSS_ICON_BLOCK"], [item["rule"] for item in report.items])
 
     def test_a_heredoc_opener_is_not_an_html_tag_but_a_bare_html_is(self):
         with tempfile.TemporaryDirectory() as root:
@@ -105,19 +115,6 @@ class AuditPlumbingTests(unittest.TestCase):
             report = a11y_audit.run(SimpleNamespace(path=root))
             lines = [item["line"] for item in report.items if item["rule"] == "HTML_NO_LANG"]
             self.assertEqual([6], lines)
-
-    def test_a_sprite_reference_is_not_inline_svg_but_a_drawing_is(self):
-        with tempfile.TemporaryDirectory() as root:
-            Path(root, "icons.php").write_text(
-                "<?php echo '<svg class=\"i\" aria-hidden=\"true\"><use href=\"/icons.svg#house\"></use></svg>';\n"
-                "<?php echo '<svg viewBox=\"0 0 24 24\"><path d=\"M3 3h18\"/></svg>';\n"
-                "<?php echo '<svg><use href=\"#a\"/><circle r=\"2\"/></svg>';\n",
-                encoding="utf-8",
-            )
-            set_scope({"icons.php"}, "fixture")
-            report = convention_audit.run(SimpleNamespace(path=root))
-            lines = sorted(item["line"] for item in report.items if item["rule"] == "INLINE_SVG")
-            self.assertEqual([2, 3], lines)
 
     def test_configured_lockstep_rule_fires_for_a_half_finished_release(self):
         """The `lockstep` rule kind, exercised through whatever local/ actually configures.

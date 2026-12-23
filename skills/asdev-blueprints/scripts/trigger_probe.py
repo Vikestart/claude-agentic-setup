@@ -35,7 +35,7 @@ def invoked_skills(line: str) -> set[str]:
 
     ⚠️ Do not shortcut this with a substring test. `'"name":"Skill"' in line and skill in line` looks
     right and is wrong twice over: it fires when the model invokes a DIFFERENT skill (correctly
-    choosing `asdev-conventions` for a CSS fix counted as a asdev-blueprints trigger), and the
+    choosing another one for a CSS fix counted as a asdev-blueprints trigger), and the
     skill's own name appears in the init event's available-skills list on every single run, so the
     second half of the test is always true. That defect scored five correct refusals as failures on
     2026-08-27 and sent a description rewrite chasing a regression that did not exist.

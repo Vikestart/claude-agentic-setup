@@ -13,6 +13,10 @@ their measurements are at the tag `before-simplify`.
    the rules now only name 25 kB and 5 kB. On 2026-12-23 the largest in active use was 28 kB (Tilspire's plan). If
    they grow again, the automatic limit comes back.
 
+2. **Trim the blueprints** (owner agreed to a proposal of its own, 2026-12-23). The skill is 20 kB with 311 kB of
+   reference pages. Keep the owner's decisions, the legal duties and the incidents behind an invariant; cut what
+   Opus and Sonnet know. Show the owner what would go before changing anything.
+
 ## Waiting on others
 
 - **The projects' own chats:** tidy oversized working documents (Tilspire's handover was 315 kB, Nebulingo has

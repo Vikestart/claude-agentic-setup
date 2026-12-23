@@ -23,11 +23,6 @@ from _common import (  # noqa: E402
 
 CODE_EXTS = (".php", ".phtml", ".html", ".htm", ".js", ".mjs", ".ts", ".css")
 BASE64_IMAGE = re.compile(r"data:image/(?:svg\+xml|png|jpe?g|gif|webp);base64", re.I)
-INLINE_SVG = re.compile(r"<svg\b", re.I)
-# An <svg> that only points into an icon file (`<svg ...><use href="sprite.svg#name">`) is how a
-# sprite is used, not a drawing in code; a drawn shape on the same line still counts as inline.
-SPRITE_REF = re.compile(r"<svg\b[^>]*>\s*<use\b[^>]*\bhref\s*=", re.I)
-SVG_SHAPE = re.compile(r"<(?:path|circle|rect|line|polyline|polygon|ellipse|g)\b", re.I)
 JQUERY_DEPENDENCY = re.compile(
     r"<script\b[^>]*\bsrc\s*=\s*['\"][^'\"]*jquery"
     r"|\b(?:import\s+.*?\s+from\s+|require\s*\()\s*['\"]jquery(?:/[^'\"]*)?['\"]",
@@ -90,9 +85,6 @@ def run(args) -> Report:
             if BASE64_IMAGE.search(line):
                 report.add(rel, number, "BASE64_IMAGE",
                            "embedded base64 image; store it under the asset directory")
-            if INLINE_SVG.search(line) and not (SPRITE_REF.search(line) and not SVG_SHAPE.search(line)):
-                report.add(rel, number, "INLINE_SVG",
-                           "raw inline SVG; store SVG assets under the asset directory")
             if JQUERY_DEPENDENCY.search(line):
                 report.add(rel, number, "JQUERY_DEPENDENCY",
                            "jQuery dependency introduced into a vanilla project")

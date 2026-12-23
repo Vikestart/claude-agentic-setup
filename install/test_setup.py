@@ -112,7 +112,6 @@ class Instructions(unittest.TestCase):
         "CLAUDE.shared.md": 3,
         "agents/builder.md": 1.5, "agents/reviewer.md": 1.5, "agents/designer.md": 1.5,
         "skills/asdev-release/SKILL.md": 4,
-        "skills/asdev-conventions/SKILL.md": 4,
         "skills/asdev-web-audit/SKILL.md": 4,
         "skills/asdev-blueprints/SKILL.md": 20,
     }

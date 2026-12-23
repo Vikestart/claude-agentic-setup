@@ -16,3 +16,4 @@
 - 2026-12-12 — Brain rules: a note capped at 5 kB, a hub at 20 entries, no logs in the brain → [`reference/setup-architecture.md`](reference/setup-architecture.md)
 - 2026-12-13 — One live owner list per repository (the main folder's), worktree chats and the dashboard alike; the dashboard names projects with no list → [`reference/setup-architecture.md`](reference/setup-architecture.md)
 - 2026-12-23 — The setup cut down (owner): rules 7 to 3 kB, 15 agents to 3, 8 skills to 4, about half the scripts and most of the mod gone; falsification optional, the app compacts by itself; the version before is the tag `before-simplify` → [`reference/setup-architecture.md`](reference/setup-architecture.md)
+- 2026-12-23 — Second cut (owner): the shared rules 2.5 to 1.7 kB, the skill `asdev-conventions` and four style rules in the scanners gone; one rule on consistency and improvement instead → [`reference/setup-architecture.md`](reference/setup-architecture.md)

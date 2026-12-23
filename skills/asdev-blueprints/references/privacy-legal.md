@@ -28,7 +28,7 @@ the remaining data-subject rights, breaches, privacy signals, and notice and tak
 
 Out of scope here: pricing copy ([billing.md](billing.md)), auth/session/rate-limit mechanics (`identity.md`), the admin
 audit log and admin views of this data (`admin.md`), notification delivery (`notifications.md`), support-ticket storage
-(`support.md`). Code style is `asdev-conventions`; planning gates, `.docs/` layout and deploy topology are the global
+(`support.md`). Code style follows the project; planning gates, `.docs/` layout and deploy topology are the global
 `CLAUDE.md`'s.
 
 ## 2. The contract

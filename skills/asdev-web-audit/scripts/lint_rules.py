@@ -1,9 +1,8 @@
-"""House-style linter for web projects.
+"""Markup, CSS and debug checks for web projects.
 
-Enforces the conventions that are otherwise only written down in prose:
-  * CSS: no space after ':' ; single-line rules stay space-free; rules with
-    fewer than 6 properties stay on one line; media queries live at the bottom;
-    an icon is never display:block (its glyph layers tear apart).
+Only what breaks something; formatting follows the code around it (owner, 2026-12-23):
+  * CSS: media queries live at the bottom, where they win; an icon is never
+    display:block (its glyph layers tear apart).
   * Views: fragments carry no page boilerplate and no inline <style>/<script>.
   * Markup: no inline event handlers (onclick=...) anywhere.
   * No leftover debug output shipped to production.
@@ -27,11 +26,6 @@ from _common import (  # noqa: E402
 # At-rules whose bodies contain normal rules worth linting. @keyframes is
 # excluded: its `from{}`/`50%{}` steps are legitimately short and multi-line.
 NESTED_AT_RULES = ("@media", "@supports", "@layer", "@container")
-
-FLEX_GRID_HINTS = (
-    "display:flex", "display:grid", "display:inline-flex", "display:inline-grid",
-    "grid-template", "flex-direction", "grid-area", "place-items",
-)
 
 # A FontAwesome duotone icon is TWO stacked glyph layers (`::before` plus an absolutely
 # positioned `::after`). `display:block` pins the secondary layer to the box edge, which tears
@@ -134,39 +128,6 @@ def lint_css(report: Report, root: str) -> None:
             continue
         report.scanned += 1
         text = strip_block_comments(raw)
-
-        for num, line in enumerate(text.splitlines(), 1):
-            stripped = line.strip()
-            if not stripped or stripped.startswith("@import"):
-                continue
-            masked = mask_strings(line)
-
-            if re.search(r":[ \t]", masked):
-                report.add(rel, num, "CSS_SPACE_COLON",
-                           "space after ':' (write color:#fff;)")
-
-            # A complete one-line rule must be space-free between declarations.
-            # Multi-line bodies may group pairs like `top:0; left:0;`.
-            if "{" in masked and "}" in masked and re.search(r";[ \t]\S", masked):
-                report.add(rel, num, "CSS_SPACE_SEMI",
-                           "space between properties on a one-line rule")
-
-        # Rules under 6 properties belong on one line unless they lay out
-        # flex/grid, which is the one case the house style allows to breathe.
-        for block in _all_rule_blocks(text):
-            body = block["body"]
-            decls = [d for d in body.split(";") if d.strip()]
-            if not decls or len(decls) >= 6:
-                continue
-            if block["end"] == block["start"]:
-                continue
-            compact = re.sub(r"\s+", "", body).lower()
-            if any(hint in compact for hint in FLEX_GRID_HINTS):
-                continue
-            report.add(rel, block["start"], "CSS_MULTILINE",
-                       f"{len(decls)} properties split over "
-                       f"{block['end'] - block['start'] + 1} lines "
-                       f"(<6 belongs on one line)")
 
         # An icon must never be display:block — see ICON_CLASS_RE / ICON_ELEMENT_RE above.
         for block in _all_rule_blocks(text):
@@ -301,4 +262,4 @@ def run(args) -> Report:
 
 
 if __name__ == "__main__":
-    cli(run, "Lint web projects against the house style.")
+    cli(run, "Check markup, media-query order, split icons and debug leftovers.")

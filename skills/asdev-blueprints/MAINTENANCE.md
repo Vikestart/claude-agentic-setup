@@ -14,7 +14,7 @@ shared, like SKILL.md; read it before editing the frontmatter description.*
   so point it at your own file if you do not have that overlay installed.
   Baseline to beat: **21/21** (measured 2026-08-27, 3 runs/query, fable-5) — every should-trigger
   query at 100%, and every should-not query either using no skill or correctly deferring to
-  `asdev-conventions` / `asdev-web-audit`, which the probe reports per row. ⚠️ A score only means something
+  another skill, which the probe reports per row. ⚠️ A score only means something
   if the runs reached the model: an expired CLI session turned every run into a 7-second auth error
   and the probe published **10/21**, which reads exactly like a description regression and invites a
   "fix" to something that was never broken. `trigger_probe.py` now detects an errored run and

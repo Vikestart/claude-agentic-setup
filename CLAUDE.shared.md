@@ -3,6 +3,8 @@
   the database schema, live data, sign-in, payments or deletion of user data. My yes covers the whole plan,
   production included. A small fix I ask for goes to production once it is checked, without asking again.
 - Web projects are plain PHP, JS and CSS. A framework, package or build step is my decision.
+- Keep a code base consistent, and make a new area of a site look as close to its other areas as possible.
+  Always look for improvements too: make those that fit the work, and suggest the bigger ones to me.
 - New or redesigned UI: show me 2–4 drawn directions before you build.
 - Write to me in plain language. Options end with your recommendation and why.
 

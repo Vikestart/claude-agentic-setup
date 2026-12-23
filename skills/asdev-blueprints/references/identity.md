@@ -2,7 +2,7 @@
 
 *Part of the `asdev-blueprints` skill. Tier 1 (`auth.sso` is Tier 3). Read this before scaffolding, auditing, or building any of: auth.core, auth.verify-email, auth.password-reset, auth.password-policy, auth.remember-me, auth.mfa, auth.captcha, auth.rate-limits, auth.sso, account.profile, account.management, account.settings.*
 
-Related files: `admin.md` owns admin authority and the settings store; `privacy-legal.md` owns consent, export and deletion (this file only names the entry points); `foundation.md` owns `.env`, secret resolution, the mailer and the three environments; `notifications.md` owns the emitters that account events fire. Code style — session bootstrap, PDO options, escaping, endpoint shape — belongs to `asdev-conventions` (`references/php.md` §"Sessions, auth, secrets", `references/projects.md`). This file owns *which flows exist and what each must guarantee*, never the idiom.
+Related files: `admin.md` owns admin authority and the settings store; `privacy-legal.md` owns consent, export and deletion (this file only names the entry points); `foundation.md` owns `.env`, secret resolution, the mailer and the three environments; `notifications.md` owns the emitters that account events fire. Code style (session bootstrap, PDO options, escaping, endpoint shape) follows the project's own code. This file owns *which flows exist and what each must guarantee*, never the idiom.
 
 ## 1. Scope and timing
 

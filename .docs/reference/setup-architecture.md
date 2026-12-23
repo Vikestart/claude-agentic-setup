@@ -11,7 +11,7 @@ the tag `before-simplify` (`git show before-simplify:.docs/reference/setup-archi
 | `CLAUDE.md` | One line importing `claude-agentic-setup/CLAUDE.shared.md`: the rules every chat starts with |
 | `CLAUDE.personal.md` | Each person's machine and hosting; private, imported by the shared file |
 | `agents/` | `builder` (Sonnet), `reviewer` (Opus, read-only), `designer` (Opus) |
-| `skills/asdev-*` | `release`, `conventions`, `web-audit`, `blueprints`; private material in each one's `local/` |
+| `skills/asdev-*` | `release`, `web-audit`, `blueprints`; private material in each one's `local/` |
 | `hooks/guard_credentials.py` | Refuses shell commands that would print the login tokens |
 | `mods/asdev` (in the repo) | Usage bar, brain start, compaction notes, owner-list protection |
 | `settings.json` | Private; the installer merges in what the setup owns (`settings/shared-settings.json`) |
@@ -32,6 +32,13 @@ transcripts showed what that did:
 `Instructions` in `install/test_setup.py`. Decided with it: Claude starts agents without asking (at most
 10 at once), falsification is optional, and the app compacts by itself instead of at checkpoints. If work
 gets lost in a compaction, that last part comes back.
+
+**Second cut, same day (owner):** the shared rules went from 2.5 to 1.7 kB: out went what the models do anyway
+and what an agent, a skill or the mod already says. The house-style skill (`asdev-conventions`, 19 kB) went too,
+with the scanner rules on CSS formatting and SVG drawn in the page. In its place stands one rule: keep a code
+base consistent, make a new area of a site look like its other areas, and always look for improvements. A
+scanner blocks only on what breaks something. The documents are brought up to date before a turn ends, because
+the app can compact at any time; that was the owner's choice over a reminder in the mod.
 
 ## Decisions that still hold
 

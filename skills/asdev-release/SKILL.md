@@ -8,7 +8,7 @@ description: Take finished work through staging to production — sync `main` an
 The goal: production runs exactly what was checked on staging, and your report tells the owner the
 true state of each environment.
 
-**Know the project first.** Its `AGENTS.md` (and `asdev-conventions/local/projects.md`, if it exists)
+**Know the project first.** Its `AGENTS.md`
 says which branch deploys, what fires it, what the deploy runs besides pulling code, and where the
 running version shows. If nothing says so, ask: a wrong guess here deploys.
 

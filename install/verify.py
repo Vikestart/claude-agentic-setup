@@ -65,7 +65,7 @@ def main() -> int:
     args = ap.parse_args()
 
     # Only folders with code the gate reads: it exempts its own scripts, and the release skill has none.
-    gate_roots = [HOME / "hooks", HOME / "skills" / "asdev-blueprints", HOME / "skills" / "asdev-conventions",
+    gate_roots = [HOME / "hooks", HOME / "skills" / "asdev-blueprints",
                   REPO / "dashboard", *args.gate]
     log_dir = Path(tempfile.mkdtemp(prefix="setup-verify-"))
     failed = 0

@@ -1,6 +1,6 @@
 ---
 name: asdev-web-audit
-description: The Python scanners for the owner's web projects (security, house-style lint, accessibility, broken assets, unused CSS, third-party requests) and the gate that runs them. Use for an audit or readiness check, and for the gate before finishing a larger web change or a release.
+description: The Python scanners for the owner's web projects (security, markup and debug leftovers, accessibility, broken assets, unused CSS, third-party requests) and the gate that runs them. Use for an audit or readiness check, and for the gate before finishing a larger web change or a release.
 ---
 
 # Web audit
@@ -28,8 +28,8 @@ word.
 
 ## What runs
 
-**Blocking:** `syntax_check` (`php -l`, `node --check`), `security_audit`, `lint_rules` (house style and
-debug leftovers), `convention_audit` (plus `local/project-rules.json` where it exists), `a11y_audit`,
+**Blocking:** `syntax_check` (`php -l`, `node --check`), `security_audit`, `lint_rules` (markup, split
+icons, debug leftovers), `convention_audit` (plus `local/project-rules.json` where it exists), `a11y_audit`,
 `link_checker`, and the owner list's missing-item check.
 
 **Advisory:** `unused_css_detector` (cannot see class names built at run time; check the JS before

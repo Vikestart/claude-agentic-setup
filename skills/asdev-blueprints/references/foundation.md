@@ -26,7 +26,7 @@ mechanism it needs — the canonical base URL, `IS_PRODUCTION`, the `X-Robots-Ta
 page map — is Tier-0 environment plumbing this file already owns. Splitting it out would either
 duplicate that plumbing or force a forward reference into a file that hasn't been read yet.
 
-This file does not restate `asdev-conventions` (how the code is written) or the global `CLAUDE.md`
+This file does not say how the code is written (it follows the project) or restate the global `CLAUDE.md`
 (when a plan is needed, what `.docs/` holds, the branches) — it owns only the
 mechanisms and the tables/endpoints/flows a platform needs, architecture-agnostic to whether the
 project is a REST front controller, an action-dispatch API, or a modular CMS.
