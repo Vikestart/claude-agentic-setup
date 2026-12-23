@@ -106,13 +106,14 @@ Domain work runs inline after that, and again from a retry sweep. Invariant 9 ha
 
 - Enforced on the server, at the write that uses the paid capability.
 - **Three sources, each with its own column or columns:** the subscription mirror (provider, customer id, subscription
-  id, price id, status, renews-at, ends-at), the expiry of a manual grant, and the expiry of referral credit. Any one
-  that holds gives paid access.
+  id, price id, status, renews-at, ends-at), the expiry of a manual grant, and referral credit (saved days, and an
+  expiry once they run). Any one that holds gives paid access.
 - **The manual expiry is set only by an admin's grant, and the provider's webhook always clears it.** Lazy expiry
   downgrades only when there is no provider subscription id and no referral credit left, so it can never drop a
   subscriber and needs no cron.
 - **Referral credit has its own column, which no payment webhook clears or overwrites.** Stored in the manual column,
-  a paying referrer's next webhook would wipe the reward. Only the grant and the clawback (§2.7) write it.
+  a paying referrer's next webhook would wipe the reward. Only the grant, the clawback and the end of paid access
+  (§2.7) write it.
 - Lazy expiry runs when the account is loaded for sign-in, and a failed write there never breaks the sign-in. Queries
   that read someone else's tier, where it has not run, share **one SQL predicate** for "paid right now".
 - Expiries are written and compared by the database's clock.
@@ -143,7 +144,10 @@ Domain work runs inline after that, and again from a retry sweep. Invariant 9 ha
   not strictly necessary, so it needs consent. The server resolves the code; an unknown one or a self-referral does
   nothing, silently. Attribution is written once (`WHERE referred_by IS NULL`) and never aborts the registration.
 - **The reward is one free month to the referrer, on the friend's first paid invoice.** A reward at sign-up is farmed
-  with disposable addresses. Credit runs from `max(existing credit, now)`, in its own column (§2.5).
+  with disposable addresses. **It is worth something to a referrer who already pays** (owner, 2026-12-23): while a
+  subscription or a manual grant gives access, the days are saved, and they start when that access ends, in the same
+  transaction. Counted from today, or from the end of a period that then renews, they pass unused. For a referrer
+  without other access they run from `max(existing credit, now)`.
 - **Claim, check, then credit, in one transaction:** `SELECT … FOR UPDATE`, set `reward_granted` where it is 0,
   require `rowCount() === 1`, and only then add the month. One implementation credited first and never read the
   result, so two concurrent payment events paid two months.
@@ -151,8 +155,9 @@ Domain work runs inline after that, and again from a retry sweep. Invariant 9 ha
   and the reward is lost.
 - Refuse self-referrals and accounts that share a payment instrument (compare the provider's fingerprint at the first
   paid invoice). Cap the credit, for example 12 months per referrer per year. An unconverted attribution expires.
-- **Claw back** on a refund or chargeback inside the window: subtract the granted days, no lower than now, and set
-  the status `clawed_back`. It is one more idempotent step of the webhook's domain work.
+- **Claw back** on a refund or chargeback inside the window: subtract the granted days, from the saved ones first, the
+  expiry no lower than now, and set the status `clawed_back`. It is one more idempotent step of the webhook's domain
+  work.
 - Notify the referrer after the billing write commits.
 
 ### 2.8 `billing.renewal-terms`: recurring prices and cancelling
@@ -296,5 +301,5 @@ or an edit in the provider's dashboard.
 | `billing.plans` | 3 | A `plans` table where code and duration are identity, one reader shared by the API, the server-rendered pricing page and the admin editor, derived per-month and saving figures, a coded fallback, and unconfigured durations hidden rather than half-sold. |
 | `billing.webhooks` | 3 | Bounded read → signature verified over those exact bytes → durable insert keyed on the provider event id → 200; a five-state retry machine with a dead letter and admin visibility; account-scoped ordering plus a current-plan check under a per-account lock; payload minimised at ingestion. |
 | `billing.entitlements` | 3 | Server-enforced at every paid write, resolved from the subscription mirror, manual grants whose expiry the webhook always clears, and referral credit in a column no payment webhook touches; one shared "paid right now" predicate; payer resolved per resource where teams exist; a downgrade that refuses new work without deleting anything. |
-| `billing.referrals` | 3 | Unambiguous codes, once-only server-side attribution with self-referral refusal and no browser storage without consent, the reward granted on the friend's first paid invoice by a compare-and-swap whose result is checked and which reports retryable failure distinctly, with clawback and a stacking cap. |
+| `billing.referrals` | 3 | Unambiguous codes, once-only server-side attribution with self-referral refusal and no browser storage without consent, the reward granted on the friend's first paid invoice by a compare-and-swap whose result is checked and which reports retryable failure distinctly, with the days saved while the referrer already has paid access, clawback and a stacking cap. |
 | `billing.renewal-terms` | 3 | The renewal line from the plans reader beside every recurring price; consent recorded by whoever sells; cancelling online from the account page and from a public signed-out page, confirmed by email; the reminders and notices §5 names; the 14-day right and its online withdrawal function covered by us or the merchant of record; account deletion cancels first. |

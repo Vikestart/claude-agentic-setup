@@ -180,7 +180,7 @@ review and domain verification read `/terms`, `/privacy`, `/refund` and `/pricin
 | `billing.referrals` | reward on the first paid invoice, clawback | billing.md |
 | `billing.renewal-terms` | renewal line, cancelling, withdrawal | billing.md |
 | `auth.sso` | Google and Apple sign-in; **design brief only** | identity.md §6 |
-| `support.email` | mailbox view; stores nothing, no delete | support.md §6 |
+| `support.email` | mailbox view; stores nothing, Delete moves to Trash | support.md §6 |
 | `content.notice-action` | reports, takedowns, counter-notice | compliance.md |
 | `game.xp-levels` | XP ledger, computed level | engagement.md |
 | `game.achievements` | badges, awarded once | engagement.md |

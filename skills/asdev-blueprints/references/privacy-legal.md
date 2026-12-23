@@ -60,8 +60,10 @@ Covers `privacy.consent`, `privacy.export`, `privacy.deletion`, `privacy.retenti
    provider still renews. An email gives the date and how to cancel.
 2. **Grace:** cancellable from the same place, with a standing notice on the profile and in the site's frame.
 3. **Carrying it out:** a scheduled sweep in the retention runner (2.4) erases every account that is due. Checks at
-   sign-in and on each request are an extra: with only those, someone who never came back was kept for ever. An
-   unarmed runner erases nobody, so this is not done until it is armed. An admin action covers the immediate case.
+   sign-in and on each request are an extra: with only those, someone who never came back was kept for ever. They
+   have a switch of their own, `DELETION_APPLY_ENABLED`, set after one supervised dry run. No lawyer comes first: the
+   person asked for it, and the law gives about a month (owner, 2026-12-23). Until it is set nobody is erased, so this
+   is not done. An admin action covers the immediate case.
 4. **In one transaction,** due date read again under the lock: derive the legal-hold pseudonym, so a missing key stops
    everything before the first write; snapshot the ids of the rows that will be kept; write the paths of the files to
    delete into the purge queue, since the rows that hold them go next; erase by the inventory, and null the columns in
@@ -90,9 +92,10 @@ behavioural logs goes.
 and which job enforces it, or plainly that none does yet. **Accepting the matrix is not arming the runner.**
 
 **The runner** is command-line only, with its own SAPI guard, and denied over HTTP.
-- Run bare it is a **dry run that only counts.** `--apply` also needs `RETENTION_APPLY_ENABLED` in that machine's
-  secrets file: never in `.env.example`, never written by a deploy, and the runbook says which file. Removing the
-  flag is the kill switch.
+- Run bare it is a **dry run that only counts.** `--apply` also needs `RETENTION_APPLY_ENABLED` for the matrix's
+  periods and `DELETION_APPLY_ENABLED` for due account deletions, each on its own, in that machine's secrets file:
+  never in `.env.example`, never written by a deploy, and the runbook says which file. Removing the flag is the kill
+  switch.
 - It selects a few hundred ordered keys at a time and deletes exactly those, capped by rows and seconds, and
   returns `truncated` when more is left. One advisory lock, named per schema (SKILL.md §6).
 - Cutoffs are computed by the caller and bound as parameters, so a test can move the clock 24 months. This is the
@@ -172,7 +175,7 @@ Gaps in the numbers are items cut on 2026-12-23; their rules are in section 2.
 | Billing and proof of use | **24 months** | The chargeback window. One constant for the policy, the log tiers and the job. |
 | A *live* subscriber's billing rows | **Leave them** | Prune only rows whose account is gone. |
 | Statutory accounting period | **Not promised until an accountant confirms it** | Leave it blank rather than invent a number. |
-| Arming the retention runner | **Owner → counsel → supervised dry run → arm** | Four separate steps, in that order; then a daily `--apply`. |
+| Arming the retention runner | **Owner → counsel → supervised dry run → arm** | Four separate steps, in that order; then a daily `--apply`. Due account deletions skip the counsel step (2.3). |
 | A representative abroad | **For a Norwegian operator: UK before going commercial, EU none** | Without a UK establishment, a controller that offers its service to people there needs a UK representative (UK GDPR Art. 27), unless the processing is occasional and low-risk, which running accounts hardly is. A controller outside the EEA needs an EU one (GDPR Art. 27), with the same exception. A Norwegian operator does not: the EEA Agreement puts it inside for GDPR Art. 27 (both texts read 2026-12-23; no authority found that says it outright for Norway). The DSA representative is `content.notice-action`'s. |
 
 ## 7. Manifest rows
@@ -182,6 +185,6 @@ Gaps in the numbers are items cut on 2026-12-23; their rules are in section 2.
 | `privacy.consent` | 1 | No banner where only strictly necessary cookies are set, and the cookie page explains them. Otherwise a banner that works with JS disabled, ships visible, makes refusing as easy as accepting and withdrawing as easy as giving, stores the choice in a first-party cookie with the policy version, asks again on a new version, and is honest about what is actually set. Cookieless analytics is the default. |
 | `privacy.export` | 1 | One declared inventory shared with deletion, a throwing parity assertion, every user-referencing column classified or explicitly excluded, password-re-authenticated, rate-limited per account, preflighted, streamed, containing no credentials or third-party identities. |
 | `privacy.deletion` | 1 | Request → re-auth → cancellable grace → database-clock due date → a scheduled sweep that carries out every due deletion, whether or not the person returns → snapshot/erase/strict-anonymise/verify/delete in one transaction that rolls back on any failed postcondition, files purged post-commit, receipt recorded, legal hold pseudonymised under a dedicated fail-closed secret. |
-| `privacy.retention` | 1 | A committed retention matrix, a CLI runner dry by default and armed only by a machine-local flag, bounded restartable batches under a schema-namespaced advisory lock, a counts-only status record, and an orphan/PII scan that reports its own coverage. |
+| `privacy.retention` | 1 | A committed retention matrix, a CLI runner dry by default and armed only by machine-local flags, one for the matrix and one for due account deletions, bounded restartable batches under a schema-namespaced advisory lock, a counts-only status record, and an orphan/PII scan that reports its own coverage. |
 | `legal.pages` | 1 | Terms, Privacy, Refund and Licences server-rendered from single-source copy, routed in every routing layer, working with JavaScript disabled, each carrying a last-updated date; the operator's name, address, email and register numbers reachable from every page; the privacy and subprocessors pages read the records register. |
 | `legal.reconciliation` | 1 | A reconciliation document exists, and the project's phase checklist requires any logging/retention/export/provider change to update the affected policy sections in the same phase. |

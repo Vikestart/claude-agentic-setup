@@ -45,8 +45,10 @@ downloads, with `nosniff`, because its content cannot be checked.
 **A view of the mailbox, not ticket conversion** (owner decision).
 - The panel reads IMAP live and stores nothing. Stored mail would need erasure, export, a retention row and a policy
   entry.
-- It can read, reply, mark as read and archive. No delete: archiving moves the message to a folder on the server, so
-  any mail client can undo it.
+- It can read, reply, mark as read, archive and delete. **Delete moves the message to Trash** (owner, 2026-12-23), so
+  any mail client can undo it. Without `MOVE` on the server, refuse: `COPY` plus `EXPUNGE` destroys the original.
+- Erasing for good is only ever a separate "Empty Trash", if the project has one. It takes the `UIDVALIDITY` and highest
+  UID the list showed and uses `UID EXPUNGE`; a plain `EXPUNGE` also removes what another mail client had marked.
 - If two queues prove annoying, the fallback is inbound mail as tickets. That is the owner's choice.
 
 **Measure the host first:** can the app server reach the IMAP and SMTP ports, is `ext-imap` loaded (then it may be the
@@ -91,4 +93,4 @@ and an outside dependency. Check it by hand on staging.
 | `support.user` | 2 | a logged-in account can create/reply/close tickets under explicit per-tier quotas, with the thread itself as the state-change history |
 | `support.admin` | 2 | staff can queue, assign, reply, and transition status/priority, reading the same settings the public/user surfaces read |
 | `support.attachments` | 2 | uploads validated by extension allowlist + content sniff, stored outside the web root under opaque names, served only through an auth-scoped endpoint, unlinked at every relevant delete |
-| `support.email` | 3 | an admin can read, reply to (with correct threading, from the real address), mark-read, and archive a support mailbox from the same panel, storing nothing and unable to delete |
+| `support.email` | 3 | an admin can read, reply to (with correct threading, from the real address), mark-read, archive, and delete to Trash in a support mailbox from the same panel, storing nothing |

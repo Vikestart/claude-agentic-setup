@@ -49,6 +49,9 @@ and every remaining invariant kept its number, because the projects' manifests a
 Four decisions came with it: nobody acts on a user of equal or higher rank; new admins are made in the panel, at
 most at one's own rank; no cookie banner where only necessary cookies are set; email about tickets and
 notifications is on with an unsubscribe link in each, and marketing is off until chosen.
+Three more followed from the review: an account deletion the user asked for runs without the lawyer step, under a
+switch of its own; referral credit is saved while the referrer has paid access; Delete in the support mailbox view
+moves the message to Trash.
 
 ## Decisions that still hold
 
