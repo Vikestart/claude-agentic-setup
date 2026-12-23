@@ -4,9 +4,9 @@ import { brainReminder, brainStart } from './brain'
 import { refusal } from './guards'
 import { fromStore, toStore } from './store'
 
-// The app compacts by itself; this says what a summary must keep, shows that one is running, and
-// afterwards hands back what summaries tend to lose. The notes that made a chat compact at a break of
-// its own choosing went in the cut of 2026-12-23.
+// The app compacts by itself; this says what a summary must keep and afterwards hands back what
+// summaries tend to lose. The notes that made a chat compact at a break of its own choosing, and every
+// sign that one is running, went on 2026-12-23 (owner).
 
 // Final messages measured 2026-10-01: median ~700 characters, longest 3,260.
 const REPLY_CAP = 6000
@@ -21,9 +21,6 @@ const AGENT_INSTRUCTIONS = 'This is a subagent. Keep verbatim: the brief you wer
   + 'file contents (they are on disk).'
 
 const lastReply = atom({ plugin: 'asdev', key: 'lastReply' } as const, '')
-// Read by band.tsx too: the app shows nothing while a compaction it did not start runs (traps.md, Mods).
-const compactingSince = atom({ plugin: 'asdev', key: 'compactingSince' } as const, 0)
-const STALE_COMPACTION = 10 * 60_000
 const cacheAt = atom({ plugin: 'asdev', key: 'cacheAt' } as const, 0)
 // The main chat's prompt cache lasts an hour from the last reply (the 1-hour TTL; a session in usage
 // overage drops to 5 minutes, which the engine does not report). Past it, the next message writes the
@@ -34,32 +31,6 @@ export const CACHE_TTL = 3600_000
 export const CACHE_STORE = 'cacheAts'
 export const asTimes = (v: unknown): Record<string, number> =>
   v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, number> : {}
-
-async function tick($: Engine, since: number) {
-  while ((await read($, compactingSince)) === since) {
-    const now = await $.clock.now()
-    // A hot reload mid-compaction drops the wait that clears the flag, and nothing else clears it before
-    // the next prompt: the count ran on long after the compaction (work setup, seen 2026-10-27).
-    if (now - since >= STALE_COMPACTION) {
-      await update($, compactingSince, s => (s === since ? 0 : s))
-      break
-    }
-    const s = Math.round((now - since) / 1000)
-    $.ui.status(`Compacting… ${s} s`)
-    $.ui.invalidate('ui.render')
-    await $.clock.sleep(1000)
-  }
-  $.ui.status(undefined)
-  $.ui.invalidate('ui.render')
-}
-
-async function showCompacting($: Engine) {
-  const now = await $.clock.now()
-  await update($, compactingSince, () => now)
-  $.ui.toast('Compacting the conversation — about a minute. A message sent now waits for it.', { timeoutMs: 15_000 })
-  // The ticker ends when the flag clears; an unload mid-wait is not an error.
-  void tick($, now).catch(() => undefined)
-}
 
 async function afterCompact($: Engine, cwd: string): Promise<string> {
   const present: string[] = []
@@ -116,28 +87,12 @@ export const register: Register = on => {
 
   on('session.compact', async ($, e, next) => {
     if (e.agentId) return next(e.instructions ? e : { ...e, instructions: AGENT_INSTRUCTIONS })
-    await showCompacting($)
     try {
       return await next(e.instructions ? e : { ...e, instructions: INSTRUCTIONS })
     } finally {
-      await update($, compactingSince, () => 0)
+      // The band shows the new context size at once, not at its next minute's redraw.
+      $.ui.invalidate('ui.render')
     }
-  })
-
-  // A reload during a compaction unloads the old ticker before it clears its status line, and
-  // leaves "Compacting… N s" frozen under the prompt (seen 2026-10-04). A reload fires session.start
-  // again: pick the count back up, or clear what was left. A flag older than any compaction is one
-  // whose clean-up never ran.
-  on('session.start', async ($, e, next) => {
-    const r = await next(e)
-    const since = await read($, compactingSince)
-    if (since && (await $.clock.now()) - since < STALE_COMPACTION) {
-      void tick($, since).catch(() => undefined)
-    } else {
-      if (since) await update($, compactingSince, () => 0)
-      $.ui.status(undefined)
-    }
-    return r
   })
 
   on('classic.SessionStart', async ($, e, next) => {

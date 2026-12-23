@@ -174,8 +174,8 @@ Renaming one therefore moves its folder, and every path into it moves too.
   a headless … session"). `$.command.run({ command: 'compact', args })`, called un-awaited from
   `turn.complete`, works: `/compact <args>` starts at once (0.1 s after the turn) and takes ~40 s,
   with no sign of it in the app until it finishes; a message sent meanwhile waits for it. The app's
-  own "Compacting conversation…" line never shows for it, but the mod's own cues do (owner, 2026-10-02):
-  `$.ui.status`, `$.ui.toast` and an AbovePrompt row redrawn each second through `$.ui.invalidate`.
+  own "Compacting conversation…" line never shows for it. A mod could show it (`$.ui.status`, `$.ui.toast`, an
+  AbovePrompt row); ours did until the owner had that removed (2026-12-23).
   `session.compact` fires with trigger `manual` and the args as instructions. A `classic.SessionStart` hook with `source: 'compact'` adds
   `additionalContext` that reaches the model after the summary. `turn.complete`'s text is `e.answer`.
 - **A mod hook that changes a call's input blinds auto mode.** Auto mode reviews the call before the hook

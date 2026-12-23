@@ -342,8 +342,6 @@ const CACHE_W = 5
 const FIRST_WAIT = 150
 
 const isCollapsed = atom({ plugin: 'asdev', key: 'isCollapsed' } as const, false)
-// Set by compaction.ts while a main-chat compaction runs.
-const compactingSince = atom({ plugin: 'asdev', key: 'compactingSince' } as const, 0)
 // Set by compaction.ts at each main-thread reply: the moment the prompt cache was last refreshed.
 const cacheAt = atom({ plugin: 'asdev', key: 'cacheAt' } as const, 0)
 
@@ -415,20 +413,20 @@ function mini(fractions: number[], tip: string): string {
 }
 
 // Clawd, the Claude Code mascot, as pixels (X body, E eye), for the desktop's animated drawings:
-// idle tricks at random now and then, and the vacuum during a compaction (owner, 2026-10-04).
-// They run as SMIL; the terminal cannot animate one, so it gets neither. A trick needs no
+// idle tricks at random now and then (owner, 2026-10-04).
+// They run as SMIL; the terminal cannot animate one, so it gets none. A trick needs no
 // isInteractive frame, so it is drawn as an image.
 const CLAWD = ['..XXXXXXXX..', '..XXXXXXXX..', '..XEXXXXEX..', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', '..XXXXXXXX..', '..X.X..X.X..', '..X.X..X.X..']
 const ORANGE = '#d97757'
 
-function clawd(extra = ''): string {
+function clawd(): string {
   const px = 2
   const cells = (rows: number[]) => CLAWD.flatMap((row, y) => rows.includes(y)
     ? [...row].map((c, x) => c === '.' ? '' : `<rect x="${x * px}" y="${y * px}" width="${px}" height="${px}" fill="${c === 'E' ? '#1f1e1c' : ORANGE}"/>`)
     : []).join('')
   return `<g>${cells([0, 1, 2, 3, 4, 5])}<g>${cells([6, 7])}`
     + '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1;0 0" dur="0.3s" repeatCount="indefinite"/></g>'
-    + extra + '</g>'
+    + '</g>'
 }
 
 // The stage lies over the band's first row; positions along it follow the desktop layout roughly
@@ -501,24 +499,6 @@ export const TRICKS: Record<string, { ms: number; alt: string; svg: () => string
   },
 }
 
-// Compaction: the meters empty into Clawd's vacuum, bits of context streaming down the hose.
-const VACUUM = '<g transform="translate(-22 0)"><rect x="0" y="4" width="16" height="10" rx="3" fill="#6b6a66"/>'
-  + '<rect x="-10" y="10" width="12" height="3" fill="#6b6a66"/><circle cx="4" cy="15" r="2" fill="#2f2f2d"/><circle cx="13" cy="15" r="2" fill="#2f2f2d"/></g>'
-function vacuum(): string {
-  const stops = HEAT.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('')
-  const bits = [[20, 9, 0], [70, 14, 0.3], [120, 10, 0.6], [170, 15, 0.9], [210, 11, 0.45]]
-    .map(([x, y, d]) => `<rect x="${x}" y="${y}" width="4" height="4" rx="1" fill="${ORANGE}" opacity="0">`
-      + `<animate attributeName="x" from="${x}" to="236" dur="1.2s" begin="${d}s" repeatCount="indefinite"/>`
-      + `<animate attributeName="opacity" values="1;0" dur="1.2s" begin="${d}s" repeatCount="indefinite"/></rect>`).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="${STAGE_H}" viewBox="0 0 300 ${STAGE_H}" shape-rendering="crispEdges">`
-    + `<defs><linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="220" y2="0">${stops}</linearGradient></defs>`
-    + '<rect y="8" width="220" height="8" rx="4" fill="#8884"/>'
-    + '<rect y="8" width="220" height="8" rx="4" fill="url(#heat)"><animate attributeName="width" values="220;0" dur="3s" repeatCount="indefinite"/></rect>'
-    + bits
-    + `<g transform="translate(266 4)">${clawd(VACUUM)}<animateTransform attributeName="transform" type="translate" values="266 4;267 3" dur="0.12s" repeatCount="indefinite"/></g>`
-    + '</svg>'
-}
-
 function blocks(used: number, pace?: number, cells = 20): string {
   const filled = Math.min(cells, Math.round(used * cells))
   const cell = (i: number) => (pace !== undefined && i === Math.round(pace * cells) ? '│' : i < filled ? '█' : '░')
@@ -540,25 +520,6 @@ const between = (lo: number, hi: number) => (lo + Math.random() * (hi - lo)) * 6
 
 export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    // Shown even collapsed: the app gives no sign of a compaction it did not start (traps.md, Mods).
-    const since = await read($, compactingSince)
-    if (since && !e.props.hasSurvey) {
-      const { Text } = $.ui.resolve(e)
-      const s = Math.round(((await $.clock.now()) - since) / 1000)
-      const text = <Text>Compacting… {s} s (about a minute; messages wait)</Text>
-      if (e.surface === 'terminal') {
-        return text
-      }
-      // The drawing never changes while the seconds do, so the redraw each second leaves it playing.
-      // An interactive Svg is a frame that falls back to 150 px high without a size (owner, 2026-10-04).
-      const { Box, Svg } = $.ui.resolve(e)
-      return (
-        <Box flexDirection="row" alignItems="center" gap={1}>
-          <Svg source={vacuum()} alt="Clawd vacuums up the old context" width={300} height={STAGE_H} isInteractive />
-          {text}
-        </Box>
-      )
-    }
     if (e.props.hasSurvey || (await read($, isCollapsed))) {
       return next(e)
     }

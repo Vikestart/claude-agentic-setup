@@ -14,35 +14,7 @@ const over = async (ui: any, used: string, pace: string) => {
   return ui.find({ type: 'Text', text: new RegExp(`^${used}$`) })
 }
 
-// The app gives no sign of a compaction it did not start, so the band says so, collapsed or not.
 for (const surface of ['terminal', 'desktop'] as const) {
-  test(`${surface}: the band shows a running compaction`, async ($: any, on) => {
-    const clock = mock.clock(on, { now: 1_000_000 })
-    on('session.usage', async () => ({ value: { startedAt: 0, rateLimits: [], context: { tokens: 300_000, window: 1_000_000 } } }) as never)
-    on('settings.read', async () => ({ value: {} }) as never)
-    on('store.get', async () => ({ value: undefined }) as never)
-    for (const ev of ['ui.toast', 'ui.status'] as const) on(ev, async () => ({ value: undefined }) as never)
-    let finish = () => {}
-    on('session.compact', async (_$, e) => { await new Promise<void>(r => { finish = r }); return { messages: e.messages } as never })
-
-    const ui = await $.ui.mount({ plugin: 'asdev', surface, component: 'AbovePrompt', props: { hasSurvey: false } })
-    expect(await ui.find({ text: /Compacting/ })).toBeUndefined()
-
-    const done = $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'hi', toolUses: [] }] })
-    await clock.advance(3000)
-    expect((await ui.find({ text: /Compacting/ }))?.text).toContain('3 s')
-    // On the desktop Clawd vacuums beside the timer; the terminal cannot animate a drawing.
-    const vac = await ui.find({ type: 'Svg' })
-    if (surface === 'terminal') expect(vac).toBeUndefined()
-    // Sized, or the frame stands 150 px tall and the band with it (owner's screenshot, 2026-10-04).
-    else expect(vac?.props).toMatchObject({ alt: 'Clawd vacuums up the old context', isInteractive: true, width: 300, height: 24 })
-
-    finish()
-    await done
-    await clock.settle()
-    expect(await ui.find({ text: /Compacting/ })).toBeUndefined()
-  })
-
   // A crash left the store file all zero bytes and the band vanished from every chat (2026-11-27).
   test(`${surface}: an unreadable store leaves the band up with the session's own figures`, async ($: any, on) => {
     mock.clock(on, { now: 1_000_000 })

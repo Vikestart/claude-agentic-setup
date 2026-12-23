@@ -38,7 +38,8 @@ and what an agent, a skill or the mod already says. The house-style skill (`asde
 with the scanner rules on CSS formatting and SVG drawn in the page. In its place stands one rule: keep a code
 base consistent, make a new area of a site look like its other areas, and always look for improvements. A
 scanner blocks only on what breaks something. The documents are brought up to date before a turn ends, because
-the app can compact at any time; that was the owner's choice over a reminder in the mod.
+the app can compact at any time; that was the owner's choice over a reminder in the mod. The mod's animation,
+toast and status line during a compaction went the same day (owner); it still says what a summary must keep.
 
 ## Decisions that still hold
 
@@ -59,8 +60,9 @@ the app can compact at any time; that was the owner's choice over a reminder in 
   app only accepts its path in the git-ignored `settings.local.json`, so the mod runs `brain.py start` at
   every start. Never a secret (the gate blocks on one) or a `type: user` note in it. `autoDreamEnabled` is off, so nothing rewrites
   committed notes unattended.
-- Compaction, not fresh chats (2026-09-30): the owner wants no manual steps. The window is 330k, since
-  compacting near 300k was about 10% cheaper than at 368k. After one, the mod points the chat at its
+- Compaction, not fresh chats (2026-09-30): the owner wants no manual steps. The window is 350k,
+  so a chat compacts near 317k (owner, 2026-12-23; 330k before, when compacting near 300k measured about 10%
+  cheaper than at 368k). After one, the mod points the chat at its
   `.docs/` files and repeats its last reply word for word.
 - A project file never holds a path into `~/.claude`; only its uncommitted `pre-commit` hook does. Repeated
   paths had rotted in two projects.
