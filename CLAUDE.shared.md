@@ -27,9 +27,10 @@
   change (the list under "Working with me") still needs my yes first.
 
 # Project files
-- `.docs/` holds the plan, `roadmap.md`, `reference/` (decisions with their reasons) and `brain/`
-  (your memory). Keep them current, since a compaction falls back on them, and short: about 25 kB for a
-  working document, 5 kB for a brain note.
+- `.docs/` holds the plan, `task.md`, `roadmap.md`, `reference/` (decisions with their reasons) and
+  `brain/` (your memory). Before you end a turn, update whichever of them the work or a decision changed;
+  in a long turn, as you go. The app can compact at any time, and they are what survives. Keep them short:
+  about 25 kB for a working document, 5 kB for a brain note.
 - What waits on me goes in the main folder's `.docs/owner-task.md`, never only in chat. Items leave it
   only on my word (`owner_tasks.py`), and `You (` lines are mine to write.
 - Web projects are plain PHP, JS and CSS with no build step; house style is in `asdev-conventions`.
