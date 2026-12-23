@@ -1,30 +1,21 @@
-# asdev-blueprints: test.battery — the three-job CI workflow. Copy to .github/workflows/ci.yml and
-# replace every <PLACEHOLDER>. The contract and the reasoning are in references/foundation.md
-# (§2 test.battery, invariants 11-14 and 28, decision points 8-9); this file is the shape.
+# asdev-blueprints: test.battery. Copy to .github/workflows/ci.yml and replace every <PLACEHOLDER>.
+# Contract: references/foundation.md in the skill (section 2 test.battery, invariants 1, 11 and 28).
 #
-# THREE JOBS, and why:
-#   scope     decides from CHANGED PATHS whether the expensive job is needed. Reads paths, never
-#             commit subjects, and never scopes the release path.
-#   gate      syntax sweep + the hermetic suites, across every supported PHP version.
-#   database  the database-bearing suites against a disposable server. ~85% of the minutes, which
-#             is why `scope` exists.
+#   scope     decides from the changed PATHS whether `database` runs. Never from commit subjects: a commit titled as
+#             docs once also changed the secrets template.
+#   gate      secret scan, syntax and the hermetic suites, on every PHP version production may run.
+#   database  the suites that need a database, about 85% of the minutes.
 #
-# RUNNER PLACEMENT — hosted or self-hosted (decision point 9):
-#   Hosted:       runs-on: ubuntu-latest
-#   Self-hosted:  runs-on: [self-hosted, linux, <PROJECT>-ci]
-#   Switch the three `runs-on:` lines and nothing else — the toolchain steps already branch on
-#   `runner.environment`. Self-hosted is worth it when hosted minutes are the constraint, or when the
-#   gate should run on the SAME PHP build production runs.
-#   Before wiring a self-hosted runner, the operational rules (foundation.md §2 test.battery):
-#     · one runner registered PER REPOSITORY; a rootless container daemon may be shared between them
-#     · never add the runner user to the `docker` group — that is root-equivalence on the host
-#     · keep the runner's `_work` OUTSIDE any vhost root, or a checkout can walk up to a real `.env`
-#     · give each project its OWN published database port (two projects on one port collide)
-#     · prune the image cache on a schedule from day one (rootless cannot cap block-I/O)
+# SELF-HOSTED RUNNER on the deploy server: worth it when hosted minutes run out, or to test on production's own PHP
+# build. Change the three `runs-on:` lines to [self-hosted, linux, <PROJECT>-ci]; the steps already branch. Then:
+#   - one runner per repository; a rootless container daemon may be shared
+#   - never put the runner user in the `docker` group: that is root on the host
+#   - keep the runner's `_work` outside every vhost root, or a checkout can walk up to a real `.env`
+#   - prune the image cache on a schedule from day one: rootless Docker cannot cap disk I/O for the other sites
+#   - the actions below need runner version 2.329.0 or later
 #
-# ⚠️ `runner.*` is NOT available in a job-level `env:` block. `${{ runner.temp }}` there parses
-# cleanly and then GitHub rejects the whole workflow at dispatch with no line number. Set such paths
-# from a STEP, via $RUNNER_TEMP and $GITHUB_ENV.
+# `runner.*` is NOT available in a job-level `env:`. GitHub then rejects the whole workflow, without a line number.
+# Set such paths from a step, through $RUNNER_TEMP and $GITHUB_ENV.
 
 name: CI
 
@@ -35,20 +26,19 @@ on:
     branches: [main, staging]
 
 concurrency:
-  # ⚠️ A quick follow-up push CANCELS the run you care about, and the next commit's tick may be a
-  # docs-only skip — so a green tick can belong to a commit that never ran the gate. Set this to
-  # false if that trade is wrong for the project.
+  # A quick follow-up push cancels the run that mattered, and its own green tick may be a docs-only skip. Check which
+  # commit a tick belongs to, or set this to false.
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   scope:
-    runs-on: ubuntu-latest          # ← or [self-hosted, linux, <PROJECT>-ci]
-    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 5              # keep a timeout on every job; GitHub's default is 360 minutes
     outputs:
       database: ${{ steps.decide.outputs.database }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
 
       - name: Decide whether the database job is needed
@@ -57,8 +47,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # The release path is NEVER scoped: a push to main, or a PR into it, is the gate that
-          # actually guards production.
+          # The release path is never scoped: it guards production.
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ -n "${{ github.event.pull_request.number || '' }}" ]; then
             echo "database=true" >> "$GITHUB_OUTPUT"; echo "Release path - running everything."; exit 0
           fi
@@ -74,10 +63,8 @@ jobs:
           fi
           echo "Changed files:"; echo "$CHANGED" | sed 's/^/  /'
 
-          # INERT = cannot reach PHP at runtime. Keep this list SHORT: the question is "can this
-          # reach the runtime", never "did it touch the schema". Anything not listed runs the job.
-          # ⚠️ Do not blanket-exclude a vendor/asset directory without checking whether a suite reads
-          # files from it.
+          # The question is "can this file reach PHP", never "did it touch the schema": most database suites test
+          # locks and races, not DDL. Keep the list short, and check that no suite reads files from a listed directory.
           NEEDS_DB=false
           while IFS= read -r f; do
             case "$f" in
@@ -88,17 +75,16 @@ jobs:
           echo "database=$NEEDS_DB" >> "$GITHUB_OUTPUT"
 
   gate:
-    runs-on: ubuntu-latest          # ← or [self-hosted, linux, <PROJECT>-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        php: ['<PHP_MIN>', '<PHP_MAX>']     # e.g. '8.2', '8.3' — the versions production may run
+        php: ['<PHP_MIN>', '<PHP_MAX>']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # Hosted only: setup-php installs via apt and needs sudo, which a self-hosted runner user
-      # deliberately does not have.
+      # Hosted only: setup-php needs sudo, which a self-hosted runner user must not have.
       - uses: shivammathur/setup-php@v2
         if: runner.environment == 'github-hosted'
         with:
@@ -106,10 +92,9 @@ jobs:
           extensions: pdo_mysql, mbstring, curl, openssl, zip
           coverage: none
 
-      # Self-hosted: use the host's own PHP — but PROVE it has the driver first. A host commonly
-      # carries a second PHP build WITHOUT pdo_mysql, and its failure reads exactly like a database
-      # credentials problem. Resolve from ${{ matrix.php }}, never a hardcoded version, or both
-      # matrix legs silently run the same build while the file claims to test two.
+      # Self-hosted: the host's own PHP. A host often has a second build WITHOUT pdo_mysql, whose failure looks like a
+      # wrong database password, so prove the driver first. Take the version from the matrix, never hardcoded, or both
+      # legs test the same build.
       - name: Host toolchain (self-hosted)
         if: runner.environment == 'self-hosted'
         shell: bash
@@ -121,40 +106,39 @@ jobs:
             || { echo "::error::$php_bin/php lacks pdo_mysql"; exit 1; }
           echo "$php_bin" >> "$GITHUB_PATH"
 
-      # BOTH runner types: setup-node unpacks a tarball into the tool cache and needs no sudo.
-      - uses: actions/setup-node@v4
+      # Both runner types: setup-node needs no sudo.
+      - uses: actions/setup-node@v7
         with: { node-version: '<NODE_VERSION>' }
 
-      - name: Secret scan (runs FIRST — a committed secret is a value no pattern-scanner can match)
+      - name: Secret scan (first)
         run: <SECRETS_TEST_COMMAND>
 
       - name: Syntax sweep
         run: <SYNTAX_CHECK_COMMAND>
 
       - name: Hermetic suites
-        run: <HERMETIC_BATTERY_COMMAND>          # must print its own scope in its summary
+        run: <HERMETIC_BATTERY_COMMAND>     # prints its scope in the summary
 
   database:
     needs: scope
     if: needs.scope.outputs.database == 'true'
-    runs-on: ubuntu-latest          # ← or [self-hosted, linux, <PROJECT>-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
       db:
-        # Pin an EXACT version, and the same one the local disposable rig uses. A rehearsal is
-        # evidence only about the version it rehearsed on; bump both together.
+        # Production's exact patch version, the same as the local rig's; raise them together. Not a rolling tag and not
+        # the distribution's package, which was once too old for the schema's collations.
         image: mariadb:<DB_VERSION>
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
           MARIADB_DATABASE: <PROJECT>_ci
-        # ⚠️ Publish on a PROJECT-SPECIFIC port. The host's own database holds 3306, and two
-        # projects sharing a published port collide the moment their jobs overlap.
+        # A port of this project's own: on a self-hosted runner 3306 is taken, and two projects on one port collide.
         ports: ['<DB_PORT>:3306']
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         if: runner.environment == 'github-hosted'
@@ -171,25 +155,21 @@ jobs:
             || { echo "::error::$php_bin/php lacks pdo_mysql"; exit 1; }
           echo "$php_bin" >> "$GITHUB_PATH"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '<NODE_VERSION>' }
 
       - name: Build the application schema
-        # A CI database loaded from the baseline has EVERY migration pending, so a runner that
-        # refuses a data-risky batch refuses the whole thing. Grant the allowance HERE only — the
-        # production control is that the deploy hook never passes it. Never `--baseline`: it records
-        # files as applied WITHOUT running them, so a migration added in the PR under review would
-        # never execute.
+        # In a fresh database every migration is pending, so the runner needs the data-change allowance. Give it HERE
+        # only, never in the deploy hook. Never `--baseline`: it records files as applied without running them, so the
+        # migration under review would never run.
         run: <SCHEMA_BUILD_COMMAND>
 
       - name: Database-bearing suites
-        # ⚠️ A container ships STRICT_TRANS_TABLES; a value silently truncated on a laptop for
-        # months becomes a real error here. Those are bugs the gate caught, not CI noise.
+        # The container runs STRICT_TRANS_TABLES: a value cut silently on a laptop for months fails here. That is a
+        # real bug, not CI noise.
         run: <DATABASE_BATTERY_COMMAND>
 
-# BRANCH PROTECTION: require the `database` job specifically, not the overall run — a docs-only push
-# legitimately skips it and still reports success.
-#
-# NOT COVERED BY THIS WORKFLOW, and never to be reported as passing: the Python asdev-web-audit gate (its
-# canonical copy is not vendored into any project), the live-`.env` half of the secret scan, and any
-# manual browser corpus. State them as inconclusive.
+# BRANCH PROTECTION: require the `database` job itself, and remember that a docs-only push skips it and still reports
+# success.
+# NOT COVERED, so never report it as passed: the asdev-web-audit gate, the half of the secret scan that needs the live
+# `.env`, and manual browser checks.

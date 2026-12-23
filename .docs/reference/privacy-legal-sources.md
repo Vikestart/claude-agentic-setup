@@ -1,6 +1,7 @@
 # Privacy and legal rules: what the law says, and where it was read
 
-Step 1 of the privacy and legal phase, checked **2026-12-10**. The duties tables in the
+Step 1 of the privacy and legal phase, checked **2026-12-10**; UK subscriptions, the California amount,
+§ 312k BGB and representatives rechecked at the source **2026-12-23**. The duties tables in the
 `asdev-blueprints` references are written from this file. The skill cites statutes by name only;
 the links live here, so a stale duty can be rechecked. This is not legal advice.
 
@@ -22,7 +23,7 @@ the links live here, so a stale duty can be rechecked. This is not legal advice.
    the EU that hosts users' content and offers the service there. Norway has not yet taken the DSA
    into the EEA (S), so a Norwegian operator counts as outside. Owner action.
 6. **New for `billing.renewal-terms`:** Germany needs a cancel button reachable **without signing in**
-   (§ 312k BGB, S); UK subscription rules apply to contracts from **1 January 2027** (DMCC Act, S).
+   (§ 312k BGB, S); UK subscription rules apply to contracts from **1 January 2027** (DMCC Act, L).
 7. **New for `privacy.rights`:** UK organisations need a data protection complaints procedure since
    19 June 2026 (Data (Use and Access) Act 2025 s.103, S).
 8. **An age screen that only refuses is not enough for a service directed at children** (COPPA lets
@@ -47,7 +48,8 @@ the links live here, so a stale duty can be rechecked. This is not legal advice.
 | Report a breach to the authority within 72 h unless unlikely to risk anyone; document every breach | Art. 33(1), 33(5) | L (33(5): unofficial copy) |
 | Tell the people affected when the risk is high | Art. 34 | unofficial copy |
 | Record of processing; the under-250 exemption is lost when processing is not occasional | Art. 30 | L |
-| EU representative for non-EU controllers unless processing is occasional and low-risk | Art. 27 | L |
+| EU representative for controllers outside the EEA, unless processing is occasional and low-risk. A Norwegian operator needs none: the EEA Agreement (Protocol 1 para 8, Decision 154/2018) reads "Union" as the EEA. No authority found that says so outright | Art. 27 | L (text), U (Norway) |
+| UK representative for a controller with no UK establishment that offers its service to people there; the same exception, which running accounts hardly meets (the ICO's pages refused the fetch) | UK GDPR Art. 27 | L (text), U (accounts) |
 | Lawful bases; withdrawing consent as easy as giving it; access, correction, erasure, restriction, portability, objection (absolute for direct marketing); automated decisions | Arts. 6, 7(3), 15–18, 20–22 | unofficial copy (gdpr-info.eu) |
 | Extra identity proof only when there is real doubt | Art. 12(6) | unofficial copy |
 | Processor contract; impact assessment for high risk; transfers outside the EEA need adequacy or safeguards | Arts. 28, 35, 44–46 | unofficial copy |
@@ -62,7 +64,7 @@ the links live here, so a stale duty can be rechecked. This is not legal advice.
 | UK: analytics-only and appearance cookies exempt since 5 February 2026 (ours stays stricter) | Data (Use and Access) Act 2025 | S |
 | California wiretap suits over tracking continue (Penal Code § 631); from 2027 only the state may sue over "pen register" tracking | SB 690, signed 30 September 2026 | S |
 | California: honour opt-out signals and show they were processed (from 1 January 2026) | 11 CCR 7025 | S |
-| CCPA applies from $26,625,000 revenue (official), 100,000 consumers, or half of revenue from selling data | Cal. Civ. Code 1798.140 | L (revenue), S (rest) |
+| CCPA applies above $28,488,750 yearly revenue (2027–2028; $26,625,000 for 2025–2026; adjusted every two years), 100,000 consumers, or half of revenue from selling data | Cal. Civ. Code 1798.140; CPPA adjustment table | L (revenue), S (rest) |
 
 ## Email
 | Point | Source | Level |
@@ -85,10 +87,16 @@ the links live here, so a stale duty can be rechecked. This is not legal advice.
 | California: express consent to the renewal terms, click to cancel, annual reminder, free-trial conversions covered (from 1 July 2025) | Bus. & Prof. Code 17601–17602 (AB 2863) | S |
 | Germany: "Verträge hier kündigen" and "jetzt kündigen", a confirmation page, always available and easy to reach, immediate confirmation; otherwise cancel any time (read 2026-12-11) | § 312k BGB | L |
 | Germany: no sign-in needed to reach it (the section's text does not say so) | § 312k BGB | S |
+| Germany: the buttons are also required for a fixed term paid once that ends by itself, if something is supplied over the term; a one-off exchange stays outside | § 312k BGB; BGH 22 May 2025, I ZR 161/24 | L |
+| Germany: the confirmation page holds only the required fields and the button; an offer to stay may come before the cancel button is clicked | § 312k(2) BGB; BGH 16 July 2026, I ZR 200/25 | unofficial copy |
 | California: consent record kept 3 years or 1 year after the end; offer only beside a click-to-cancel; price change 7–30 days ahead (read 2026-12-11; leginfo and Justia refuse fetches) | AB 2863 | S |
 | Paddle (its own pages, 2026-12-11): consent box for California only; renewal reminders only where required and for terms of 180 days or more; portal and paddle.net cancelling; online withdrawal button for EU buyers | vendor pages | L |
 | France: online cancel button | Code de la consommation L215-1-1 | S |
-| UK: new subscription regime for contracts from 1 January 2027 | DMCC Act 2024 | S |
+| UK: subscription regime for contracts made from 1 January 2027 (older ones stay outside, renewals too); sellers outside the UK must comply | DMCC Act 2024 Part 4 Ch. 2; SI 2026/1365; government guidance | L |
+| UK: key terms together just before the order; a reminder before a trial or discount ends, about every six months on shorter plans, twice before a renewal of 12 months or more | DMCC Act ss. 256, 258–259; guidance | L |
+| UK: online exit without unnecessary steps; an end-of-contract notice within 24 hours of an online exit, three working days otherwise | DMCC Act ss. 260–261; guidance | L |
+| UK: 14 days to cancel from the start, and again after a trial or discount and after each renewal of 12 months or more, with a notice each time | DMCC Act ss. 264–266; SI 2026/1275 | L |
+| Whether Paddle sends the UK reminders and notices: not checked | — | U |
 
 ## Uploads and illegal content
 | Point | Source | Level |
@@ -109,7 +117,15 @@ the links live here, so a stale duty can be rechecked. This is not legal advice.
 - CAN-SPAM guide: <https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business>
 - CASL s.11: <https://laws-lois.justice.gc.ca/eng/acts/E-1.6/section-11.html>
 - RFC 8058: <https://www.rfc-editor.org/rfc/rfc8058>
-- § 312k BGB: <https://www.gesetze-im-internet.de/bgb/__312k.html>
+- § 312k BGB: <https://www.gesetze-im-internet.de/bgb/__312k.html>; I ZR 161/24:
+  <https://www.bundesgerichtshof.de/SharedDocs/Entscheidungen/DE/Zivilsenate/I_ZS/2024/I_ZR_161-24.pdf?__blob=publicationFile&v=1>;
+  I ZR 200/25: <https://datenbank.nwb.de/Dokument/1097995/>
+- UK subscriptions: <https://www.legislation.gov.uk/ukpga/2024/13/part/4/chapter/2>,
+  <https://www.legislation.gov.uk/uksi/2026/1365/made>, <https://www.legislation.gov.uk/uksi/2026/1275/made>,
+  <https://assets.publishing.service.gov.uk/media/6acf97da2de3184ccf8b814e/subscription-contracts-rules-guidance.pdf>
+- California amounts: <https://cppa.ca.gov/regulations/cpi_adjustment.html>
+- Representatives: <https://www.efta.int/sites/default/files/uploads/2026-04/32016R0679-consolidated.pdf>,
+  <https://www.legislation.gov.uk/eut/eea-agreement/attachment/1>, <https://www.legislation.gov.uk/eur/2016/679/article/27>
 - AB 2863 summaries: <https://fenwick.com/insights/publications/california-tightens-requirements-for-automatically-renewing-subscriptions>,
   <https://dwt.com/insights/2024/10/ab-2863-updates-california-automatic-renewal-law>
 - Paddle: <https://developer.paddle.com/changelog/2025/explicit-consent-negative-option/>,

@@ -7,7 +7,8 @@ Run after editing any reference file, and whenever a path the local overlay cite
 
 Checks (exit 1 on any failure, 0 otherwise):
   1. SKILL.md has YAML frontmatter with `name` and `description`, and stays inside the line budget.
-  2. Every reference file SKILL.md links exists and carries the skeleton headings (1, 2, 3, 4, 7).
+  2. Every reference file SKILL.md links exists and carries the headings 2, 3 and 7. compliance.md
+     also keeps a section 1, which holds the level letters other files cite.
   3. Every capability id in SKILL.md section 5 is defined in exactly ONE reference file's section 7,
      appears in the manifest template, and no reference defines an id SKILL.md does not list.
   4. Where the optional `local/` overlay is installed: every repository path it cites still exists.
@@ -51,8 +52,8 @@ ROW_ID_RE = re.compile(r"^\|\s*`([a-z]+\.[a-z0-9-]+)`\s*\|", re.M)
 PATH_RE = re.compile(r"`((?:%s)/[^`]+)`" % "|".join(PROJECTS)) if PROJECTS else None
 LOOSE_PATH_RE = re.compile(r"`((?:[A-Za-z0-9_.\-]+/)+[A-Za-z0-9_.\-]+\.(?:php|md|js|mjs|json|sh|sql|yml|htaccess))`")
 CRED_KEY_RE = re.compile(r"(KEY|SECRET|TOKEN|PASS|PASSWORD|BEARER)(_|$)")
-REQUIRED_HEADINGS = ("## 1.", "## 2.", "## 3.", "## 4.", "## 7.")
-OPTIONAL_HEADINGS = ("## 5.", "## 6.")
+REQUIRED_HEADINGS = ("## 2.", "## 3.", "## 7.")
+EXTRA_HEADINGS = {"compliance.md": ("## 1.",)}
 REQUIRED_ASSETS = (
     "platform-manifest.template.md",
     "AGENTS.template.md",
@@ -152,17 +153,12 @@ def check_reference_files(rep: Report, names: list[str]) -> dict[str, str]:
             continue
         text = read(path)
         texts[name] = text
-        if name == "reference-map.md":
-            rep.ok(f"references/{name} exists ({len(text.splitlines())} lines)")
-            continue
-        missing = [h for h in REQUIRED_HEADINGS if not re.search(rf"^{re.escape(h)}", text, re.M)]
+        required = EXTRA_HEADINGS.get(name, ()) + REQUIRED_HEADINGS
+        missing = [h for h in required if not re.search(rf"^{re.escape(h)}", text, re.M)]
         if missing:
-            rep.fail(f"references/{name}: missing skeleton headings {missing}")
+            rep.fail(f"references/{name}: missing headings {missing}")
         else:
-            rep.ok(f"references/{name}: skeleton headings present ({len(text.splitlines())} lines)")
-        for h in OPTIONAL_HEADINGS:
-            if not re.search(rf"^{re.escape(h)}", text, re.M):
-                rep.warn(f"references/{name}: no '{h}' section (allowed only if genuinely empty)")
+            rep.ok(f"references/{name}: headings present ({len(text.splitlines())} lines)")
     return texts
 
 
@@ -186,8 +182,6 @@ def check_ids(rep: Report, skill_text: str, ref_texts: dict[str, str]) -> None:
     areas = {cid.split(".", 1)[0] for cid in skill_ids}
     defined_in: dict[str, list[str]] = {}
     for name, text in ref_texts.items():
-        if name == "reference-map.md":
-            continue
         # A definition is a section-7 table ROW that starts with the id; a mention of another
         # capability inside a cell ("sends through `mail.transport`") is a cross-reference.
         for cid in set(ROW_ID_RE.findall(section(text, "## 7."))):

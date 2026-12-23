@@ -41,6 +41,15 @@ scanner blocks only on what breaks something. The documents are brought up to da
 the app can compact at any time; that was the owner's choice over a reminder in the mod. The mod's animation,
 toast and status line during a compaction went the same day (owner); it still says what a summary must keep.
 
+**The blueprints, same day (owner):** `asdev-blueprints` went from 390 to about 200 kB. Out went textbook security,
+SQL and PHP practice, reasoning and repetition, which the models bring themselves; what is left is the owner's decisions, the
+legal duties, real incidents, and the names and numbers projects share. The plan hoped for 150 kB; the legal
+tables, the billing rules and the wire formats could not go lower without losing one of those. Every capability id
+and every remaining invariant kept its number, because the projects' manifests and code comments cite them.
+Four decisions came with it: nobody acts on a user of equal or higher rank; new admins are made in the panel, at
+most at one's own rank; no cookie banner where only necessary cookies are set; email about tickets and
+notifications is on with an unsubscribe link in each, and marketing is off until chosen.
+
 ## Decisions that still hold
 
 **Agents**

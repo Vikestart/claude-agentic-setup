@@ -1,12 +1,3 @@
-# <Project> — Current task queue
+# <Project> — Tasks
 
-**Current as of <YYYY-MM-DD>.** The authoritative actionable queue for the active phase. Historical
-detail belongs in `reference/` and the dated archive.
-
-## Release state
-
-- Scaffolded by `asdev-blueprints` on <YYYY-MM-DD>. Nothing deployed yet.
-
-## Active tasks
-
-_None — no phase is active._
+The queue for the active phase; finished detail goes to `reference/archive/<YYYY-MM>/`. **No phase is active.**

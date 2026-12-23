@@ -113,7 +113,7 @@ class Instructions(unittest.TestCase):
         "agents/builder.md": 1.5, "agents/reviewer.md": 1.5, "agents/designer.md": 1.5,
         "skills/asdev-release/SKILL.md": 4,
         "skills/asdev-web-audit/SKILL.md": 4,
-        "skills/asdev-blueprints/SKILL.md": 20,
+        "skills/asdev-blueprints/SKILL.md": 15,
     }
 
     def test_they_stay_short(self):
