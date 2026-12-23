@@ -23,10 +23,6 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 
 ## Questions waiting for you
 
-- [ ] May Claude take a small fix you asked for all the way to production once it is checked, without asking again?
-  The old rules said yes; the new ones only say it for an approved plan. Recommended: yes, as before, with
-  sensitive changes still needing your yes first.
-
 ## Screens to check
 
 - [ ] Dashboard: the "No list here" line under the projects names the ones without a list (8 folders on

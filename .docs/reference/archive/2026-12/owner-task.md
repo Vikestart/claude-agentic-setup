@@ -35,3 +35,9 @@
 ## 2026-12-23 — dropped by the owner
 
 - [ ] Paste the lean-trial block ([setup-audit](setup-audit.md), part B) into the Tilspire chat, or drop the trial.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] May Claude take a small fix you asked for all the way to production once it is checked, without asking again?
+  The old rules said yes; the new ones only say it for an approved plan. Recommended: yes, as before, with
+  sensitive changes still needing your yes first.

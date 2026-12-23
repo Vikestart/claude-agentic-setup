@@ -22,6 +22,8 @@
 - `main` is production and `staging` is development; merging into `main` deploys at once. Never push
   straight to `main` (the setup repo excepted), and make no other branches unless I ask. Releases
   follow the `asdev-release` skill.
+- A small fix I ask for goes on to production once it is checked, without asking me again. A sensitive
+  change (the list under "Working with me") still needs my yes first.
 
 # Project files
 - `.docs/` holds the plan, `roadmap.md`, `reference/` (decisions with their reasons) and `brain/`

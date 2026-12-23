@@ -20,6 +20,7 @@ FYI from the setup chat (2026-12-23): the owner had the setup cut down. This hol
 rules in your context say.
 - You decide how to work. Stop for the owner's yes only before a large change, or one to the database schema,
   live data, sign-in, payments or deletion of user data. A yes to a plan covers staging and production.
+- A small fix the owner asks for goes on to production once it is checked, without asking again.
 - Agents: `builder` (Sonnet), `reviewer` and `designer` (both Opus). Start them yourself when it pays, 10 at
   once at most. The old names (opus-..., sonnet-..., fable-...) are gone: use the role instead. If a role is not
   offered in this chat yet, use general-purpose with that model.
