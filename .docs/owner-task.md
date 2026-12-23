@@ -20,6 +20,7 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 - [ ] Correct the `autoMode` part of `~/.claude/settings.json`: `Vikestart/nebulingo` is now `Nebulingo-App/nebulingo`, and
   `Framvis/framvis` and `Tilspire/tilspire` are missing. Keep the rule about pushes to `main`. It decides what auto mode
   trusts, so it is yours to change.
+- [ ] Move to the new laptop with [the moving list](new-laptop.md). Start by telling the setup chat "I'm moving now".
 
 ## Questions waiting for you
 

@@ -14,10 +14,10 @@ their measurements are at the tag `before-simplify`.
    they grow again, the automatic limit comes back. A first look at four chats:
    [cut-check-2026-12-23](reference/cut-check-2026-12-23.md).
 
-2. **The owner's move to another laptop (planned for the week of 2026-12-23).** Git does not carry these, so they are copied
-   before the old PC is wiped: `settings.json`, `CLAUDE.personal.md`, the `local/` folders of the blueprints and web-audit
-   skills, chat transcripts (`~/.claude/projects/`; packed files arrive unpacked), each project's `.env` and local databases,
-   and commits not pushed (this repo's local `builder` commit; Tilspire had 44 and Nebulingo 3 on 2026-12-23).
+2. **The owner's move to another laptop (planned for the week of 2026-12-23).** The steps are in
+   [new-laptop](new-laptop.md): `C:\xampp` and `~/.claude` are copied whole to the same paths, because git carries neither
+   the `.env` files, media, signing keys and databases nor the chats and private settings. When the owner says "I'm moving
+   now", the setup chat asks the project chats to commit and push, dumps the databases and notes each project's state.
    On the new laptop, look at a weekly Windows task that packs transcripts unused for a week (owner: not on this PC).
 
 ## Waiting on others
