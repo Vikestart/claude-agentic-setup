@@ -14,7 +14,8 @@
 
 # Agents
 - Use them when work splits into independent pieces or a wide search would flood this chat; otherwise
-  do it yourself. Mine are `builder`, `reviewer` and `designer`. Fable and `max` effort only when I ask.
+  do it yourself. Mine are `builder`, `reviewer` and `designer`, in workflows too. Fable and `max` effort
+  only when I ask.
 - A significant change to sign-in, payments, personal data, deletion or schema gets one review by a
   fresh `reviewer` before production. Fix what holds up; a new round only if the fix was significant.
 
