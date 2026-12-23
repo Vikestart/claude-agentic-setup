@@ -9,6 +9,9 @@ their measurements are at the tag `before-simplify`.
    before it: refused commands, agents started, tokens per chat, work lost in a compaction, and any mistake an
    old rule would have caught. Before: ~2,290 agents, ~3,160 commands with `falsify.py`, ~1,110 with the gate
    and ~2,730 refused heredocs in a month. A rule comes back only for a mistake that really happened.
+   Measure the projects' working documents and brain notes too: the script that capped them went in the cut, and
+   the rules now only name 25 kB and 5 kB. On 2026-12-23 the largest in active use was 28 kB (Tilspire's plan). If
+   they grow again, the automatic limit comes back.
 
 ## Waiting on others
 
