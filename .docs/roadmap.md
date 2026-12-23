@@ -11,7 +11,14 @@ their measurements are at the tag `before-simplify`.
    and ~2,730 refused heredocs in a month. A rule comes back only for a mistake that really happened.
    Measure the projects' working documents and brain notes too: the script that capped them went in the cut, and
    the rules now only name 25 kB and 5 kB. On 2026-12-23 the largest in active use was 28 kB (Tilspire's plan). If
-   they grow again, the automatic limit comes back.
+   they grow again, the automatic limit comes back. A first look at four chats:
+   [cut-check-2026-12-23](reference/cut-check-2026-12-23.md).
+
+2. **The owner's move to another laptop (planned for the week of 2026-12-23).** Git does not carry these, so they are copied
+   before the old PC is wiped: `settings.json`, `CLAUDE.personal.md`, the `local/` folders of the blueprints and web-audit
+   skills, chat transcripts (`~/.claude/projects/`; packed files arrive unpacked), each project's `.env` and local databases,
+   and commits not pushed (this repo's local `builder` commit; Tilspire had 44 and Nebulingo 3 on 2026-12-23).
+   On the new laptop, look at a weekly Windows task that packs transcripts unused for a week (owner: not on this PC).
 
 ## Waiting on others
 
@@ -31,8 +38,10 @@ their measurements are at the tag `before-simplify`.
 - **Smaller start-up.** After a compaction about 72k of the ~83k tokens left were fixed start-up text (measured
   2026-10-16: app tools 37k, connector and plugin tools 18.5k, skill list 8k). Switching off plugins and
   connectors the owner does not use is the largest saving left.
-- **Transcripts on disk:** 29.6 GB, one chat at 12 GB (2026-12-23). The app writes the same entries many times
-  over. It costs disk space, not tokens.
+- **Transcripts on disk:** 34 GB, one chat at 12 GB (2026-12-23). The app writes the same entries many times
+  over. It costs disk space, not tokens. The 70 large ones untouched for a week (19 GB) were packed that day with
+  `compact /c /exe:lzx`, each checked to have the same content afterwards. If the disk fills again, do that first; then look at
+  the projects' test leftovers (Nebulingo's test databases, Tilspire's scratch folders).
 - **The owner's dashboard inside Xampp Pulse**: on hold (owner, 2026-12-12). Recommended then: a tile with each
   project's open count and a button that opens the dashboard; no embed and no rebuild, for security.
 - **A code graph beside the brain** (Graphify, owner 2026-11-17): a new package, so the owner's call.

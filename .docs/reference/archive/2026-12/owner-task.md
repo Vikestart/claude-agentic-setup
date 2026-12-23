@@ -41,3 +41,55 @@
 - [x] May Claude take a small fix you asked for all the way to production once it is checked, without asking again?
   The old rules said yes; the new ones only say it for an approved plan. Recommended: yes, as before, with
   sensitive changes still needing your yes first.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] Paste the other 2026-12-23 notes (same file) into the running project chats: one for all, plus an extra one
+  each for Nebulingo, Tilspire and Framvis.
+
+## 2026-12-23 — dropped by the owner
+
+- [ ] Send your partner the first of the [2026-12-23 notes](reference/chat-notes-2026-12-23.md) before she next pulls
+  the setup: the pull can replace an agent file of hers without asking.
+
+## 2026-12-23 — dropped by the owner
+
+- [ ] Paste the [2026-12-13 notes](reference/chat-notes-2026-12-13.md): the first into each project chat, the
+  second into Nebulingo.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] Yes or no to trimming the blueprints: the [plan](implementation_plan.md) has the list of what goes and stays,
+  and four small decisions with my recommendation.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] **May a deletion a user asked for run without the lawyer step?** Today the nightly clean-up job deletes nothing
+  until a lawyer has read the retention periods, and that includes accounts whose 14 days are up. Recommended: yes,
+  after one supervised dry run. The user asked for it, and the law gives about a month.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] **Should referral credit count for someone who already pays?** Today the free month starts at once, so it passes
+  while they are paying anyway. Recommended: yes, it starts when their paid period ends.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] **May an admin delete mail in the support mailbox view?** The blueprints say no; you allowed it in Nebulingo on
+  2026-08-23, where Delete moves the message to Trash. Recommended: yes, the same for all projects.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] Paste the second 2026-12-23 notes (bottom of [the same file](reference/chat-notes-2026-12-23.md)): one for every
+  running project chat, plus one each for Nebulingo and Framvis about shortening their `AGENTS.md`.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] Paste the third 2026-12-23 notes (bottom of [the same file](reference/chat-notes-2026-12-23.md)): one for every
+  running project chat, plus one each for Tilspire and Nebulingo.
+
+## 2026-12-23 — done, confirmed by the owner
+
+- [x] The disk is nearly full (about 4 GB free on 2026-12-23). Yes or no to: pack old chat transcripts (~12 GB); delete the
+  unused Android phone emulator (15 GB); delete the old MariaDB 11.8.8 and the older of two database dumps (6.5 GB); let the
+  Nebulingo and Tilspire chats clear their own test leftovers (up to 11 GB); delete the Codex and Puppeteer caches (2 GB).

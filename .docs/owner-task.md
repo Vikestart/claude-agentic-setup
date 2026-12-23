@@ -11,15 +11,15 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 - [ ] The PC blue-screens (8 times since 2026-11-08, twice on 2026-12-13, five different stop codes: memory or a
   driver). Copy `C:\Windows\Minidump` to `Documents\crashdumps` from an administrator PowerShell so the chat can
   read it, and run the memory test above on Extended overnight.
-- [ ] Paste the [2026-12-13 notes](reference/chat-notes-2026-12-13.md): the first into each project chat, the
-  second into Nebulingo.
-- [ ] Send your partner the first of the [2026-12-23 notes](reference/chat-notes-2026-12-23.md) before she next pulls
-  the setup: the pull can replace an agent file of hers without asking.
-- [ ] Paste the other 2026-12-23 notes (same file) into the running project chats: one for all, plus an extra one
-  each for Nebulingo, Tilspire and Framvis.
 - [ ] Restart the Claude app once, so every open chat runs the smaller mod.
 - [ ] Restart the dashboard so it runs the new code: close the minimised "Owner tasks" window, then open the
   shortcut again.
+- [ ] Put `builder` back on Sonnet after this week (from 2026-12-28): change `model: opus` to `model: sonnet` in
+  `agents/builder.md`, or tell the setup chat to do it. Open chats follow after an app restart.
+  **New date (owner, 2026-12-23): 2027-01-04**, because the double usage lasts through 2027-01-03.
+- [ ] Correct the `autoMode` part of `~/.claude/settings.json`: `Vikestart/nebulingo` is now `Nebulingo-App/nebulingo`, and
+  `Framvis/framvis` and `Tilspire/tilspire` are missing. Keep the rule about pushes to `main`. It decides what auto mode
+  trusts, so it is yours to change.
 
 ## Questions waiting for you
 
@@ -41,3 +41,5 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 - [ ] A lawyer's read, a US DMCA agent, an EU DSA representative, and whether CSAM reporting applies.
 - [ ] A lawyer's read of two billing defaults you agreed to: the signed-out cancel page applies at the period's end
   with an undo email, and a monthly plan sends its own yearly reminder to California buyers.
+- [ ] A representative in the UK (UK GDPR Art. 27), for each project that offers its service to people there. Norway
+  needs none for the EU.
