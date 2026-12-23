@@ -1,12 +1,5 @@
 [
   {
-    "name": "a missing import crashes without the guard's message",
-    "file": "skills/asdev-web-audit/scripts/sync_agents_md.py",
-    "old": "        if not target.is_file():\n            hint",
-    "new": "        if False:\n            hint",
-    "expect": "no guard message, got FileNotFoundError"
-  },
-  {
     "name": "pre-commit stops recognising GitHub tokens",
     "file": "install/precommit.py",
     "old": "(\"GitHub token\", r\"",
@@ -42,13 +35,6 @@
     "expect": "0 != 1 : link  agents -> repo"
   },
   {
-    "name": "harness_parity finds ~/.claude from its resolved path again",
-    "file": "skills/asdev-web-audit/scripts/harness_parity.py",
-    "old": "HOME_ROOT = Path.home() / \".claude\"",
-    "new": "HOME_ROOT = Path(__file__).resolve().parent.parent.parent.parent",
-    "expect": "harness_parity looks in the wrong home"
-  },
-  {
     "name": "security_audit exempts its own folder by path spelling again (script side)",
     "file": "skills/asdev-web-audit/scripts/security_audit.py",
     "old": "SELF_DIR = os.path.dirname(os.path.realpath(__file__))",
@@ -82,19 +68,5 @@
     "old": "                raise Stop(f'A shared hook must run",
     "new": "                continue; Stop(f'A shared hook must run",
     "expect": "unreadable hook form was not refused"
-  },
-  {
-    "name": "an executor regains the Agent tool",
-    "file": "agents/opus-medium-executor.md",
-    "old": "tools: Bash, Read,",
-    "new": "tools: Agent, Bash, Read,",
-    "expect": "an agent keeps the Agent tool"
-  },
-  {
-    "name": "an executor gains the Agent tool by its legacy name",
-    "file": "agents/sonnet-medium-executor.md",
-    "old": "tools: Bash, Read,",
-    "new": "tools: Task, Bash, Read,",
-    "expect": "an agent keeps the Agent tool"
   }
 ]

@@ -5,112 +5,62 @@ description: The capability inventory a web project should have — tiered contr
 
 # Platform Blueprint
 
-*Plain markdown — any AI coding agent can read it; nothing depends on a particular harness.*
-
-Three sibling projects each re-derived the same platform independently — three TOTP implementations,
-three migrators, three mailers — and each learned invariants the others never heard about. This skill
-is the layer they converged on, written down once: **what must exist, by when, and with which
-guarantees.** It does not hold code. Each capability is a *contract* (architecture-agnostic data,
-surfaces, behaviour) plus *invariants* (the rule and the incident that produced it), and — where the
-optional `local/` overlay is installed — a *pointer* into one team's own repositories.
-
-**What this skill owns vs. what it links to.** Code idiom and per-project cheat sheets are the
-`asdev-conventions` skill — run its context router before writing code. Deterministic checks are the
-`asdev-web-audit` skill. Planning gates, the `.docs/` workflow, git/deploy topology and orchestration are the
-global instructions. Domain logic is each project's `AGENTS.md`. This skill never restates those;
-when they conflict with a reference file here, the more specific project file wins and the reference
-file needs a fix (§6).
+What a project must have, by when, and with which guarantees. Each capability has a contract, its
+invariants and a definition of done in one reference file. There is no code here; where the optional
+`local/` overlay is installed, `local/reference-map.md` and `local/pointers/` name working examples in
+the owner's own projects. Where a project's `AGENTS.md` differs, the project wins.
 
 ## 1. Which mode you are in
 
-Decide once, say which, then follow that procedure.
-
-| You are… | Mode | Output |
-|---|---|---|
-| starting a project that does not exist yet | **Scaffold** (§2) | Tier 0 in place + first manifest |
-| asked what a project lacks / whether it is ready / to compare it to the standard | **Audit** (§3) | a refreshed manifest + a gap report; no building |
-| about to build or change any capability in the inventory (§5) | **Build** (§4) | the capability, its tests, one manifest row updated |
-
-A request can chain modes (audit → build the top gap) but each mode finishes and reports before the
-next starts; the owner decides what gets built. Proportionality applies throughout: an audit is a
-read, not a build; a Tier-3 capability the project has marked `n/a` is not "missing".
+Scaffold a new project (§2), audit an existing one (§3), or build a capability (§4). An audit does not
+build: the owner decides what comes next.
 
 ## 2. Scaffold
 
-1. **Ask what is not derivable, once, as one question:** project name and domain, what it is (one
-   paragraph), and the Tier-3 profile — billing, referrals, gamification, teams, SSO, email
-   administration, PWA — and, inside the machine API, whether machine-generated content is part of
-   the product (`mapi.work`, `mapi.test-accounts` and the write half of `mapi.openapi-clients` apply
-   only then; the read + schema half is assumed). Everything else in Tiers 0–2 is assumed yes; a
-   project that genuinely lacks a Tier 1–2 capability records `n/a` with a reason rather than
-   skipping it.
-2. **Pick the idiom** from `asdev-conventions/references/projects.md`. Default for a new SaaS:
-   a REST front-controller with PDO — the newer, stricter of the idioms there. Never mix idioms.
-3. **Lay down the files** from `assets/`: `env.example.template` → `.env.example` (then `.env`, never
-   committed); `AGENTS.template.md` → `AGENTS.md` and `CLAUDE.template.md` → `CLAUDE.md` (pointer
-   only); `docs-skeleton/*` → `.docs/`; `platform-manifest.template.md` →
-   `.docs/reference/platform-manifest.md`; `htaccess-deny.snippet` → the project's `.htaccess`, with
-   the directory list adapted; `auditignore.template` → `.auditignore`; `audit-baseline.template.json`
-   → `.audit-baseline.json`; `pre-commit.template.sh` → `.git/hooks/pre-commit` (executable; it
-   delegates to the one canonical `asdev-web-audit` copy — verify with `harness_parity.py`);
-   `ci-workflow.template.yml` → `.github/workflows/ci.yml`, replacing every `<PLACEHOLDER>`. Add
-   `.gitignore` (`.env`, `.claude/`, `.aiexclude`, `.tmp/`, runtime dirs).
-4. **Build Tier 0** by reading [references/foundation.md](references/foundation.md) and implementing
-   each `env.*`, `docs.*`, `http.*`, `release.*`, `db.*`, `test.*`, `ops.*`, `mail.*` row in the chosen
-   idiom. The secrets test and the health endpoint are not optional; the staging lock and the
-   server-level deny are **owner actions** — write them into `.docs/owner-task.md`.
-5. **Git:** `main` (production) and `staging` (the single shared development branch); first commit on
-   `staging`. Deploy keys, webhooks and vhosts are owner actions.
-6. **Write the manifest:** Tier 0 `done` (or `partial` with what is left), Tiers 1–2 `todo`, Tier 3
-   per the profile. Fill the Tier-3 profile line and the idiom line.
-7. **Stop.** Report the manifest and the owner actions. Tier ≥ 1 is built on request, capability by
-   capability, in Build mode — not as part of the scaffold.
+1. **Ask once for what you cannot work out:** name, domain, what the product is, which Tier-3 areas
+   apply (billing, referrals, gamification, teams, SSO, email administration, PWA), and whether
+   machine-generated content is part of it (`mapi.work`, `mapi.test-accounts` and the write half of
+   `mapi.openapi-clients` apply only then). Tiers 0–2 are assumed; one that truly does not apply is
+   recorded as `n/a` with a reason.
+2. **Idiom:** a REST front controller with PDO, unless the owner says otherwise. Never mix idioms.
+3. **Copy from `assets/`:** `env.example.template` → `.env.example`; `AGENTS.template.md` →
+   `AGENTS.md`; `CLAUDE.template.md` → `CLAUDE.md`; `docs-skeleton/*` → `.docs/`;
+   `platform-manifest.template.md` → `.docs/reference/platform-manifest.md`; `htaccess-deny.snippet` →
+   `.htaccess` (adapt the directory list); `auditignore.template` → `.auditignore`;
+   `audit-baseline.template.json` → `.audit-baseline.json`; `pre-commit.template.sh` →
+   `.git/hooks/pre-commit` (executable); `ci-workflow.template.yml` → `.github/workflows/ci.yml` (fill
+   every `<PLACEHOLDER>`). Add a `.gitignore` (`.env`, `.claude/`, `.aiexclude`, `.tmp/`, runtime
+   directories).
+4. **Build Tier 0** from [references/foundation.md](references/foundation.md). The secrets test and the
+   health endpoint are not optional. The staging lock, server-level deny, deploy keys, webhooks and
+   vhosts are the owner's: put them in `.docs/owner-task.md`.
+5. **Git:** `main` and `staging`, with the first commit on `staging`.
+6. **Fill the manifest**, report it with the owner's actions, and stop. Higher tiers are built on request.
 
 ## 3. Audit
 
-1. Read the project's `AGENTS.md`, its `.docs/reference/` index, and the existing manifest if any.
-2. For every id in §5, open the matching reference file's **§7 "definition of done"** and check the
-   project against it — by reading the code the pointer names, not by trusting a doc. `grep -l` for
-   the mechanism (a table, a route, a runner, a test) is the cheap first check; read when it hits.
-3. Classify each row: `done` · `partial` (say what is missing) · `todo` · `deferred` (why, and what
-   changes the decision) · `n/a` (why). Note the reference the project would port from.
-4. Rewrite `.docs/reference/platform-manifest.md` in full (this skill writes it, no script does) and
-   append an "Audit history" line. Create it if absent — an existing project gets the same file. One
-   split for size keeps that file as the index, rows in `platform-manifest/`: rewrite both.
-5. Write the report **into the project**, as `.docs/reference/platform-audit-<YYYY-MM-DD>.md`, and
-   link it from the manifest's Audit-history row: per tier, what blocks the next tier, the
-   highest-value gaps with their pointers, and every invariant from §6 the code contradicts — each a
-   defect with file:line. The report is the evidence behind the manifest and lives beside it, never
-   in a skill workspace or only in chat: a later session, another harness or another machine must
-   find it by convention. When a new audit lands, move the previous report to
-   `.docs/reference/archive/<YYYY-MM>/` per the global `.docs/` rotation rule. Do not build.
+1. Check every id in §5 against §7 ("definition of done") of its reference file, by reading the code
+   rather than the project's docs.
+2. Mark each row `done`, `partial` (what is missing), `todo`, `deferred` (why) or `n/a` (why).
+3. Rewrite `.docs/reference/platform-manifest.md` with an "Audit history" line. If it is split, that
+   file stays the index and the rows live in `platform-manifest/`.
+4. Write `.docs/reference/platform-audit-<YYYY-MM-DD>.md` and link it from that line: what blocks each
+   tier, the most valuable gaps, and every §6 invariant the code breaks, with file and line. Move the
+   previous report to `.docs/reference/archive/<YYYY-MM>/`.
 
 ## 4. Build
 
-1. Name the capability id(s). Read the matching reference file — §2 contract, §3 invariants, §4
-   pointer, §5 decisions. Where the optional `local/` overlay is installed, `local/reference-map.md`
-   and `local/pointers/<name>.md` add the author's own port-from paths and preserve lists; without it,
-   build from the contract and the invariants. Read the project's `AGENTS.md` and run the
-   `asdev-conventions` router for idiom.
-2. Open the reference implementation and port it **in the project's idiom, preserving the named
-   invariants** — not by copying files. The "what NOT to copy" list in §4 of each reference names the
-   project-specific coupling to leave behind.
-3. Every invariant that can be checked gets a test; the global falsification rule applies (each new
-   guard shown RED once, for the right reason). Sensitive capabilities — auth, secrets, payments,
-   deletion, machine credentials — follow the global rule on model tier and detached review.
-4. If the change touches logging, retention, export or a provider: update the policy pages in the
-   same phase (`legal.reconciliation`). If it adds a system a future session must understand before
-   touching: add a `.docs/reference/<area>.md` and a line in `AGENTS.md`'s deep-reference map.
-5. Update the manifest row (status, ported-from, decisions). **If the project has no
-   `.docs/reference/platform-manifest.md` yet** — every existing project started before this skill —
-   create it from `assets/platform-manifest.template.md` with the row you built filled in and a
-   header line "partial: only the rows marked are attested; run the skill's Audit mode for the rest";
-   every other row stays `todo`. A row you can attest in passing (you read the code) may be filled,
-   but never guess — an unaudited `done` is worse than an honest `todo`. Add the manifest to
-   `AGENTS.md`'s deep-reference map in the same change. A capability with no reference
-   implementation (§5 marks them) is built from its design brief in §6 of the reference file and
-   **becomes the reference**: when it ships, record its paths in the `local/` overlay and promote the
-   brief to a pointer (see §7).
+1. Read the reference file (§2 contract, §3 invariants, §4 what not to copy, §5 decisions) and the
+   overlay's pointer, if there is one.
+2. Port it in the project's own idiom and keep the invariants; don't copy files across. Each invariant
+   that can be checked gets a test.
+3. A change to logging, retention, export or a provider updates the policy pages in the same phase
+   (`legal.reconciliation`).
+4. Update the manifest row. If the project has no manifest, create it from the template, marked
+   "partial: only the rows marked are attested", and leave what you have not checked as `todo`: an
+   unchecked `done` is worse than an honest `todo`.
+5. A capability with only a design brief (§6 of its reference file) becomes the reference once it
+   ships: record its paths in the overlay (§8).
 
 ## 5. The inventory
 
@@ -246,42 +196,18 @@ first thing an audit checks the code against:
 
 ## 7. Decisions already taken (defaults — the owner overrides per project)
 
-- **SSO** is Tier 3 until the first project builds it; `identity.md` §6 is the brief.
-- **Email administration** is a live mailbox view over a dependency-free IMAP/SMTP-over-TLS client:
-  store nothing, no delete, no ticket conversion — decided after measuring that the mail host offered
-  IMAP and authenticated SMTP but the PHP `imap` extension was unavailable and a package was not an
-  option. Shipped twice on that shape; `support.md` §6 has the contract. Folder handling is the one
-  open variant — fix a small set, or make the list configurable — but neither speaks `LIST`.
-- **Idiom for a new project:** REST front controller + PDO — the newer, stricter idiom.
-- **Service worker:** a decision, not a default — a PWA needs one; a project with no offline story is
-  right to record that it deliberately has none.
-- **The conformance checker** for a project is a future `asdev-web-audit` scanner (one scanner copy); this
-  skill ships only its own `scripts/self_test.py`.
+- **Email administration** is a live mailbox view over a dependency-free IMAP/SMTP client: store
+  nothing, no delete, no ticket conversion (`support.md` §6).
 
 ## 8. Maintaining this skill
 
-- `python scripts/self_test.py` — every id in §5 is defined in exactly one reference §7 and present in
-  the manifest template, the skeleton headings are intact, the assets are present, and the env
-  template holds no populated credential. Where the optional `local/` overlay is installed it also
-  verifies that every repository path the overlay cites still exists (`--projects-root` says where to
-  look). It checks that pointers *exist*, not that they are right. Run it after editing any reference,
-  and whenever a pointed-to file moves.
-- **Editing the frontmatter description:** keep it under ~1,500 characters, and read
-  [MAINTENANCE.md](MAINTENANCE.md) first: when to re-run the trigger probe, its baseline, and three
-  measurement traps.
-- **The skill is self-contained; project paths are examples, never dependencies.** Everything needed
-  to scaffold, audit or build — every contract, invariant, procedure and template — lives in this
-  directory and must be usable with no project open. The paths in §4 of each reference and in
-  the `local/` overlay mean *"a working example of this lives here"*; a missing one costs a reader an
-  example, never the contract. So: never cite an untracked or temporary document, an external URL or
-  a GitHub repository. When a project's own doc holds knowledge the skill needs, **distil it into the
-  relevant reference and ship any file as an asset** rather than linking it — a CI runbook cited this
-  way in 2026-08 had vanished three days later, which is the failure mode. If you catch yourself
-  writing "see <project> for how to do X", X belongs in a reference or an asset.
-- **Adding a capability:** give it an id (`area.name`), a tier, one line in §5, a row in
-  `assets/platform-manifest.template.md`, and a §7 row plus contract in exactly one reference file.
-- **Promoting a brief to a pointer:** when a project ships a §6 capability, add its paths to
-  `local/reference-map.md`, rewrite that capability's overlay pointer with the preserve list, and drop the
-  "no reference implementation" marker here and in the manifest template.
-- **A project contradicts a reference file:** the code is the evidence. Fix the reference (or record
-  the project's deviation as a §5 decision) in the same session — a stale pointer is worse than none.
+- Run `python scripts/self_test.py` after editing a reference file, or when a file the overlay points
+  to moves. It checks that pointers exist, not that they are right.
+- **Everything needed lives in this folder;** project paths are examples. Never cite a temporary
+  document, an external URL or a repository: put the knowledge in a reference file or an asset.
+- **A new capability** gets an id (`area.name`), a line in §5, a row in
+  `assets/platform-manifest.template.md`, and its contract and §7 row in one reference file.
+- **A brief that shipped:** add its paths to `local/reference-map.md` and `local/pointers/`, and drop
+  the "design brief only" marker here and in the manifest template.
+- **When a project contradicts a reference file,** the code is the evidence: fix the reference file.
+- Before changing the description above, read [MAINTENANCE.md](MAINTENANCE.md).

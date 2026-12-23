@@ -4,7 +4,7 @@ expect: FAIL: test_every_test_file_runs
 <<<<<<< OLD
     suites = sorted([*AUDIT.glob("test_*.py"), *(HOME / "hooks").glob("test_*.py")])
 ======= NEW
-    suites = [AUDIT / "test_doc_budget.py"]
+    suites = [AUDIT / "test_brain.py"]
 >>>>>>> END
 
 name: a falsify spec is listed instead of found

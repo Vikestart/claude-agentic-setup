@@ -6,10 +6,9 @@ __pycache__/
 
 # Only the in-house definitions and hooks are shared; a person's own sit here untracked.
 agents/*
-!agents/opus-*.md
-!agents/fable-*.md
-!agents/sonnet-*.md
-!agents/haiku-*.md
+!agents/builder.md
+!agents/reviewer.md
+!agents/designer.md
 hooks/*
 !hooks/guard_credentials.py
 !hooks/test_guard_credentials.py

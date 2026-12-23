@@ -376,7 +376,7 @@ class Report:
     """Collects findings and prints them compactly.
 
     `advisory=True` marks a tool whose findings need human judgement (unused
-    CSS, file size, documentation hygiene) rather than blocking the gate.
+    CSS, third-party requests) rather than blocking the gate.
     """
 
     def __init__(self, tool: str, advisory: bool = False):

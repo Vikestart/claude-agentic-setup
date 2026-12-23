@@ -6,9 +6,8 @@ metadata:
 ---
 
 Since 2026-08-30 the skills can be handed to another developer without a second, cleaned-up copy.
-Anything under a skill's `local/` folder is the author's own inventory: git-ignored, never committed,
-left out of `share_bundle.py`'s zip. Every skill must still work without it (SKILL.md reads an overlay
-"if present"). How the bundle is built: [setup-repo](../reference/setup-repo.md), "The share bundle".
+Anything under a skill's `local/` folder is the author's own inventory: git-ignored and never committed.
+Every skill must still work without it (SKILL.md reads an overlay "if present").
 
 **What moves to `local/`:** a *live defect*, a weakness still unfixed in a named running system, and
 the paths that point into a project. A *pattern lesson* stays in the shared half: the incident's force

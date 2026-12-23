@@ -1,6 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine, Register, SessionRateLimit } from 'claude-code'
-import { asTimes, CACHE_STORE, CACHE_TTL, compactFrom } from './compaction'
+import { asTimes, CACHE_STORE, CACHE_TTL } from './compaction'
 import { fromStore, toStore } from './store'
 
 // Compaction lands about 33k below the window (measured 2026-10-01, main chats and agents alike).
@@ -394,10 +394,10 @@ function sections(used: number, cuts: number[]): string {
   const c = 2 * Math.PI * 7, gap = 1.4
   const ends = [0, ...cuts.filter(f => f > 0 && f < 1), 1]
   const at = ends.slice(1).findIndex(f => used < f)
-  const fill = [GREEN, '#e0b02a', RED][Math.min(2, at < 0 ? ends.length - 2 : at)]
+  const fill = [GREEN, RED][Math.min(1, at < 0 ? ends.length - 2 : at)]
   const arc = (from: number, to: number, colour: string) => (to - from) * c > gap
     ? `<circle cx="9" cy="9" r="7" stroke="${colour}" stroke-dasharray="${((to - from) * c - gap).toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-(from * c + gap / 2)).toFixed(2)}"/>` : ''
-  const parts = ends.slice(1).map((to, i) => arc(ends[i], to, ['#8884', '#e0b02a55', '#d9534f55'][Math.min(2, i)])
+  const parts = ends.slice(1).map((to, i) => arc(ends[i], to, ['#8884', '#d9534f55'][Math.min(1, i)])
     + arc(ends[i], Math.min(to, used), fill)).join('')
   return '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">'
     + `<g transform="rotate(-90 9 9)" fill="none" stroke-width="3">${parts}</g></svg>`
@@ -610,7 +610,6 @@ export const register: Register = on => {
     const setting = settings?.autoCompactWindow
     const limit = context ? Math.min(context.window, setting ?? context.window) : 0
     const compactAt = limit - COMPACT_MARGIN
-    const firstAt = limit ? await compactFrom($) : 0
     const usd = cost ? `$${cost.usd.toFixed(2)}` : ''
 
     // A percentage keeps the band on one row; the tokens are in the hover card (owner, 2026-10-05).
@@ -621,16 +620,16 @@ export const register: Register = on => {
       // A ring split where it compacts, in place of the label and bar (owner's pick, 2026-10-27).
       round: true,
       used: limit ? (fill ?? 0) / limit : 0,
-      ticks: limit ? [{ at: firstAt / limit, faint: true }, { at: compactAt / limit }] : [],
+      ticks: limit ? [{ at: compactAt / limit }] : [],
       value: shown,
-      // Kept short: a long line wraps the band onto an extra row (owner, 2026-10-02). The ticks show
-      // where the mod first asks for a compaction and where the engine compacts; the alt text names them.
+      // Kept short: a long line wraps the band onto an extra row (owner, 2026-10-02). The tick shows
+      // where the engine compacts; the alt text names it.
       detail: shown + (usd ? ` · ${usd}` : ''),
-      alt: limit ? `compacts at a checkpoint from ${k(firstAt)}, by itself ~${k(compactAt)}` : 'loading',
+      alt: limit ? `compacts by itself at ~${k(compactAt)}` : 'loading',
       tip: !limit ? 'Waiting for the first reply'
         : `${fill === undefined ? 'Unknown until the next reply'
           : `${tokens === undefined ? '~' : ''}${k(fill)} of ${k(limit)} tokens used${tokens === undefined ? ' (estimated until the next reply)' : ''}`}`
-          + ` · first gap ${k(firstAt)}: compacts at the next planned checkpoint · second gap ~${k(compactAt)}: compacts by itself`,
+          + ` · compacts by itself at ~${k(compactAt)}, the gap in the ring`,
       old: !limit,
     }, ...months]
 

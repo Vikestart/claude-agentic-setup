@@ -15,8 +15,8 @@
 [6 Gaps and design briefs](#6-gaps-and-design-briefs) · [7 Manifest rows](#7-manifest-rows)
 
 Section 2 states the rules; **section 3 says why**, with the incident behind each — read both.
-`asdev-conventions` owns HOW code is written, `asdev-web-audit` the scanners, the global `CLAUDE.md` planning
-gates / `.docs/` layout / git / orchestration. Identity, admin RBAC and privacy/deletion have their own
+`asdev-conventions` owns HOW code is written, `asdev-web-audit` the scanners, the global `CLAUDE.md` when a
+plan is needed, what `.docs/` holds and the branches. Identity, admin RBAC and privacy/deletion have their own
 reference files here, and this capability depends on all three.
 
 ## 1. Scope and timing

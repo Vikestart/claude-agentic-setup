@@ -7,7 +7,7 @@ WHY THIS EXISTS. Claude's memory used to sit in a hidden per-device folder,
 project's committed `.docs/brain/` instead. The harness honours it only in the git-ignored
 `.claude/settings.local.json`, only as an absolute path, and reads it once per session from the
 session's own folder, so a worktree or subfolder session needs its own copy, pointing at the main
-repo's brain. What belongs in a note: the `asdev-brain` skill.
+repo's brain.
 
 USAGE (from the session's folder, or with --project)
     brain.py setup     point the harness's memory at the main repo's .docs/brain/
@@ -52,7 +52,7 @@ def write_json(path: Path, data: dict, nl: str) -> None:
     path.write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + "\n").replace("\n", nl).encode("utf-8"))
 INDEX = "MEMORY.md"
 # The index is loaded into every turn of the main chat and every agent: 40 lines of at most 150
-# characters keeps it near the 6 kB doc_hygiene allows a memory index.
+# characters keeps it near 6 kB.
 INDEX_MAX_LINES = 40
 HUB_MAX_ENTRIES = 20
 INDEX_MAX_CHARS = 150
@@ -140,7 +140,7 @@ def config_dir() -> Path:
 
 
 def slug(path: Path) -> str:
-    # The harness's own folder name for a project (doc_hygiene.memory_index uses the same).
+    # The harness's own folder name for a project.
     return re.sub(r"[^A-Za-z0-9]", "-", str(path))
 
 
@@ -518,7 +518,7 @@ def secret(line: str) -> bool:
 # ----------------------------------------------------------------------------------------------- main
 
 def run(command: str, project: Path, stamp: str | None = None) -> tuple[Out, Where | None, str]:
-    """Run one command without printing; for the CLI and for doc_hygiene."""
+    """Run one command without printing."""
     out = Out(command)
     try:
         where = Where(project)

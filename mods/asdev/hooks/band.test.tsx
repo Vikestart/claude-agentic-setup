@@ -286,11 +286,11 @@ for (const surface of ['terminal', 'desktop'] as const) {
       // The band itself shows the share, to stay on one row.
       expect(await ui.find({ text: new RegExp(`^${Math.round(50 / 330 * 100)}%$`) })).toBeDefined()
       // Each line starts with a capital; the explanation after the figure is dimmed.
-      expect((await ui.find({ text: /^First gap/ }))?.props.dimColor).toBe(true)
-      // Three sections split where it compacts; the fill, in the first one's green, stops at its gap.
+      expect((await ui.find({ text: /^Compacts by itself/ }))?.props.dimColor).toBe(true)
+      // Two sections split where it compacts; the fill, in the first one's green, stops at its gap.
       const source = (await ui.findAll({ type: 'Svg' })).find((s: any) => /^Context/.test(s.props.alt))?.props.source ?? ''
-      expect(['#8884', '#e0b02a55', '#d9534f55'].every(c => source.includes(`stroke="${c}"`))).toBe(true)
-      expect(source.match(/<circle/g)?.length).toBe(4)
+      expect(['#8884', '#d9534f55'].every(c => source.includes(`stroke="${c}"`))).toBe(true)
+      expect(source.match(/<circle/g)?.length).toBe(3)
       expect(source).toContain('stroke="#2e9e6a"')
     }
 

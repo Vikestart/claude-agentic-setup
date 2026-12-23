@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for brain.py (setup, migrate, check) and doc_hygiene's use of it, on throwaway git repos.
+"""Tests for brain.py (setup, migrate, check), on throwaway git repos.
 
 Every git call here uses its own git config and every run its own Claude config folder, so nothing
 touches a real repo, the person's git settings or their memory folders.
@@ -318,11 +318,6 @@ try:
     code, data = brain("start", root / "loose")
     check("start skips a folder outside a git repo", code == 3 and data.get("skipped"))
 
-    # ---- doc_hygiene runs the check
-    note(db, "island")
-    hygiene = subprocess.run([sys.executable, str(HERE / "doc_hygiene.py"), "--path", str(d)],
-                             capture_output=True, text=True, encoding="utf-8")
-    check("doc_hygiene shows a brain breach as an advisory finding", "BRAIN_REACH" in hygiene.stdout)
 except Exception as exc:  # a broken guard can trip a later step; that is one more failure, not a crash
     check(f"the suite ran to the end ({type(exc).__name__}: {exc})", False)
 finally:

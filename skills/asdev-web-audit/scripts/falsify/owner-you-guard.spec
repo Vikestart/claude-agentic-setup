@@ -23,13 +23,6 @@ const OWNER_YOU = /^\s*(?:[-*+]\s+)?You \(\d{4}-\d{2}-\d{2}\): /
 const OWNER_YOU = /^\s*(?:[-*+]\s+)?You \(/
 >>>>>>> END
 
-name: Read of a worktree's owner list is not checked
-expect: (fail) a linked worktree's owner list is refused for Read, Edit and Write
-<<<<<<< OLD
-  Read: (input, readFile) => worktreeList('Read', input, readFile),
-======= NEW
->>>>>>> END
-
 name: a worktree's owner list may be edited
 expect: (fail) a linked worktree's owner list is refused for Read, Edit and Write
 <<<<<<< OLD

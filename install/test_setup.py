@@ -16,11 +16,9 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
-SCRIPTS = REPO / "skills" / "asdev-web-audit" / "scripts"
-sys.path[:0] = [str(REPO / "install"), str(SCRIPTS)]
+sys.path.insert(0, str(REPO / "install"))
 
 import install  # noqa: E402
-import sync_agents_md  # noqa: E402
 
 FRAGMENT = json.loads((REPO / "settings" / "shared-settings.json").read_text(encoding="utf-8"))
 
@@ -45,51 +43,13 @@ def scratch_home(testcase) -> Path:
     return home
 
 
-class ImportExpansion(unittest.TestCase):
-    def setUp(self):
-        self.dir = Path(tempfile.mkdtemp(prefix="setup-imports-"))
-        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
-
-    def write(self, name, text):
-        path = self.dir / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-        return path
-
-    def test_whole_line_imports_are_inlined_and_nothing_else(self):
-        top = self.write("a.md", "top\n@b.md\n```\n@c.md\n```\nmail me @ x or @b.md inline\n@~/p.md\nend\n")
-        self.write("b.md", "B1\n@sub/d.md\n")
-        self.write("sub/d.md", "D\n")
-        self.write("home/p.md", "P\n")
-        with mock.patch.object(Path, "home", return_value=self.dir / "home"):
-            text = sync_agents_md.expand_imports(top)
-        self.assertEqual(text, "top\nB1\nD\n```\n@c.md\n```\nmail me @ x or @b.md inline\nP\nend\n")
-
-    def test_a_missing_import_fails_loudly(self):
-        top = self.write("a.md", "x\n@nope.md\n")
-        caught = None
-        try:
-            sync_agents_md.expand_imports(top)
-        except BaseException as exc:  # noqa: BLE001 - the type IS what is under test
-            caught = exc
-        self.assertIsInstance(caught, SystemExit, f"no guard message, got {type(caught).__name__}")
-        self.assertIn("which does not exist", str(caught))
-
-    def test_substitute_swaps_the_personal_file(self):
-        top = self.write("a.md", "@mine.md\n")
-        self.write("mine.md", "MINE\n")
-        example = self.write("example.md", "EXAMPLE\n")
-        text = sync_agents_md.expand_imports(top, substitute={self.dir / "mine.md": example})
-        self.assertEqual(text, "EXAMPLE\n")
-
-
 class SettingsMerge(unittest.TestCase):
     def test_merge_adds_everything_once(self):
         merged, changes, _ = install.merge_settings({"theme": "dark"}, FRAGMENT, {})
         self.assertTrue(changes)
         self.assertEqual(merged["theme"], "dark")
-        for entry in FRAGMENT["add"]["permissions.allow"]:
-            self.assertIn(entry, merged["permissions"]["allow"])
+        for entry in FRAGMENT["add"]["permissions.deny"]:
+            self.assertIn(entry, merged["permissions"]["deny"])
         again, changes2, _ = install.merge_settings(merged, FRAGMENT, FRAGMENT["set"])
         self.assertEqual(changes2, [])
         self.assertEqual(again, merged)
@@ -131,109 +91,49 @@ class SettingsMerge(unittest.TestCase):
             install.hook_scripts(fragment)
 
     def test_retire_removes_only_what_it_names(self):
-        base, _, _ = install.merge_settings({}, FRAGMENT, {})
-        base["permissions"]["allow"].append("Bash(mine)")
-        fragment = json.loads(json.dumps(FRAGMENT))
-        gone = fragment["add"]["permissions.allow"].pop()
-        hook = fragment["add"]["hooks"]["PreToolUse"].pop()
-        fragment["retire"] = {"permissions.allow": [gone], "hooks": {"PreToolUse": [hook]}}
-        merged, _, _ = install.merge_settings(base, fragment, FRAGMENT["set"])
-        self.assertNotIn(gone, merged["permissions"]["allow"])
-        self.assertIn("Bash(mine)", merged["permissions"]["allow"])
-        commands = [h["command"] for g in merged.get("hooks", {}).get("PreToolUse", []) for h in g["hooks"]]
-        self.assertNotIn(hook["command"], commands)
+        hook = FRAGMENT["add"]["hooks"]["PreToolUse"][0]
+        base, _, _ = install.merge_settings({"permissions": {"allow": ["Bash(ours)", "Bash(mine)"]}}, FRAGMENT, {})
+        fragment = {"retire": {"permissions.allow": ["Bash(ours)"], "hooks": {"PreToolUse": [hook]}}}
+        merged, _, _ = install.merge_settings(base, fragment, {})
+        self.assertEqual(merged["permissions"]["allow"], ["Bash(mine)"])
+        self.assertNotIn("PreToolUse", merged["hooks"])
 
 
-class RuleBudgets(unittest.TestCase):
-    # "One in, one out" (owner, 2026-10-01): these files are loaded into every context, or every
-    # time their subject comes up, so a new rule replaces or shortens one instead of growing them.
-    # Evidence and history live in `.docs/reference/setup-architecture.md`. Raise a budget only on
-    # purpose, here.
+def front(path: Path) -> dict:
+    head = path.read_text(encoding="utf-8").split("---")[1]
+    return {k: v.strip() for k, v in (line.split(":", 1) for line in head.strip().splitlines() if ":" in line)}
+
+
+class Instructions(unittest.TestCase):
+    AGENTS = {"builder", "reviewer", "designer"}
+    # These were 17 kB in every chat and 84 kB of skills before the cut of 2026-12-23, grown one good
+    # reason at a time. A new rule replaces an old one; raise a number only when the owner agrees.
     BUDGET_KB = {
-        "CLAUDE.shared.md": 7.25,
-        "skills/asdev-orchestrator/SKILL.md": 9,
-        "skills/asdev-planner/SKILL.md": 7.25,
-        "skills/asdev-release/SKILL.md": 7,
-        "skills/asdev-conventions/SKILL.md": 7.5,
-        "skills/asdev-handover/SKILL.md": 7,
-        "skills/asdev-web-audit/SKILL.md": 13,
-        "skills/asdev-blueprints/SKILL.md": 27,
-        "skills/asdev-brain/SKILL.md": 5.5,
+        "CLAUDE.shared.md": 3,
+        "agents/builder.md": 1.5, "agents/reviewer.md": 1.5, "agents/designer.md": 1.5,
+        "skills/asdev-release/SKILL.md": 4,
+        "skills/asdev-conventions/SKILL.md": 4,
+        "skills/asdev-web-audit/SKILL.md": 4,
+        "skills/asdev-blueprints/SKILL.md": 20,
     }
-    AGENT_KB = 3
 
-    def test_rule_files_stay_within_budget(self):
+    def test_they_stay_short(self):
+        skills = {p.relative_to(REPO).as_posix() for p in (REPO / "skills").glob("*/SKILL.md")}
+        self.assertLessEqual(skills, set(self.BUDGET_KB), "a skill without a budget")
         for rel, kb in self.BUDGET_KB.items():
             with self.subTest(rel):
                 size = (REPO / rel).stat().st_size
                 self.assertLessEqual(size, kb * 1024, f"{rel} is {size} bytes, budget {kb} kB")
-        for path in AgentDefinitions.shared_agents():
-            with self.subTest(path.name):
-                size = path.stat().st_size
-                self.assertLessEqual(size, self.AGENT_KB * 1024, f"{path.name} is {size} bytes, budget {self.AGENT_KB} kB")
 
-
-class AgentDefinitions(unittest.TestCase):
-    # At spawn depth 1 the harness stops nesting anyway. This keeps the frontmatter honest for the day
-    # the depth rises again: then only the frontmatter stops it. The phase leads, the one kind that
-    # spawned, were archived 2026-10-01 (`.docs/reference/archive/agents/`).
-    # Only the shared definitions — the prefixes `.gitignore` admits. A person's own agents sit in
-    # the same folder untracked, and must not turn the partner's gate red after a pull.
-    @staticmethod
-    def shared_agents():
-        return [p for p in sorted((REPO / "agents").glob("*.md"))
-                if p.name.startswith(("opus-", "fable-", "sonnet-", "haiku-"))]
-
-    def test_no_agent_keeps_the_agent_tool(self):
-        defs = self.shared_agents()
-        self.assertTrue(defs, "no agent definitions found")
-        for path in defs:
-            front = path.read_text(encoding="utf-8").split("---")[1]
-            fields = dict(line.split(":", 1) for line in front.strip().splitlines() if ":" in line)
-            # `Task` is the Agent tool's legacy name; `Agent(type, …)` limits it but still grants it.
-            spawn = ("Agent", "Task")
-            denied = {t.strip() for t in fields.get("disallowedTools", "").split(",")}
-            allowed = fields.get("tools")
-            grants = allowed is None or any(t.strip().split("(")[0] in spawn for t in allowed.split(","))
-            can_spawn = not denied.intersection(spawn) and grants
-            with self.subTest(path.name):
-                self.assertFalse(can_spawn, "an agent keeps the Agent tool")
-
-    # Every tool definition an agent carries is re-read on every turn: an explicit list cut the
-    # start-up context from ~46k to ~25k (2026-10-01, `reference/setup-architecture.md`). Without
-    # `tools:` an agent inherits everything again, silently.
-    def test_executors_and_reviewers_carry_only_their_tools(self):
-        needed = {"Bash", "Read", "Grep", "Glob", "mcp__Claude_Browser"}
-        # PowerShell's definition is ~2.5k tokens and agents called it ~120 times in ~400 runs
-        # (2026-10-01); Bash runs `powershell.exe -Command` for the rare Windows check.
-        never = {"Agent", "Task", "Artifact", "Workflow", "NotebookEdit", "PowerShell"}
-        # The web tools stay only on the Fable agents: the common ones fetched a page about once
-        # in a hundred runs.
-        no_web = {"opus-medium-executor", "opus-high-executor", "sonnet-medium-executor", "sonnet-high-executor",
-                  "opus-high-reviewer", "opus-medium-reviewer", "opus-xhigh-reviewer", "opus-high-designer", "opus-xhigh-designer"}
-        never_prefix = ("mcp__computer-use", "mcp__claude-in-chrome", "mcp__visualize", "mcp__ccd_")
-        defs = self.shared_agents()
-        self.assertTrue(defs, "no agent definitions found")
-        for path in defs:
-            front = path.read_text(encoding="utf-8").split("---")[1]
-            fields = dict(line.split(":", 1) for line in front.strip().splitlines() if ":" in line)
-            with self.subTest(path.name):
-                self.assertIn("tools", fields, "no explicit tools: list — the agent inherits every tool")
-                tools = {t.strip() for t in fields["tools"].split(",")}
-                self.assertLessEqual(needed, tools, "a core tool is missing")
-                designer = path.stem.endswith("-designer")
-                # Only a designer draws canvases, so only it carries the Artifact tool (~14k tokens a turn).
-                banned = never - {"Artifact"} if designer else never
-                self.assertFalse(tools & banned, f"carries {tools & banned}")
-                if designer:
-                    self.assertIn("Artifact", tools, "a designer cannot draw a canvas")
-                self.assertFalse([t for t in tools if t.startswith(never_prefix)], "carries a dropped MCP group")
-                if path.stem in no_web:
-                    self.assertFalse({"WebFetch", "WebSearch"} & tools, "a common agent carries the web tools")
-                if "executor" in path.name or designer:
-                    self.assertLessEqual({"Edit", "Write"}, tools, "an executor cannot edit")
-                else:
-                    self.assertFalse({"Edit", "Write"} & tools, "reviewers never edit")
+    def test_agents_carry_the_tools_their_role_needs(self):
+        # Without `tools:` an agent inherits every tool, and re-reads all their definitions each turn.
+        for name in sorted(self.AGENTS):
+            with self.subTest(name):
+                tools = {t.strip() for t in front(REPO / "agents" / f"{name}.md")["tools"].split(",")}
+                self.assertFalse(tools & {"Agent", "Task"}, "an agent starts agents of its own")
+                self.assertEqual({"Edit", "Write"} <= tools, name != "reviewer")
+                self.assertFalse({"Edit", "Write"} & tools and name == "reviewer", "the reviewer can edit")
+                self.assertEqual("Artifact" in tools, name == "designer")
 
 
 class GitBash(unittest.TestCase):
@@ -322,10 +222,21 @@ class Installer(unittest.TestCase):
         self.seed(home)
         claude, repo = home / ".claude", home / ".claude" / "claude-agentic-setup"
 
+        # A skill the repo no longer has (only its private overlay is left), and a link of their own.
+        gone_skill, own = repo / "skills" / "asdev-gone", home / "own-skill"
+        (gone_skill / "local").mkdir(parents=True)
+        own.mkdir()
+        (claude / "skills").mkdir()
+        install.make_link(claude / "skills" / "asdev-gone", gone_skill)
+        install.make_link(claude / "skills" / "own-skill", own)
+
         first = run(self.installer(home), home=home)
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         for link in ("agents", "hooks", ".docs", "skills/asdev-web-audit"):
             self.assertTrue(install.is_link(claude / link), link)
+        self.assertFalse(install.is_link(claude / "skills" / "asdev-gone"), "a removed skill keeps its link")
+        self.assertTrue((gone_skill / "local").is_dir())
+        self.assertTrue(install.is_link(claude / "skills" / "own-skill"), "a person's own link was removed")
         self.assertEqual((claude / "CLAUDE.md").read_bytes(), install.STUB)
         self.assertEqual((claude / "CLAUDE.personal.md").read_text(encoding="utf-8"), "my own rules\n")
         self.assertTrue((repo / "agents" / "my-agent.md").is_file())
@@ -346,10 +257,6 @@ class Installer(unittest.TestCase):
         checked = run(self.installer(home) + ["--check"], home=home)
         self.assertEqual(checked.returncode, 0, checked.stdout)
 
-        parity_root = run([sys.executable, "-c", "import harness_parity; print(harness_parity.HOME_ROOT)"],
-                          home=home, cwd=claude / "skills" / "asdev-web-audit" / "scripts")
-        self.assertEqual(Path(parity_root.stdout.strip()), claude,
-                         f"harness_parity looks in the wrong home {parity_root.stderr}")
         audit = run([sys.executable, str(claude / "skills" / "asdev-web-audit" / "scripts" / "security_audit.py"),
                      "--path", str(claude / "skills" / "asdev-web-audit")], home=home)
         self.assertEqual(audit.returncode, 0, "the scanner flagged its own folder " + audit.stdout[-800:])
@@ -361,6 +268,17 @@ class Installer(unittest.TestCase):
             self.assertTrue((claude / link).is_dir(), link)
         self.assertTrue((claude / "agents" / "my-agent.md").is_file())
         self.assertEqual((claude / "CLAUDE.md").read_bytes(), (repo / "CLAUDE.shared.md").read_bytes())
+
+    def test_every_pull_hook_applies_the_setup(self):
+        # Run as git runs them: two once passed a flag the installer no longer had, and only a pull showed it.
+        home = scratch_home(self)
+        self.seed(home)
+        repo = home / ".claude" / "claude-agentic-setup"
+        for hook, args in (("post-merge", ["0"]), ("post-rewrite", ["rebase"]), ("post-checkout", ["a", "b", "1"])):
+            r = run([install.find_bash(), f"githooks/{hook}", *args], home=home, cwd=repo)
+            self.assertEqual(r.returncode, 0, hook + r.stdout + r.stderr)
+            checked = run(self.installer(home) + ["--check"], home=home)
+            self.assertEqual(checked.returncode, 0, hook + checked.stdout)
 
     def test_a_failed_swap_puts_the_original_back(self):
         home = scratch_home(self)

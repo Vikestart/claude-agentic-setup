@@ -2,8 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface as Engine } from 'claude-code'
 import { fromStore, toStore } from './store'
 
-// Each project's memory lives in its committed .docs/brain/ (the asdev-brain skill; owner,
-// 2026-11-17). At every start the audit suite's brain.py points the harness's memory there and moves
+// Each project's memory lives in its committed .docs/brain/ (owner, 2026-11-17). At every start the audit suite's brain.py points the harness's memory there and moves
 // in what the old hidden folder holds, on every device, so no project is set up by hand.
 const START_PY = 'import os, sys\n'
   + "sys.path.insert(0, os.path.expanduser('~/.claude/skills/asdev-web-audit/scripts'))\n"
@@ -23,8 +22,8 @@ const REFUSED = 'brainRefused'
 const INDEX_LINES = 80
 
 const keepWriting = (brain: string) => 'This session the harness still saves memory in the old hidden '
-  + `folder, so write new notes to \`.docs/brain/\` (${brain}) this session yourself, following the `
-  + '`asdev-brain` skill.'
+  + `folder, so write new notes to \`.docs/brain/\` (${brain}) this session yourself: `
+  + 'one fact per file, listed in its `MEMORY.md`.'
 
 const asTold = (v: unknown): Record<string, string> =>
   v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, string> : {}
@@ -59,7 +58,7 @@ export async function brainStart($: Engine, cwd: string, source: string): Promis
   const told = asTold(await fromStore($, REFUSED))
   if (failed && told[brain] !== failed) {
     parts.push(`The start-up hook could not finish this project's second brain (${brain}): ${failed}. `
-      + 'Tell the owner what it means; the `asdev-brain` skill says how to finish it by hand.')
+      + 'Tell the owner what it means; `brain.py --help` in the audit suite shows how to finish it by hand.')
     await toStore($, REFUSED, { ...told, [brain]: failed })
   } else if (!failed && brain in told) {
     // Fixed: a later refusal is news again.

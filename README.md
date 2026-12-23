@@ -1,7 +1,7 @@
 # claude-agentic-setup
 
-The shared global setup for Claude Code: the instructions every session starts with, the
-subagent definitions, two safety hooks, the seven `asdev-*` skills and the settings they rely on.
+The shared global setup for Claude Code: the instructions every session starts with, three subagents,
+four `asdev-*` skills, a credentials guard, the `asdev` mod and the settings they rely on.
 Private and co-maintained: each of us clones it into `~/.claude`, and a `git pull` brings the other's
 changes into every new session.
 
@@ -40,7 +40,7 @@ Start a new Claude Code session afterwards: a running one keeps the instructions
 - The `pre-commit` hook refuses private paths and credential-shaped text. Never bypass it with
   `--no-verify` without proof in the commit message that nothing private is staged.
 - `python install/verify.py` runs every check the setup has, one line each.
-- Your own agents need a name not starting with `opus-`, `fable-`, `sonnet-` or `haiku-`: those are the shared ones.
+- Your own agents can have any name but `builder`, `reviewer` and `designer`: those are the shared ones.
 
 ## Never
 

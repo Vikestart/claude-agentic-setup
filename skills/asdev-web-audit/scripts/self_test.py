@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from contextlib import redirect_stderr
 from contextlib import redirect_stdout
@@ -17,193 +15,13 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import a11y_audit
-import agent_audit
 import audit_all
 import convention_audit
-import doc_hygiene
-import handover
 import lint_rules
-import quiet
-import prices
-import session_cost
-import token_analyzer
+import security_audit
 import unused_css_detector
 from _baseline import apply as apply_baseline
 from _common import Report, base_parser, find_git, git_changed, set_scope
-
-
-class CoordinationToolTests(unittest.TestCase):
-    """agent_audit / handover — the two things that read agent transcripts and repo state."""
-
-    def _transcript(self, root: Path, blocks: list[dict]) -> Path:
-        path = root / "agent-deadbeef.jsonl"
-        lines = [json.dumps({"timestamp": "2026-09-01T00:00:00Z", "message": {
-            "role": "assistant", "model": "claude-opus-5",
-            "usage": {"input_tokens": 10, "output_tokens": 5,
-                      "cache_creation_input_tokens": 1, "cache_read_input_tokens": 2},
-            "content": [b]}}) for b in blocks]
-        path.write_text("\n".join(lines), encoding="utf-8")
-        return path
-
-    def test_context_peak_gap_rewrites_and_weighted_cost(self):
-        # Three responses; the third follows a 10-minute pause, so its cache write is a re-cache.
-        # The peak is the MIDDLE response, so keeping only the last value would fail.
-        # The first is written twice (two content blocks, one requestId) and must count once.
-        def rec(rid, ts, read, write):
-            return json.dumps({"requestId": rid, "timestamp": ts, "message": {
-                "role": "assistant", "usage": {"input_tokens": 10, "output_tokens": 100,
-                "cache_read_input_tokens": read, "cache_creation_input_tokens": write},
-                "content": [{"type": "text", "text": "x"}]}})
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "agent-feed.jsonl"
-            path.write_text("\n".join([
-                rec("r1", "2026-09-30T10:00:00Z", 0, 50_000),
-                rec("r1", "2026-09-30T10:00:00Z", 0, 50_000),
-                rec("r2", "2026-09-30T10:01:00Z", 50_000, 1_000),
-                rec("r3", "2026-09-30T10:11:00Z", 0, 40_000)]), encoding="utf-8")
-            a = agent_audit.read_agent(path)
-        self.assertEqual(a["turns"], 3)
-        self.assertEqual(a["peak_ctx"], 51_010)
-        self.assertEqual(a["gap_writes"], 40_000)
-        # No model recorded, so the default rates; writes without a TTL split count as 5-minute.
-        p = prices.rates(None)
-        want = 30 * p["in"] + 50_000 * p["rd"] + 91_000 * p["w5"] + 300 * p["out"]
-        self.assertAlmostEqual(agent_audit.weighted(a), want, places=12)
-
-    def test_prices_per_model(self):
-        # Haiku 5.5 prices a request over 100k input entirely at its higher rates; nothing else has a tier.
-        low, high = prices.rates("claude-haiku-5-5", 100_000), prices.rates("claude-haiku-5-5", 100_001)
-        self.assertLess(low["in"], high["in"])
-        self.assertEqual(prices.rates("claude-opus-5-5", 900_000), prices.rates("claude-opus-5-5"))
-        for model, key in (("claude-sonnet-5-5-20261001", "claude-sonnet-5-5"), ("haiku", "claude-haiku-5-5"),
-                           ("claude-fable-6", "claude-fable-5-1"), ("<synthetic>", prices.DEFAULT), (None, prices.DEFAULT)):
-            self.assertEqual(prices.resolve(model), key)
-        # The point of the table: a Haiku helper is not priced as Opus.
-        self.assertLess(sum(prices.rates("claude-haiku-5-5").values()), sum(prices.rates(None).values()) / 10)
-
-    def test_truncated_output_is_raised_to_the_visible_floor_and_marked(self):
-        # 400 characters of tool input need ~100 output tokens; a record of 8 is a truncated one.
-        def rec(rid, out):
-            return json.dumps({"type": "assistant", "requestId": rid, "timestamp": "2026-10-01T10:00:00Z",
-                               "message": {"usage": {"input_tokens": 0, "output_tokens": out,
-                                                     "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0},
-                                           "content": [{"type": "tool_use", "input": {"c": "x" * 390}}]}})
-        with tempfile.TemporaryDirectory() as tmp:
-            low, full = Path(tmp) / "low.jsonl", Path(tmp) / "full.jsonl"
-            low.write_text(rec("r1", 8), encoding="utf-8")
-            full.write_text(rec("r1", 500), encoding="utf-8")
-            rows, _, _, visible = session_cost.load(low)
-            m = session_cost.measure(rows, visible)
-            self.assertTrue(m["estimated"])
-            self.assertEqual(m["output"], prices.rates(None)["out"] * visible)
-            rows, _, _, visible = session_cost.load(full)
-            m = session_cost.measure(rows, visible)
-            self.assertFalse(m["estimated"])
-            self.assertEqual(m["output"], prices.rates(None)["out"] * 500)
-
-    def test_a_tool_result_is_priced_by_its_write_and_later_rereads(self):
-        # One result of 402 JSON characters (~100.5 tokens), written by the next request and re-read
-        # by the one after: 100.5 x (1-hour write + one read). The compaction then stops later
-        # re-reads. A screenshot is priced flat, however long its base64.
-        def asst(rid, content):
-            return {"type": "assistant", "requestId": rid, "message": {"content": content}}
-        recs = [asst("r1", [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {}}]),
-                {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1",
-                                                          "content": "x" * 400}]}},
-                asst("r1", [{"type": "tool_use", "id": "t2", "name": "Read", "input": {}}]),
-                {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t2",
-                    "content": [{"type": "image", "source": {"data": "A" * 90_000}}]}]}},
-                asst("r2", []), asst("r3", []), {"type": "system", "subtype": "compact_boundary"},
-                asst("r4", [])]
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "s.jsonl"
-            path.write_text("\n".join(json.dumps(r) for r in recs), encoding="utf-8")
-            by, files = {}, {}
-            session_cost.sources(path, by, files)
-            p = prices.rates(None)
-            once = p["w1h"] + p["rd"]
-            self.assertAlmostEqual(by["result Bash:?"], 402 / 4 * once, places=12)
-            self.assertAlmostEqual(by["result Read"], session_cost.IMAGE_TOKENS * once, places=12)
-        self.assertEqual(session_cost.bash_key('cd /x && S=1; python "a/b.py" --q'), "python b.py")
-
-    def test_forbidden_read_is_caught_through_any_tool_not_just_read(self):
-        """Reaching a forbidden path by ANY tool must not report "scope: clean".
-
-        Two false negatives, found one after the other: inspecting only Read/Write inputs missed the
-        reviewer that used `cat`, and then matching only Bash missed `Grep`, which returns file
-        contents and takes `path` rather than `file_path`. Every tool's input is matched now.
-        """
-        for tool, payload in (("Bash", {"command": "cat /repo/x/local/pointers/admin.md"}),
-                              ("Grep", {"pattern": "x", "path": "/repo/x/local", "output_mode": "content"}),
-                              ("Glob", {"pattern": "/repo/x/local/**"})):
-            with self.subTest(tool=tool), tempfile.TemporaryDirectory() as tmp:
-                path = self._transcript(Path(tmp), [
-                    {"type": "tool_use", "id": "1", "name": tool, "input": payload}])
-                agent = agent_audit.read_agent(path)
-                self.assertEqual(agent["reads"], {},
-                                 "paths must not be guessed out of a non-path tool")
-                bad, _ = agent_audit.violations(agent, [], ["*/local/*"])
-                self.assertTrue(bad, f"{tool} reached a forbidden path and was reported clean")
-
-    def test_forbidden_matching_is_case_sensitive(self):
-        """`*/local/*` must not flag Windows' `AppData/Local/Temp`.
-
-        fnmatch is case-insensitive on Windows, so the naive version flagged every scratch path and
-        would have trained a reader to ignore the check.
-        """
-        with tempfile.TemporaryDirectory() as tmp:
-            path = self._transcript(Path(tmp), [
-                {"type": "tool_use", "id": "1", "name": "Read",
-                 "input": {"file_path": r"C:\Users\x\AppData\Local\Temp\scratch.py"}},
-            ])
-            agent = agent_audit.read_agent(path)
-            hard, soft = agent_audit.violations(agent, [], ["*/local/*"])
-            self.assertEqual(hard, [], "AppData/Local must not match a lowercase local/ rule")
-            self.assertEqual(soft, [], "AppData/Local must not even warn - it is not the overlay")
-            self.assertTrue(agent_audit.violations(agent, [], ["*/Local/*"])[0])
-
-    def test_capitalised_segment_warns_instead_of_slipping_through(self):
-        """`X/Local/pointers` opens the same file on Windows as `local/`.
-
-        Case-sensitive matching killed the AppData noise but opened a bypass; the second pass
-        reports it as a lower-confidence warning rather than saying nothing.
-        """
-        with tempfile.TemporaryDirectory() as tmp:
-            path = self._transcript(Path(tmp), [
-                {"type": "tool_use", "id": "1", "name": "Bash",
-                 "input": {"command": "cat /repo/x/Local/pointers/admin.md"}}])
-            agent = agent_audit.read_agent(path)
-            hard, soft = agent_audit.violations(agent, [], ["*/local/*"])
-            self.assertEqual(hard, [], "an exact-case rule should not hard-fail on a case variant")
-            self.assertTrue(soft, "a capitalised segment must at least warn, not pass silently")
-
-    def test_handover_refuses_to_overwrite_and_leaves_judgement_blank(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            text = handover.build(root, None, False)
-            self.assertGreaterEqual(text.count(handover.TODO), 3,
-                                    "decisions, next steps and deployment stay unwritten")
-            out = root / ".docs" / "handover.md"
-            out.parent.mkdir(parents=True)
-            out.write_text("hand-written, do not lose", encoding="utf-8")
-            argv = ["handover.py", "--path", str(root)]
-            buf = io.StringIO()
-            with patch.object(sys, "argv", argv), redirect_stdout(buf):
-                self.assertEqual(handover.main(), 1,
-                                 "handover must refuse to overwrite without --force")
-            self.assertEqual(out.read_text(encoding="utf-8"), "hand-written, do not lose")
-
-    def test_icon_block_exempts_a_drawn_shape_but_still_flags_a_glyph(self):
-        """The house style puts a bar's colour on a parent rule, so size alone must exempt."""
-        with tempfile.TemporaryDirectory() as tmp:
-            css = Path(tmp) / "a.css"
-            css.write_text(".chart .bar i{height:100%;display:block;}\n"
-                           ".empty i{display:block;font-size:3rem;}\n", encoding="utf-8")
-            report = Report("lint_rules")
-            lint_rules.lint_css(report, tmp)
-            rules = [i for i in report.items if i["rule"] == "CSS_ICON_BLOCK"]
-            self.assertEqual(len(rules), 1, f"expected only the glyph to flag, got {rules}")
-            self.assertEqual(rules[0]["line"], 2)
 
 
 class AuditPlumbingTests(unittest.TestCase):
@@ -243,6 +61,18 @@ class AuditPlumbingTests(unittest.TestCase):
             self.assertEqual(stopped.exception.code, 0)
             self.assertEqual(1, len(stdout.getvalue().strip().splitlines()))
 
+    def test_a_password_in_a_committed_memory_note_blocks(self):
+        with tempfile.TemporaryDirectory() as root:
+            for rel, text in ((".docs/brain/server.md", "password = 'hunter2-real-one'\n"),
+                              (".docs/brain/rule.md", "The password lives in `.env`, never here.\n"),
+                              (".docs/reference/api.md", "password = 'an-example-in-prose'\n")):
+                note = Path(root, rel)
+                note.parent.mkdir(parents=True, exist_ok=True)
+                note.write_text(text, encoding="utf-8")
+            report = security_audit.run(SimpleNamespace(path=root))
+            self.assertEqual([(".docs/brain/server.md", "HARDCODED_SECRET")],
+                             [(i["file"], i["rule"]) for i in report.items])
+
     def test_unused_css_uses_whole_project_usage_context(self):
         with tempfile.TemporaryDirectory() as root:
             Path(root, "style.css").write_text(".used{color:red;}\n", encoding="utf-8")
@@ -253,31 +83,6 @@ class AuditPlumbingTests(unittest.TestCase):
             report = unused_css_detector.run(SimpleNamespace(path=root))
             self.assertFalse(any(item["rule"] == "UNUSED_CLASS"
                                  for item in report.items))
-
-    def test_oversized_reference_file_is_flagged_except_archive(self):
-        with tempfile.TemporaryDirectory() as root:
-            ref = Path(root, ".docs", "reference")
-            Path(ref, "archive").mkdir(parents=True)
-            Path(ref, "big.md").write_bytes(b"x" * 70_000)
-            Path(ref, "small.md").write_bytes(b"x" * 1_000)
-            Path(ref, "archive", "old.md").write_bytes(b"x" * 70_000)
-            set_scope({".docs/reference/big.md", ".docs/reference/small.md",
-                       ".docs/reference/archive/old.md"}, "fixture")
-            report = doc_hygiene.run(SimpleNamespace(path=root))
-            flagged = [i["file"] for i in report.items if i["rule"] == "REFERENCE_TOO_LARGE"]
-            self.assertEqual(flagged, [".docs/reference/big.md"])
-
-    def test_custom_token_limits_keep_project_relative_scope(self):
-        with tempfile.TemporaryDirectory() as root:
-            folder = Path(root, "assets", "js")
-            folder.mkdir(parents=True)
-            Path(root, ".token-limits.json").write_text(json.dumps({
-                "assets/js": {"size_kb": 0, "lines": 0, "ext": [".js"]}
-            }), encoding="utf-8")
-            Path(folder, "app.js").write_text("export const ok = true;\n", encoding="utf-8")
-            set_scope({"assets/js/app.js"}, "fixture")
-            report = token_analyzer.run(SimpleNamespace(path=root))
-            self.assertEqual(report.items[0]["file"], "assets/js/app.js")
 
     def test_high_confidence_conventions_are_scanned(self):
         with tempfile.TemporaryDirectory() as root:
@@ -379,74 +184,17 @@ class AuditPlumbingTests(unittest.TestCase):
             Path(root, "new.css").write_text(".x{color:red;}\n", encoding="utf-8")
             self.assertEqual(git_changed(root), {"tracked.js", "new.css"})
 
-
-class QuietRunnerTests(unittest.TestCase):
-    """quiet.py — one line into the context, everything else into the log, exit code untouched."""
-
-    def _run(self, code: str, *opts: str) -> tuple[int, str, Path]:
-        log = Path(tempfile.mkdtemp()) / "run.log"
-        out = io.StringIO()
-        with redirect_stdout(out):
-            rc = quiet.main([*opts, "--log", str(log), "--", sys.executable, "-c", code])
-        return rc, out.getvalue(), log
-
-    def test_pass_keeps_exit_code_and_prints_one_line(self) -> None:
-        rc, out, log = self._run("print('a'); print('3 passed')")
-        self.assertEqual(rc, 0)
-        self.assertEqual(len(out.strip().splitlines()), 1)
-        self.assertIn("3 passed", out)
-        self.assertEqual(log.read_text(encoding="utf-8").split(), ["a", "3", "passed"])
-
-    def test_failure_keeps_exit_code_and_shows_tail(self) -> None:
-        rc, out, _ = self._run("import sys; [print(f'line {i}') for i in range(50)]; sys.exit(3)",
-                               "--tail", "5")
-        self.assertEqual(rc, 3)
-        self.assertTrue(out.startswith("exit=3 |"))
-        self.assertIn("line 49", out)
-        self.assertNotIn("line 44", out)
-
-    def test_summary_regex_picks_last_match(self) -> None:
-        _, out, _ = self._run("print('suite A: 2 passed'); print('suite B: 5 passed'); print('done')",
-                              "--summary", r"\d+ passed")
-        self.assertIn("suite B: 5 passed", out)
-        self.assertNotIn("done", out.split("|")[1])
-
-    def test_shell_string_runs_under_bash_not_cmd(self) -> None:
-        # cmd.exe passes single quotes through, so this printed nothing and still exited 0.
-        if not quiet.find_bash():
-            self.skipTest("no bash on this machine")
-        log = Path(tempfile.mkdtemp()) / "run.log"
-        with redirect_stdout(io.StringIO()) as out:
-            rc = quiet.main(["--shell", "--log", str(log), "--",
-                             f"'{Path(sys.executable).as_posix()}' -c 'print(41 + 1)' && echo second"])
-        self.assertEqual(rc, 0)
-        self.assertEqual(log.read_text(encoding="utf-8").split(), ["42", "second"])
-
-    def test_one_string_without_shell_is_not_found_with_a_hint(self) -> None:
-        log = Path(tempfile.mkdtemp()) / "run.log"
-        with redirect_stdout(io.StringIO()) as out:
-            rc = quiet.main(["--log", str(log), "--", "python -c 'print(1)'"])
-        self.assertEqual(rc, 127)
-        self.assertIn("needs --shell", out.getvalue())
-
-    def test_timeout_kills_the_whole_tree(self) -> None:
-        # A grandchild that outlives a killed parent keeps writing — to a log, or a database.
-        tmp = Path(tempfile.mkdtemp())
-        marker = tmp / "marker.txt"
-        child = f"import time, pathlib; time.sleep(3); pathlib.Path(r'{marker}').write_text('late')"
-        parent = (f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {child!r}]); "
-                  "time.sleep(30)")
-        with redirect_stdout(io.StringIO()):
-            rc = quiet.main(["--timeout", "1", "--log", str(tmp / "run.log"), "--",
-                             sys.executable, "-c", parent])
-        self.assertEqual(rc, 124)
-        time.sleep(4)
-        self.assertFalse(marker.exists(), "the grandchild survived the timeout")
-
-    def test_undecodable_output_does_not_crash(self) -> None:
-        rc, out, _ = self._run("import sys; sys.stdout.buffer.write(b'caf\\xe9 ok\\n')")
-        self.assertEqual(rc, 0)
-        self.assertIn("ok", out)
+    def test_icon_block_exempts_a_drawn_shape_but_still_flags_a_glyph(self):
+        """The house style puts a bar's colour on a parent rule, so size alone must exempt."""
+        with tempfile.TemporaryDirectory() as tmp:
+            css = Path(tmp) / "a.css"
+            css.write_text(".chart .bar i{height:100%;display:block;}\n"
+                           ".empty i{display:block;font-size:3rem;}\n", encoding="utf-8")
+            report = Report("lint_rules")
+            lint_rules.lint_css(report, tmp)
+            rules = [i for i in report.items if i["rule"] == "CSS_ICON_BLOCK"]
+            self.assertEqual(len(rules), 1, f"expected only the glyph to flag, got {rules}")
+            self.assertEqual(rules[0]["line"], 2)
 
 
 class PatchTests(unittest.TestCase):

@@ -307,7 +307,7 @@ def main() -> int:
     restored = all(sha(f) == baseline[f] for f in files)
     print(f"\nRESTORED      byte-exactly: {'yes' if restored else 'NO'}")
     print(f"POSTCONDITION green again: {'yes' if code == 0 else 'NO'}")
-    # Warnings go on the LAST line too: a caller that reads only the summary (quiet.py) must still
+    # Warnings go on the LAST line too: a caller that reads only the summary must still
     # see that a RED may have been a crash rather than the guard.
     print(f"\nfalsified {passed}/{len(mutations)}"
           + (f"; {warnings} warning(s) - read the log" if warnings else "")

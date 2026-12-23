@@ -34,7 +34,6 @@ PERSONAL_MD = HOME / "CLAUDE.personal.md"
 SETTINGS = HOME / "settings.json"
 STATE = HOME / "setup-state.json"
 FRAGMENT = REPO / "settings" / "shared-settings.json"
-AUDIT = HOME / "skills" / "asdev-web-audit" / "scripts"
 STUB = b"@claude-agentic-setup/CLAUDE.shared.md\n"
 
 # Where a person's own files may live beside the shared ones. In `agents/` and `hooks/` every extra
@@ -96,8 +95,21 @@ def remove_link(link: Path) -> None:
 def link_pairs() -> list[tuple[Path, Path]]:
     pairs = [(HOME / "agents", REPO / "agents"), (HOME / "hooks", REPO / "hooks"),
              (HOME / ".docs", REPO / ".docs")]
-    pairs += [(HOME / "skills" / d.name, d) for d in sorted((REPO / "skills").iterdir()) if d.is_dir()]
+    pairs += [(HOME / "skills" / d.name, d) for d in sorted((REPO / "skills").iterdir())
+              if (d / "SKILL.md").is_file()]
     return pairs
+
+
+def stale_links() -> list[Path]:
+    """Links to a repo skill that is gone: git removes the skill, never the link that showed it."""
+    skills, out = HOME / "skills", []
+    for link in sorted(skills.iterdir()) if skills.is_dir() else ():
+        if is_link(link):
+            target = Path(os.readlink(link).removeprefix("\\\\?\\"))
+            if os.path.normcase(target.parent) == os.path.normcase((REPO / "skills").resolve()) \
+                    and not (target / "SKILL.md").is_file():
+                out.append(link)
+    return out
 
 
 def survey(real: Path, target: Path) -> tuple[list[Path], list[Path], list[Path]]:
@@ -375,6 +387,7 @@ def check() -> int:
             state = "a real folder" if link.is_dir() and not is_link(link) else (
                 "a link elsewhere" if is_link(link) else "missing")
             drift.append(f"{link.relative_to(HOME).as_posix()} is {state}")
+    drift += [f"skills/{link.name} links to a skill that is gone" for link in stale_links()]
     if not CLAUDE_MD.is_file() or CLAUDE_MD.read_bytes() != STUB:
         drift.append("CLAUDE.md is not the one-line stub")
     if not PERSONAL_MD.is_file():
@@ -393,7 +406,7 @@ def check() -> int:
     return 1 if drift else 0
 
 
-def install(force: bool, from_hook: bool) -> int:
+def install(force: bool) -> int:
     bash = preflight()
     link_actions = plan_links(force)
     md_action = plan_claude_md(force)
@@ -416,6 +429,10 @@ def install(force: bool, from_hook: bool) -> int:
         changed += 1
         extra = f"; kept {len(adopt)} file(s) of your own inside it" if adopt else ""
         print(f"link  {name} -> repo ({action}{extra})")
+    for link in stale_links():
+        remove_link(link)
+        changed += 1
+        print(f"link  skills/{link.name} removed: the skill is gone from the repo")
 
     if md_action != "ok":
         if CLAUDE_MD.exists():
@@ -460,10 +477,6 @@ def install(force: bool, from_hook: bool) -> int:
             print("git   core.hooksPath -> githooks (pre-commit scan, apply-on-pull)")
 
     problems = []
-    if not from_hook:
-        parity = run([sys.executable, str(AUDIT / "harness_parity.py")])
-        if parity.returncode:
-            problems.append("harness_parity.py: " + parity.stdout.strip()[-300:])
     probe = guard_probe(bash, fragment)
     if probe:
         problems.append(probe)
@@ -505,14 +518,13 @@ def main() -> int:
     mode.add_argument("--uninstall", action="store_true", help="replace every link with a real copy")
     ap.add_argument("--force-backup", action="store_true",
                     help="also replace folders holding files the repo lacks (they go to the backup)")
-    ap.add_argument("--from-hook", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
     try:
         if args.check:
             return check()
         if args.uninstall:
             return uninstall()
-        return install(args.force_backup, args.from_hook)
+        return install(args.force_backup)
     except Stop as stop:
         print(f"STOP  {stop}")
         return 1

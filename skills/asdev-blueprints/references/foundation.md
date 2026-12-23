@@ -27,7 +27,7 @@ page map — is Tier-0 environment plumbing this file already owns. Splitting it
 duplicate that plumbing or force a forward reference into a file that hasn't been read yet.
 
 This file does not restate `asdev-conventions` (how the code is written) or the global `CLAUDE.md`
-(planning gates, the `.docs/` workflow, git/deploy topology, orchestration) — it owns only the
+(when a plan is needed, what `.docs/` holds, the branches) — it owns only the
 mechanisms and the tables/endpoints/flows a platform needs, architecture-agnostic to whether the
 project is a REST front controller, an action-dispatch API, or a modular CMS.
 
@@ -63,9 +63,8 @@ names the staging hostname in its `Host` header (name-based virtual hosting mean
 nothing). The database boundary (staging schema vs. production schema) is a *separate* control from
 the network lock — both must hold independently; neither substitutes for the other.
 
-**docs.layout.** The `.docs/` working-document *workflow* (roadmap/plan/task/backlog/changelog/
-handover/reference, and the rules for writing to them) is owned by the global `CLAUDE.md` §1 — do not
-restate it here. What this capability covers is narrower: what the scaffold *lays down* on day one —
+**docs.layout.** What `.docs/` holds (the plan, roadmap, `reference/`, `brain/` and the owner's
+list) is owned by the global `CLAUDE.md`, "Project files" — do not restate it here. What this capability covers is narrower: what the scaffold *lays down* on day one —
 `AGENTS.md` at the project root (environments, a deep-reference map pointing into `.docs/reference/*`,
 domain invariants), a `CLAUDE.md` that is a one-line pointer (`@AGENTS.md`) so every AI harness reads
 one canonical file, and an empty-but-present `.docs/roadmap.md`. Surfaces: the two root files plus the

@@ -322,6 +322,17 @@ def run(args) -> Report:
                 continue
             _scan_line(report, rel, num, line, ext, ph_vars)
             _secret_findings(report, rel, num, line)
+    # Claude's memory notes are committed, so a password in one is in git for good.
+    for rel in iter_files([".md"], root):
+        if not rel.startswith(".docs/brain/"):
+            continue
+        try:
+            raw = read_text(os.path.join(root, rel))
+        except ReadError as exc:
+            report.unread(rel, str(exc))
+            continue
+        for num, line in enumerate(raw.splitlines(), 1):
+            _secret_findings(report, rel, num, line)
     return report
 
 

@@ -141,17 +141,6 @@ expect: FAIL a hidden memory folder holding notes after setup fails
         held = []
 >>>>>>> END
 
-@@@ skills/asdev-web-audit/scripts/doc_hygiene.py
-name: doc_hygiene drops the brain's findings
-expect: FAIL doc_hygiene shows a brain breach
-<<<<<<< OLD
-            if not s["ok"]:
-                report.add(".docs/brain"
-======= NEW
-            if False:
-                report.add(".docs/brain"
->>>>>>> END
-
 @@@ skills/asdev-web-audit/scripts/brain.py
 name: start runs setup at every start
 expect: FAIL a second start does nothing and returns no index

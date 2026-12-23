@@ -19,8 +19,7 @@ project's chat.
 **Lessons:**
 - The authors trusted the projects' docs where the code disagreed; six claims in the references were
   wrong until a detached review read the code. Check a load-bearing claim against the code.
-- A reading review and a mechanical search each find what the other misses; run both
-  (`asdev-orchestrator`, reviews).
+- A reading review and a mechanical search each find what the other misses; run both.
 - Agents running evals side by side shared one scratch folder and overwrote each other's files; give
   each its own.
 - `scripts/self_test.py` checks that every cited path exists; `install/verify.py` runs it.

@@ -16,5 +16,5 @@ from the Recycle Bin.
 **Why:** the owner curates the roster and the setup deliberately; a rule change is not a licence to
 prune what the rule mentions.
 **How to apply:** when a request could mean the rule or the things it governs, take the narrower
-reading (CLAUDE.md §0: "take the smaller reading and state the assumption"). Removing an agent, skill
+reading and state the assumption. Removing an agent, skill
 or file needs its own explicit ask. See [setup-architecture](../reference/setup-architecture.md).

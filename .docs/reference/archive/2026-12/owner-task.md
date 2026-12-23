@@ -31,3 +31,7 @@
 
 - [x] You wrote "his" for your partner; `CLAUDE.personal.md` says "she". Which is right?
   You (2026-12-12): 'his' is correct
+
+## 2026-12-23 — dropped by the owner
+
+- [ ] Paste the lean-trial block ([setup-audit](setup-audit.md), part B) into the Tilspire chat, or drop the trial.

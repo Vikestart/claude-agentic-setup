@@ -7,17 +7,25 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 
 - [ ] Paste the [privacy audit instruction](reference/privacy-legal-project-pass.md) into each project chat that
   has not had it.
-- [ ] Paste the lean-trial block ([setup-audit](setup-audit.md), part B) into the Tilspire chat, or drop the trial.
 - [ ] Run Windows Memory Diagnostic (`mdsched`): the PC froze twice in sleep in early December.
 - [ ] The PC blue-screens (8 times since 2026-11-08, twice on 2026-12-13, five different stop codes: memory or a
   driver). Copy `C:\Windows\Minidump` to `Documents\crashdumps` from an administrator PowerShell so the chat can
   read it, and run the memory test above on Extended overnight.
 - [ ] Paste the [2026-12-13 notes](reference/chat-notes-2026-12-13.md): the first into each project chat, the
   second into Nebulingo.
+- [ ] Send your partner the first of the [2026-12-23 notes](reference/chat-notes-2026-12-23.md) before she next pulls
+  the setup: the pull can replace an agent file of hers without asking.
+- [ ] Paste the other 2026-12-23 notes (same file) into the running project chats: one for all, plus an extra one
+  each for Nebulingo, Tilspire and Framvis.
+- [ ] Restart the Claude app once, so every open chat runs the smaller mod.
 - [ ] Restart the dashboard so it runs the new code: close the minimised "Owner tasks" window, then open the
   shortcut again.
 
 ## Questions waiting for you
+
+- [ ] May Claude take a small fix you asked for all the way to production once it is checked, without asking again?
+  The old rules said yes; the new ones only say it for an approved plan. Recommended: yes, as before, with
+  sensitive changes still needing your yes first.
 
 ## Screens to check
 

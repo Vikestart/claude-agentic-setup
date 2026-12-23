@@ -23,4 +23,4 @@ raising its own `autoCompactWindow`) was built, then proven inert in a running d
 `get_usage`, and removed. See [[global-claude-setup]].
 An option the owner triggers in one sentence IS welcome when cleanup is automatic: they asked for
 the handover to raise the next session's limit on request, while the next handover clears it
-(2026-09-30, `context_override.py`). "Rarely fires on its own" is fine; "they must undo it" is not.
+(2026-09-30). "Rarely fires on its own" is fine; "they must undo it" is not.

@@ -9,7 +9,7 @@ context window.
 Blocking vs advisory
 --------------------
 Blocking tools (security, house style, a11y, broken assets) report defects and
-set the exit code. Advisory tools (file size, unused CSS, third-party requests) report judgement
+set the exit code. Advisory tools (unused CSS, third-party requests) report judgement
 calls that need a human eye; their details are summarised as counts unless you pass
 --advisory, and they never fail the run on their own.
 
@@ -37,12 +37,9 @@ TOOLS = [
     ("convention_audit", True),
     ("a11y_audit", True),
     ("link_checker", True),
-    ("token_analyzer", False),
     ("unused_css_detector", False),
-    ("doc_hygiene", False),
     ("third_party_audit", False),
     ("owner_tasks", True),
-    ("doc_caps", True),
 ]
 
 
