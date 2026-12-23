@@ -268,7 +268,10 @@ def check_paths(rep: Report, root: Path, skill_text: str, ref_texts: dict[str, s
                     found = target.exists()
                 if not found:
                     missing += 1
-                    rep.fail(f"path not found: {p}  (cited at {seen[p]})")
+                    # A project moves its files on its own schedule, so one that is gone is a stale note
+                    # here, not a broken setup (2026-12-23). A path the shared half names is an error.
+                    (rep.warn if src.startswith("local/") else rep.fail)(
+                        f"path not found: {p}  (cited at {seen[p]})")
     rep.ok(f"{len(seen) - missing}/{len(seen)} cited project paths exist under {root}")
 
     # Unprefixed citations (`api/lib/Foo.php`, `includes/bar.php`) are resolved against every project

@@ -30,8 +30,8 @@ show the old build) and the changed flows work. On a shared host a bare command 
 production environment file, so name the staging environment explicitly. Use the project's release
 proof script if it has one.
 
-**Production.** Merge `staging` into `main` and push. Read the version on the live site: a webhook can
-answer 200 for a deploy that never ran. Check changed flows without writing data, and confirm that
+**Production.** Merge `staging` into `main` by pull request, or the way the project already does it. Read
+the version on the live site: a webhook can answer 200 for a deploy that never ran. Check changed flows without writing data, and confirm that
 migrations applied.
 
 **If production is wrong.** Code: revert on `staging`, check, merge to `main`. Data: restoring a backup

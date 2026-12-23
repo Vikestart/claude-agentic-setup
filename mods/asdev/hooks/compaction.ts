@@ -38,14 +38,15 @@ async function afterCompact($: Engine, cwd: string): Promise<string> {
     if (await $.fs.exists(`${cwd}/.docs/${name}`)) present.push(`.docs/${name}`)
   }
   // Sessions started at the htdocs root work in a project one level down, whose docs are unknown here.
-  let text = 'Context was just compacted. Before continuing, re-read '
-    + (present.length ? present.join(', ') : 'the .docs/ working files (implementation_plan.md, task.md) of the project you are in, if it has them')
-    + ': where they and the summary disagree, the files win.'
+  let text = 'Context was just compacted. Before continuing, re-read the working documents your task uses ('
+    + (present.length ? present.join(', ') : 'implementation_plan.md and task.md in the .docs/ of the project you are in, if it has them')
+    + '): where they and the summary disagree, the files win.'
   // The summary paraphrases or drops the last reply, and it is usually what the owner is answering.
   const reply = await read($, lastReply)
   if (reply) {
-    text += '\n\nYour last message to the owner before the compaction, verbatim — the owner may be '
-      + `replying to it:\n<<<\n${reply}\n>>>`
+    // Kept when a turn ends, and most compactions come in the middle of one (seen 2026-12-23).
+    text += '\n\nThe message that ended your last finished turn, verbatim — the owner may be replying to it. '
+      + `Where the summary is newer, the summary wins:\n<<<\n${reply}\n>>>`
   }
   const brain = await brainReminder($)
   return brain ? `${text}\n\n${brain}` : text

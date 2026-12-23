@@ -1,7 +1,7 @@
 # claude-agentic-setup
 
 The shared global setup for Claude Code: the instructions every session starts with, three subagents,
-four `asdev-*` skills, a credentials guard, the `asdev` mod and the settings they rely on.
+three `asdev-*` skills, a credentials guard, the `asdev` mod and the settings they rely on.
 Private and co-maintained: each of us clones it into `~/.claude`, and a `git pull` brings the other's
 changes into every new session.
 

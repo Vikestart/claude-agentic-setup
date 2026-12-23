@@ -56,8 +56,8 @@ moves the message to Trash.
 ## Decisions that still hold
 
 **Agents**
-- One effort, `high`, fixed in the definition, because the Agent tool takes none and a built-in type
-  inherits the session's. Fable and `max` only on the owner's word.
+- One effort, `high`, fixed in the definition; a built-in type inherits the session's. The Agent tool can set
+  one per call too (seen 2026-12-23), used only when the owner asks for another. Fable and `max` only on the owner's word.
 - Building goes to Sonnet, sensitive code too (owner, 2026-12-19); one Opus review before production is the
   protection. A review gets the diff and its claims, never the reasoning.
 - Each definition lists its tools. Tool definitions are re-read on every turn: an agent with every tool
@@ -74,8 +74,9 @@ moves the message to Trash.
   committed notes unattended.
 - Compaction, not fresh chats (2026-09-30): the owner wants no manual steps. The window is 350k,
   so a chat compacts near 317k (owner, 2026-12-23; 330k before, when compacting near 300k measured about 10%
-  cheaper than at 368k). After one, the mod points the chat at its
-  `.docs/` files and repeats its last reply word for word.
+  cheaper than at 368k). After one, the mod points the chat at the
+  `.docs/` files its task uses and repeats the message that ended its last finished turn, which can be older than
+  the summary.
 - A project file never holds a path into `~/.claude`; only its uncommitted `pre-commit` hook does. Repeated
   paths had rotted in two projects.
 
@@ -116,3 +117,7 @@ moves the message to Trash.
 `.credentials.json` in `~/.claude` holds the login tokens. A `Read(...)` deny rule covers the Read, Grep and
 Glob tools, the guard hook covers shells. Both stop accidents, not a determined command; the sandbox's
 `credentials.files` rule would, at the price of sandboxing every shell command.
+
+The hook matches the real file name or a wildcard that reaches it. Matching every `.cred` refused 24 harmless
+commands in two weeks and taught chats to split names to get past it (2026-12-23). On 16,500 past commands the
+narrower one blocked nothing new.
