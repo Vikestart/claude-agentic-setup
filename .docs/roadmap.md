@@ -17,7 +17,8 @@ their measurements are at the tag `before-simplify`.
 2. **The owner's move to another laptop (planned for the week of 2026-12-23).** The steps are in
    [new-laptop](new-laptop.md): `C:\xampp` and `~/.claude` are copied whole to the same paths, because git carries neither
    the `.env` files, media, signing keys and databases nor the chats and private settings. When the owner says "I'm moving
-   now", the setup chat asks the project chats to commit and push, dumps the databases and notes each project's state.
+   now", the setup chat asks the project chats to commit, push and save the canvases they need, dumps the databases and notes
+   each project's state.
    On the new laptop, look at a weekly Windows task that packs transcripts unused for a week (owner: not on this PC).
 
 ## Waiting on others
@@ -40,8 +41,9 @@ their measurements are at the tag `before-simplify`.
   connectors the owner does not use is the largest saving left.
 - **Transcripts on disk:** 34 GB, one chat at 12 GB (2026-12-23). The app writes the same entries many times
   over. It costs disk space, not tokens. The 70 large ones untouched for a week (19 GB) were packed that day with
-  `compact /c /exe:lzx`, each checked to have the same content afterwards. If the disk fills again, do that first; then look at
-  the projects' test leftovers (Nebulingo's test databases, Tilspire's scratch folders).
+  `compact /c /exe:lzx`, each checked to have the same content afterwards. Chats untouched for over 30 days
+  were deleted on 2026-12-24 (owner). If the disk fills again, look first at what test browsers leave in Temp
+  ([traps](reference/traps.md)), then pack, then look at the projects' own test leftovers.
 - **The owner's dashboard inside Xampp Pulse**: on hold (owner, 2026-12-12). Recommended then: a tile with each
   project's open count and a button that opens the dashboard; no embed and no rebuild, for security.
 - **A code graph beside the brain** (Graphify, owner 2026-11-17): a new package, so the owner's call.

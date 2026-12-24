@@ -21,6 +21,8 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
   `Framvis/framvis` and `Tilspire/tilspire` are missing. Keep the rule about pushes to `main`. It decides what auto mode
   trusts, so it is yours to change.
 - [ ] Move to the new laptop with [the moving list](new-laptop.md). Start by telling the setup chat "I'm moving now".
+- [ ] Restart the PC once the chats have finished their runs: Windows' memory file on disk had grown to 18 GB (2026-12-24) and
+  shrinks only at a restart.
 
 ## Questions waiting for you
 

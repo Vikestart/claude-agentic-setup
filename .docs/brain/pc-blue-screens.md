@@ -19,3 +19,5 @@ saving is more likely than a driver. Not proven. A BIOS update (about 2026-11-27
 **How to apply:** check `MemoryDiagnostics-Results` in the System log for a memory test result (none
 had ever run on 2026-12-13). Dumps were copied to `Documents\crashdumps`; WinDbg is installed
 (`cdbX64.exe`). Open items are in [owner-task](../owner-task.md).
+The owner is moving to a new laptop ([list](../new-laptop.md), planned for the week of 2026-12-23). After that these notes
+concern the old PC only.

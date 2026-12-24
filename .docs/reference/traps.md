@@ -29,7 +29,7 @@ done nothing, and `a; b` never runs `b`. → Never `shell=True` for a command an
 explicitly. Killing a Windows process also leaves its children running — use `taskkill /T /F`.
 
 **A running chat keeps the rules and the agent list it started with, and gives its agents the old rules.**
-→ After changing either, give running chats a note to paste, and test the change in a fresh chat.
+→ After changing either, send the running chats a note yourself, and test the change in a fresh chat.
 
 **Effort is set per agent definition, not per call.** A built-in agent type inherits the session's.
 
@@ -102,6 +102,14 @@ patterns. → Find `~/.claude` from `Path.home()`, and compare paths with `realp
 Own agents, own hooks and every skill `local/` overlay live inside the repo folder, kept only by
 `.gitignore`. `git clean -x`/`-X` and `git stash --all` remove them, and the install backup holds only
 the pre-install originals, not later edits. → Never run those in the setup repo (README, "Never").
+
+**Test browsers fill the disk through Temp.**
+A headless Edge or Chrome with a fresh profile downloads extension packages and models at every start, and a killed one
+leaves them in `%TEMP%`: `scoped_dir*` folders and `<guid>.tmp` files that begin with `Cr24`. One night of test runs left
+12.7 GB and 3 GB free (2026-12-24). `--disable-component-update --disable-background-networking` helps in Chrome, not in Edge.
+→ Start the browser with TEMP and TMP set to a folder inside its own profile, and delete the profile afterwards in a retry
+loop, because Windows holds the files for a moment. `pagefile.sys` also grows (to 18 GB that day) when memory runs short, and
+shrinks only at a restart.
 
 **Never archive with PowerShell `Compress-Archive`.**
 It silently omits every dot-path — `.git/`, `.docs/`, `.env.example`, `.htaccess` all vanish with no

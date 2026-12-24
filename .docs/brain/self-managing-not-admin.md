@@ -16,11 +16,10 @@ setting to flip, or a file to edit and revert, misses the point even when it is 
 the setup exists to take that load off them.
 
 **How to apply:** design the mechanism so a session manages it itself and cleans up after itself.
-Where the owner's judgement is genuinely needed (e.g. `/compact`, which a model cannot run), reduce it
+Where the owner's judgement is genuinely needed, reduce it
 to one question with a one-word answer, asked once, at the moment it matters — never a standing
 chore. Check first that the self-managing path actually works: the first design here (a session
 raising its own `autoCompactWindow`) was built, then proven inert in a running desktop session with
 `get_usage`, and removed. See [[global-claude-setup]].
-An option the owner triggers in one sentence IS welcome when cleanup is automatic: they asked for
-the handover to raise the next session's limit on request, while the next handover clears it
-(2026-09-30). "Rarely fires on its own" is fine; "they must undo it" is not.
+An option the owner triggers in one sentence IS welcome when cleanup is automatic (2026-09-30).
+"Rarely fires on its own" is fine; "they must undo it" is not.

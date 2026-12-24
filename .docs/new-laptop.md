@@ -16,7 +16,9 @@ notes. This also brings what GitHub never has: `.env` files, media, unfinished w
 ## 1. On the old PC
 
 - [ ] Let the project chats finish, then tell the setup chat **"I'm moving now"**. It asks each project chat to commit
-  and push, makes a fresh copy of the databases, and notes the state of every project to compare with afterwards.
+  and push, makes a fresh copy of the databases, and notes the state of every project to compare with afterwards. It also
+  asks them to publish any canvas you still need, or save it in the project folder, and to note the links: drafts in the
+  Temp folder are not copied. Published canvases are in your Claude account and need no copying.
 - [ ] TSWDB has three site copies (18 GB together). If its chat has told you which can go, decide that first. If not, copy all.
 - [ ] Restart the PC. Do not open Claude; if it opens by itself, quit it from the icons by the clock.
 - [ ] In PowerShell **as administrator**, stop the web server and the database:
@@ -54,7 +56,7 @@ foreach ($p in 'Git.Git', 'GitHub.cli', 'GitHub.GitHubDesktop', 'OpenJS.NodeJS.2
 
 - [ ] By hand: FileZilla. **Do not install XAMPP**: it comes with the copy.
 - [ ] Only if you still use them: Chrome, Notepad++, WinRAR, VLC, AutoFirma, iCloud, Spotify, Jabra Direct, Razer Synapse,
-  Cyberduck, cloudflared, Google Cloud SDK, Android Studio, Antigravity, DeepSeek Harness, TreeSize.
+  Cyberduck, cloudflared, Google Cloud SDK, Antigravity, DeepSeek Harness, TreeSize.
 - [ ] Sign in to Claude, 1Password, Edge, OneDrive, Tailscale and GitHub (`gh auth login`). In 1Password, turn on the SSH
   agent under Settings > Developer: the servers get their keys from it. In Edge, check that "Claude in Chrome" is there.
 - [ ] Open a new PowerShell window and check that `python --version` and `git --version` both answer.
