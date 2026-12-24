@@ -2,22 +2,23 @@
 
 Made 2026-12-23 from a check of the old PC. Go from top to bottom and tick as you go.
 
-**The idea:** copy two large folders whole, to the same place on the new laptop, instead of picking out files.
-`C:\xampp` holds every project, its database and the web server's settings. `.claude` holds the chats, settings and
-notes. This also brings what GitHub never has: `.env` files, media, unfinished work and signing keys.
+**The idea:** copy `C:\xampp` whole, to the same place on the new laptop. It holds every project, its database and the web
+server's settings, and what GitHub never has: `.env` files, media and unfinished work. The Claude setup comes from GitHub
+instead (owner, 2026-12-24); only its few private files are copied. **The old chats stay on the old PC**, and new chats
+carry on from each project's working documents.
 
 **You need:**
 
-- An external drive with 100 GB free (the copy is about 77 GB), formatted as NTFS or exFAT. FAT32 cannot hold the
-  largest chat (13 GB). The copy contains passwords and keys, so turn on BitLocker for the drive.
-- A new laptop with Windows 11 and at least 150 GB free. **Its user folder must have the same name as here,
-  `aleks`.** Chats, settings and test tools have that path written in them. Check this first: it is hard to change later.
+- An external drive with 100 GB free (the copy needs less), formatted as NTFS or exFAT. The copy contains passwords and keys, so turn on BitLocker for the drive.
+- A new laptop with Windows 11 and at least 150 GB free. The user folder may have any name. `aleks`, as here, saves the
+  repairs in step 4; to see the name, type `$HOME` in PowerShell.
 
 ## 1. On the old PC
 
 - [ ] Let the project chats finish, then tell the setup chat **"I'm moving now"**. It asks each project chat to commit
-  and push, makes a fresh copy of the databases, and notes the state of every project to compare with afterwards. It also
-  asks them to publish any canvas you still need, or save it in the project folder, and to note the links: drafts in the
+  and push, makes a fresh copy of the databases, and notes the state of every project to compare with afterwards (both in
+  `C:\xampp\move`, so they come along). It also asks them to write everything that lives only in the chat into their working
+  documents, to publish any canvas you still need, or save it in the project folder, and to note the links: drafts in the
   Temp folder are not copied. Published canvases are in your Claude account and need no copying.
 - [ ] TSWDB has three site copies (18 GB together). If its chat has told you which can go, decide that first. If not, copy all.
 - [ ] Restart the PC. Do not open Claude; if it opens by itself, quit it from the icons by the clock.
@@ -33,7 +34,9 @@ net stop Apache2.4; net stop mysql
 $D = 'E:\move'
 $o = '/E','/XJ','/MT:16','/R:1','/W:1','/NFL','/NDL','/NP'
 robocopy C:\xampp "$D\xampp" $o
-robocopy "$HOME\.claude" "$D\home\.claude" $o /XF .credentials.json /XD "$HOME\.claude\file-history"
+robocopy "$HOME\.claude" "$D\home\.claude" CLAUDE.personal.md settings.json /R:1 /W:1 /NFL /NDL /NP
+foreach ($s in 'asdev-blueprints', 'asdev-web-audit') { robocopy "$HOME\.claude\claude-agentic-setup\skills\$s\local" "$D\home\.claude\claude-agentic-setup\skills\$s\local" $o }
+Get-ChildItem "$HOME\.claude\projects\*\memory" -Directory | ForEach-Object { robocopy $_.FullName "$D\home\.claude\projects\$($_.Parent.Name)\memory" $o }
 foreach ($f in '.ssh', '.tilspire-release', 'tilspire-updates', 'tilspire-packages', 'tilspire-history-backup-2026-10-21', 'tilspire-com-backup-1.18.0-to-1.19.0', 'nebulingo-wt', 'Documents') { robocopy "$HOME\$f" "$D\home\$f" $o }
 foreach ($f in 'mysql84', 'mysql97', 'tswdb-dumps') { robocopy "C:\$f" "$D\c\$f" $o }
 robocopy "$env:APPDATA\FileZilla" "$D\filezilla" $o
@@ -59,11 +62,23 @@ foreach ($p in 'Git.Git', 'GitHub.cli', 'GitHub.GitHubDesktop', 'OpenJS.NodeJS.2
   Cyberduck, cloudflared, Google Cloud SDK, Antigravity, DeepSeek Harness, TreeSize.
 - [ ] Sign in to Claude, 1Password, Edge, OneDrive, Tailscale and GitHub (`gh auth login`). In 1Password, turn on the SSH
   agent under Settings > Developer: the servers get their keys from it. In Edge, check that "Claude in Chrome" is there.
-- [ ] Open a new PowerShell window and check that `python --version` and `git --version` both answer.
+- [ ] Open a new PowerShell window and check that `python --version` and `git --version` both answer. Then install the one
+  Python package Tilspire's tools need:
+
+```powershell
+python -m pip install pillow
+```
 
 ## 3. On the new laptop: put everything in place
 
-- [ ] Quit Claude. In an **ordinary** PowerShell window (change `E:` again):
+- [ ] Quit Claude. In an **ordinary** PowerShell window, get the Claude setup from GitHub. Do this before the copy below,
+  which puts your private files into it:
+
+```powershell
+git clone https://github.com/Vikestart/claude-agentic-setup.git "$HOME\.claude\claude-agentic-setup"
+```
+
+- [ ] In the same window (change `E:` again):
 
 ```powershell
 $D = 'E:\move'
@@ -102,11 +117,13 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
   - compares every project and database with the notes from step 1;
   - opens each local site;
   - tests the connection to each server and that Tilspire's release signing works;
+  - sets `builder` to Opus until 3 January, because GitHub has it on Sonnet;
+  - checks that the `chrome-devtools-mcp` plugin is there;
   - looks at the weekly packing of old chats, as you wanted.
-- [ ] Old chats: open a project and type `/resume`. The app may not show them all, because its own list of chats has no
-  documented way to move. The chat files come along either way, and a new chat carries on from the project's
-  working documents.
-- [ ] `builder` is on Opus here too, since the copy brings it. It goes back to Sonnet on 4 January.
+- [ ] Only if the user folder is not called `aleks`, the chat also repairs what has the old path written in it:
+  - Nebulingo's working copies in `nebulingo-wt`: `git worktree repair` with their new paths;
+  - `.claude/launch.json` in Nebulingo and Tilspire.
+- [ ] The virus scanner's exclusions do not come along. If tests run much slower than here, ask the chat which there were.
 
 ## 5. The old PC
 
@@ -118,6 +135,6 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
 ## Left behind on purpose
 
 - Claude's login file: you sign in again instead.
-- `file-history` (4 GB): undo copies for old chats.
+- The rest of `.claude`: old chats, their undo copies and caches. They are on the old PC until you erase it.
 - Temporary files, caches, and the sign-ins of Codex, Gemini and Google Cloud.
 - Crash-dump tools (`symbols`).

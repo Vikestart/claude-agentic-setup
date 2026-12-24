@@ -15,8 +15,8 @@ their measurements are at the tag `before-simplify`.
    [cut-check-2026-12-23](reference/cut-check-2026-12-23.md).
 
 2. **The owner's move to another laptop (planned for the week of 2026-12-23).** The steps are in
-   [new-laptop](new-laptop.md): `C:\xampp` and `~/.claude` are copied whole to the same paths, because git carries neither
-   the `.env` files, media, signing keys and databases nor the chats and private settings. When the owner says "I'm moving
+   [new-laptop](new-laptop.md): `C:\xampp` is copied whole to the same path; the setup is cloned from GitHub, with only its
+   private files copied, and the old chats stay behind (owner, 2026-12-24). When the owner says "I'm moving
    now", the setup chat asks the project chats to commit, push and save the canvases they need, dumps the databases and notes
    each project's state.
    On the new laptop, look at a weekly Windows task that packs transcripts unused for a week (owner: not on this PC).
