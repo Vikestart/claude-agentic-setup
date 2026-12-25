@@ -60,6 +60,8 @@ moves the message to Trash.
   of each (owner, 2026-12-25). `reviewer-high` does the review before production of sensitive
   changes; `designer-high` runs only when the owner asks; a built-in type inherits the session's. The Agent tool can set
   one per call too (seen 2026-12-23), used only when the owner asks for another. Fable and `max` only on the owner's word.
+- The owner will probably run the chats themselves on Opus at `low` or `medium`, as orchestrators (2026-12-25). A built-in
+  agent type inherits that; ours keep their own effort.
 - Building goes to `builder` on Opus at `low` effort, and hard or sensitive work to `builder-high` (owner, 2026-12-25; Sonnet at `high` before); one
   Opus review before production is the protection. A review gets the diff and its claims, never the reasoning.
 - Each definition lists its tools. Tool definitions are re-read on every turn: an agent with every tool
