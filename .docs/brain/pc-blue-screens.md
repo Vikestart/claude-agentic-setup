@@ -14,10 +14,15 @@ and 2 freezes in sleep. WinDbg on the 5 dumps: every fault is in Windows' own co
 `volume.sys`), no third-party driver on any stack, so hardware (memory, processor, board) or power
 saving is more likely than a driver. Not proven. A BIOS update (about 2026-11-27) did not stop it.
 
+Checked again 2026-12-25: 18 unexpected restarts since 2026-11-08, 15 with a blue screen, almost daily from 12 to 20 December,
+none since 2026-12-20 16:59. No sleep was logged after 13 December, yet 10 more came, so sleep is not the only cause. 7 of
+the last 11 came after over 30 quiet minutes in the chats, 4 with a chat active in the last half hour; the PC was quiet
+46% of the time anyway, so "only at rest" is wrong and "more often at rest" unproven. The standard memory test of
+2026-12-14 found nothing; two later runs were cancelled. No hardware error, Windows update or driver explains the pause.
+
 **Why:** the owner asks about it again after each crash; this saves repeating the reading.
 
-**How to apply:** check `MemoryDiagnostics-Results` in the System log for a memory test result (none
-had ever run on 2026-12-13). Dumps were copied to `Documents\crashdumps`; WinDbg is installed
+**How to apply:** check `MemoryDiagnostics-Results` in the System log for a newer memory test result. Dumps were copied to `Documents\crashdumps`; WinDbg is installed
 (`cdbX64.exe`). Open items are in [owner-task](../owner-task.md).
 The owner is moving to a new laptop ([list](../new-laptop.md), planned for the week of 2026-12-23). After that these notes
 concern the old PC only.
