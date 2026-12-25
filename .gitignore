@@ -9,7 +9,9 @@ agents/*
 !agents/builder.md
 !agents/builder-high.md
 !agents/reviewer.md
+!agents/reviewer-high.md
 !agents/designer.md
+!agents/designer-high.md
 hooks/*
 !hooks/guard_credentials.py
 !hooks/test_guard_credentials.py

@@ -21,7 +21,7 @@ import sys
 ALLOWED = [
     "CLAUDE.shared.md", "CLAUDE.personal.example.md", "README.md", ".gitignore", ".gitattributes",
     "install-setup.cmd", "install/*", "githooks/*", "settings/*.json", "agents/builder.md", "agents/builder-high.md",
-    "agents/reviewer.md", "agents/designer.md", "hooks/*.py", ".docs/*", "skills/asdev-*/*",
+    "agents/reviewer.md", "agents/reviewer-high.md", "agents/designer.md", "agents/designer-high.md", "hooks/*.py", ".docs/*", "skills/asdev-*/*",
     "mods/*", ".auditignore", "dashboard/*.py", "dashboard/*.cmd", "dashboard/static/*",
 ]
 FORBIDDEN_PARTS = {"local", "__pycache__", ".sandbox", "projects", "backups"}

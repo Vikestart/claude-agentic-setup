@@ -10,7 +10,7 @@ the tag `before-simplify` (`git show before-simplify:.docs/reference/setup-archi
 |---|---|
 | `CLAUDE.md` | One line importing `claude-agentic-setup/CLAUDE.shared.md`: the rules every chat starts with |
 | `CLAUDE.personal.md` | Each person's machine and hosting; private, imported by the shared file |
-| `agents/` | `builder` (Opus, low effort), `builder-high` (the same at high effort), `reviewer` (Opus, read-only), `designer` (Opus) |
+| `agents/` | `builder` (low effort), `reviewer` (medium, read-only), `designer` (medium), and each with `-high` at high effort; all on Opus |
 | `skills/asdev-*` | `release`, `web-audit`, `blueprints`; private material in each one's `local/` |
 | `hooks/guard_credentials.py` | Refuses shell commands that would print the login tokens |
 | `mods/asdev` (in the repo) | Usage bar, brain start, compaction notes, owner-list protection |
@@ -56,7 +56,8 @@ moves the message to Trash.
 ## Decisions that still hold
 
 **Agents**
-- Effort is fixed in the definition: `low` for `builder`, `high` for `builder-high`, `reviewer` and `designer`; a built-in type inherits the session's. The Agent tool can set
+- Effort is fixed in the definition: `low` for `builder`, `medium` for `reviewer` and `designer`, `high` for the `-high` twin
+  of each (owner, 2026-12-25). `reviewer-high` and `designer-high` run only when the owner asks; a built-in type inherits the session's. The Agent tool can set
   one per call too (seen 2026-12-23), used only when the owner asks for another. Fable and `max` only on the owner's word.
 - Building goes to `builder` on Opus at `low` effort, and hard or sensitive work to `builder-high` (owner, 2026-12-25; Sonnet at `high` before); one
   Opus review before production is the protection. A review gets the diff and its claims, never the reasoning.

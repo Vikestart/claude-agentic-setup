@@ -40,7 +40,7 @@ Start a new Claude Code session afterwards: a running one keeps the instructions
 - The `pre-commit` hook refuses private paths and credential-shaped text. Never bypass it with
   `--no-verify` without proof in the commit message that nothing private is staged.
 - `python install/verify.py` runs every check the setup has, one line each.
-- Your own agents can have any name but `builder`, `builder-high`, `reviewer` and `designer`: those are the shared ones.
+- Your own agents can have any name but `builder`, `reviewer`, `designer` and the same three with `-high`: those are the shared ones.
 
 ## Never
 

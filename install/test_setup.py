@@ -105,12 +105,13 @@ def front(path: Path) -> dict:
 
 
 class Instructions(unittest.TestCase):
-    AGENTS = {"builder", "builder-high", "reviewer", "designer"}
+    AGENTS = {r + e for r in ("builder", "reviewer", "designer") for e in ("", "-high")}
     # These were 17 kB in every chat and 84 kB of skills before the cut of 2026-12-23, grown one good
     # reason at a time. A new rule replaces an old one; raise a number only when the owner agrees.
     BUDGET_KB = {
         "CLAUDE.shared.md": 3,
-        "agents/builder.md": 1.5, "agents/builder-high.md": 1.5, "agents/reviewer.md": 1.5, "agents/designer.md": 1.5,
+        **{f"agents/{name}.md": 1.5 for name in ("builder", "builder-high", "reviewer", "reviewer-high",
+                                              "designer", "designer-high")},
         "skills/asdev-release/SKILL.md": 4,
         "skills/asdev-web-audit/SKILL.md": 4,
         "skills/asdev-blueprints/SKILL.md": 15,
@@ -130,9 +131,19 @@ class Instructions(unittest.TestCase):
             with self.subTest(name):
                 tools = {t.strip() for t in front(REPO / "agents" / f"{name}.md")["tools"].split(",")}
                 self.assertFalse(tools & {"Agent", "Task"}, "an agent starts agents of its own")
-                self.assertEqual({"Edit", "Write"} <= tools, name != "reviewer")
-                self.assertFalse({"Edit", "Write"} & tools and name == "reviewer", "the reviewer can edit")
-                self.assertEqual("Artifact" in tools, name == "designer")
+                role = name.removesuffix("-high")
+                self.assertEqual({"Edit", "Write"} <= tools, role != "reviewer")
+                self.assertFalse({"Edit", "Write"} & tools and role == "reviewer", "the reviewer can edit")
+                self.assertEqual("Artifact" in tools, role == "designer")
+
+    def test_high_agents_differ_only_in_effort(self):
+        def rest(name):
+            lines = (REPO / "agents" / f"{name}.md").read_text(encoding="utf-8").splitlines()
+            return [s for s in lines if not s.startswith(("name:", "description:", "effort:"))]
+        for role in ("builder", "reviewer", "designer"):
+            with self.subTest(role):
+                self.assertEqual(rest(role), rest(f"{role}-high"))
+                self.assertEqual(front(REPO / "agents" / f"{role}-high.md")["effort"], "high")
 
 
 class GitBash(unittest.TestCase):
