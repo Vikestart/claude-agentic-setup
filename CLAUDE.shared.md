@@ -13,6 +13,8 @@
   I ask.
 - A significant change to sign-in, payments, personal data, deletion or schema gets one fresh `reviewer-high`
   before production.
+- Ultracode is off by default. If a large task would clearly gain from a workflow, ask me first: say why, and
+  roughly how many agents.
 
 # Git
 - `main` is production and deploys at once; work on `staging`. Never push straight to `main` (the setup repo
