@@ -7,6 +7,7 @@ __pycache__/
 # Only the in-house definitions and hooks are shared; a person's own sit here untracked.
 agents/*
 !agents/builder.md
+!agents/builder-high.md
 !agents/reviewer.md
 !agents/designer.md
 hooks/*

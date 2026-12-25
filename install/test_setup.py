@@ -105,12 +105,12 @@ def front(path: Path) -> dict:
 
 
 class Instructions(unittest.TestCase):
-    AGENTS = {"builder", "reviewer", "designer"}
+    AGENTS = {"builder", "builder-high", "reviewer", "designer"}
     # These were 17 kB in every chat and 84 kB of skills before the cut of 2026-12-23, grown one good
     # reason at a time. A new rule replaces an old one; raise a number only when the owner agrees.
     BUDGET_KB = {
         "CLAUDE.shared.md": 3,
-        "agents/builder.md": 1.5, "agents/reviewer.md": 1.5, "agents/designer.md": 1.5,
+        "agents/builder.md": 1.5, "agents/builder-high.md": 1.5, "agents/reviewer.md": 1.5, "agents/designer.md": 1.5,
         "skills/asdev-release/SKILL.md": 4,
         "skills/asdev-web-audit/SKILL.md": 4,
         "skills/asdev-blueprints/SKILL.md": 15,
