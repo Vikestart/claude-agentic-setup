@@ -99,3 +99,12 @@
 - [ ] Put `builder` back on Sonnet after this week (from 2026-12-28): change `model: opus` to `model: sonnet` in
   `agents/builder.md`, or tell the setup chat to do it. Open chats follow after an app restart.
   **New date (owner, 2026-12-23): 2027-01-04**, because the double usage lasts through 2027-01-03.
+
+## 2026-12-25 — done, confirmed by the owner
+
+- [x] Restart the PC once the chats have finished their runs: Windows' memory file on disk had grown to 18 GB (2026-12-24) and
+  shrinks only at a restart.
+
+## 2026-12-25 — done, confirmed by the owner
+
+- [x] Restart the Claude app once, so every open chat runs the smaller mod.

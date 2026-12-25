@@ -11,15 +11,12 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 - [ ] The PC blue-screens (8 times since 2026-11-08, twice on 2026-12-13, five different stop codes: memory or a
   driver). Copy `C:\Windows\Minidump` to `Documents\crashdumps` from an administrator PowerShell so the chat can
   read it, and run the memory test above on Extended overnight.
-- [ ] Restart the Claude app once, so every open chat runs the smaller mod.
 - [ ] Restart the dashboard so it runs the new code: close the minimised "Owner tasks" window, then open the
   shortcut again.
 - [ ] Correct the `autoMode` part of `~/.claude/settings.json`: `Vikestart/nebulingo` is now `Nebulingo-App/nebulingo`, and
   `Framvis/framvis` and `Tilspire/tilspire` are missing. Keep the rule about pushes to `main`. It decides what auto mode
   trusts, so it is yours to change.
 - [ ] Move to the new laptop with [the moving list](new-laptop.md). Start by telling the setup chat "I'm moving now".
-- [ ] Restart the PC once the chats have finished their runs: Windows' memory file on disk had grown to 18 GB (2026-12-24) and
-  shrinks only at a restart.
 
 ## Questions waiting for you
 
