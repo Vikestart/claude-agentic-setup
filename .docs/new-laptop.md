@@ -117,7 +117,6 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
   - compares every project and database with the notes from step 1;
   - opens each local site;
   - tests the connection to each server and that Tilspire's release signing works;
-  - sets `builder` to Opus until 3 January, because GitHub has it on Sonnet;
   - checks that the `chrome-devtools-mcp` plugin is there;
   - looks at the weekly packing of old chats, as you wanted.
 - [ ] Only if the user folder is not called `aleks`, the chat also repairs what has the old path written in it:

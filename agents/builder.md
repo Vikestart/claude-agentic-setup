@@ -1,8 +1,8 @@
 ---
 name: builder
-description: Builds, fixes, tests or documents a self-contained piece of work from a brief, on Sonnet. Use when work splits into independent pieces, or to keep a large build out of the main chat.
-model: sonnet
-effort: high
+description: Builds, fixes, tests or documents a self-contained piece of work from a brief. Use when work splits into independent pieces, or to keep a large build out of the main chat.
+model: opus
+effort: low
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools
 ---
 

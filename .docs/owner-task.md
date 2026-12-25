@@ -14,9 +14,6 @@ yourself, or just say so. Some were gathered on 2026-12-12 from older notes and 
 - [ ] Restart the Claude app once, so every open chat runs the smaller mod.
 - [ ] Restart the dashboard so it runs the new code: close the minimised "Owner tasks" window, then open the
   shortcut again.
-- [ ] Put `builder` back on Sonnet after this week (from 2026-12-28): change `model: opus` to `model: sonnet` in
-  `agents/builder.md`, or tell the setup chat to do it. Open chats follow after an app restart.
-  **New date (owner, 2026-12-23): 2027-01-04**, because the double usage lasts through 2027-01-03.
 - [ ] Correct the `autoMode` part of `~/.claude/settings.json`: `Vikestart/nebulingo` is now `Nebulingo-App/nebulingo`, and
   `Framvis/framvis` and `Tilspire/tilspire` are missing. Keep the rule about pushes to `main`. It decides what auto mode
   trusts, so it is yours to change.

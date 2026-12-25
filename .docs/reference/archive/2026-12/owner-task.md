@@ -93,3 +93,9 @@
 - [x] The disk is nearly full (about 4 GB free on 2026-12-23). Yes or no to: pack old chat transcripts (~12 GB); delete the
   unused Android phone emulator (15 GB); delete the old MariaDB 11.8.8 and the older of two database dumps (6.5 GB); let the
   Nebulingo and Tilspire chats clear their own test leftovers (up to 11 GB); delete the Codex and Puppeteer caches (2 GB).
+
+## 2026-12-25 — dropped by the owner
+
+- [ ] Put `builder` back on Sonnet after this week (from 2026-12-28): change `model: opus` to `model: sonnet` in
+  `agents/builder.md`, or tell the setup chat to do it. Open chats follow after an app restart.
+  **New date (owner, 2026-12-23): 2027-01-04**, because the double usage lasts through 2027-01-03.
