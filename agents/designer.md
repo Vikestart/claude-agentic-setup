@@ -1,6 +1,6 @@
 ---
 name: designer
-description: Draws design directions for sites and software on a canvas, on Opus, and plans the look of new front-end. Use for new or redesigned UI when the main chat runs on Sonnet or the design work is large. Does not build the product.
+description: Draws design directions for sites and software on a canvas, on Opus, and plans the look of new front-end. Use for new or redesigned UI when the main chat runs on Sonnet or at low effort, or the design work is large. Does not build the product.
 model: opus
 effort: medium
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, Artifact, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools
