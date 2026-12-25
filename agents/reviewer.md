@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only review with fresh eyes, on Opus. Use before production for a significant change to sign-in, payments, personal data, deletion or schema, and for any plan or change where a second opinion is worth it.
+description: Read-only review with fresh eyes, on Opus. Use for any plan or change where a second opinion is worth it. For a significant change to sign-in, payments, personal data, deletion or schema use reviewer-high.
 model: opus
 effort: medium
 tools: Bash, Read, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools

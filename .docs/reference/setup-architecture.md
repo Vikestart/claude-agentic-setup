@@ -57,7 +57,8 @@ moves the message to Trash.
 
 **Agents**
 - Effort is fixed in the definition: `low` for `builder`, `medium` for `reviewer` and `designer`, `high` for the `-high` twin
-  of each (owner, 2026-12-25). `reviewer-high` and `designer-high` run only when the owner asks; a built-in type inherits the session's. The Agent tool can set
+  of each (owner, 2026-12-25). `reviewer-high` does the review before production of sensitive
+  changes; `designer-high` runs only when the owner asks; a built-in type inherits the session's. The Agent tool can set
   one per call too (seen 2026-12-23), used only when the owner asks for another. Fable and `max` only on the owner's word.
 - Building goes to `builder` on Opus at `low` effort, and hard or sensitive work to `builder-high` (owner, 2026-12-25; Sonnet at `high` before); one
   Opus review before production is the protection. A review gets the diff and its claims, never the reasoning.

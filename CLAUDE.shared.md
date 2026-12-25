@@ -11,7 +11,7 @@
 # Agents
 - Use `builder`, `reviewer` and `designer` when it pays, in workflows too. Fable and `max` effort only when
   I ask.
-- A significant change to sign-in, payments, personal data, deletion or schema gets one fresh `reviewer`
+- A significant change to sign-in, payments, personal data, deletion or schema gets one fresh `reviewer-high`
   before production.
 
 # Git

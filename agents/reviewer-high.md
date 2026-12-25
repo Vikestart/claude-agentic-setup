@@ -1,6 +1,6 @@
 ---
 name: reviewer-high
-description: The same as reviewer, at high effort. Use when the owner asks for reviewer-high.
+description: The same as reviewer, at high effort. Use before production for a significant change to sign-in, payments, personal data, deletion or schema, or when the owner asks for it.
 model: opus
 effort: high
 tools: Bash, Read, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools
