@@ -304,6 +304,18 @@ class FalsifyTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("falsified 1/1", r.stdout)
 
+    def test_a_crlf_anchor_matches_an_lf_checkout(self):
+        # Stored mutations carry CRLF; a checkout with LF files skipped them all (2026-12-25).
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(self, "GUARD", self.GUARD.replace(b"\r\n", b"\n")), \
+                patch.object(self, "CHECK", self.CHECK.replace(
+                    'if b"isAdmin', 'if b"\\r" in t:\n    print("mixed line endings")\n    sys.exit(1)\nif b"isAdmin')):
+            r = self._run(Path(tmp), "m.json", json.dumps([{
+                "name": "gate", "file": "guard.php", "expect": "admin gate missing here",
+                "old": "if ($user->isAdmin()) {\r\n    $path", "new": "if (true) {\r\n    $path"}]))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("falsified 1/1", r.stdout)
+
     TWO = ("@@@ guard.php\nname: admin gate\nexpect: admin gate missing here\n"
            "<<<<<<< OLD\nisAdmin()\n======= NEW\nisUser()\n>>>>>>> END\n"
            "name: dollar\n<<<<<<< OLD\n$\n======= NEW\n>>>>>>> END\n")

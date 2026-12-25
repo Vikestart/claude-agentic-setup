@@ -48,8 +48,8 @@ WHAT IT REFUSES TO DO
     tree mutated is worse than no harness.
 
 LINE ENDINGS. Files are read and written as BYTES, so a CRLF working tree survives
-untouched. An anchor written with "\\n" is retried as "\\r\\n" automatically, and the
-report says which form matched.
+untouched. An anchor that is not found is retried with the other line ending, "\\n" or
+"\\r\\n", and the replacement follows the form that matched.
 """
 
 from __future__ import annotations
@@ -150,11 +150,12 @@ def load_mutations(path: str) -> list[dict]:
 
 
 def locate(data: bytes, needle: str) -> tuple[bytes, int]:
-    """Return (anchor-as-bytes, occurrences), retrying an LF anchor as CRLF."""
-    raw = needle.encode("utf-8")
-    if data.count(raw):
-        return raw, data.count(raw)
-    crlf = needle.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
+    """Return (anchor-as-bytes, occurrences), retrying the anchor with LF and then CRLF endings."""
+    lf = needle.replace("\r\n", "\n")
+    for raw in (needle.encode("utf-8"), lf.encode("utf-8")):
+        if data.count(raw):
+            return raw, data.count(raw)
+    crlf = lf.replace("\n", "\r\n").encode("utf-8")
     return crlf, data.count(crlf)
 
 
@@ -235,6 +236,8 @@ def main() -> int:
         new_bytes = replacement.encode("utf-8")
         if replacement and b"\r\n" in anchor and b"\r\n" not in new_bytes:
             new_bytes = replacement.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
+        elif "\r\n" in m["old"] and b"\r\n" not in anchor:
+            new_bytes = replacement.replace("\r\n", "\n").encode("utf-8")
 
         # ⚠️ try/finally IS THE WHOLE SAFETY PROPERTY. Without it, Ctrl+C during a slow
         # suite -- or any exception between the write and the restore -- leaves the file
