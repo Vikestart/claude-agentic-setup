@@ -102,7 +102,7 @@ New-Item -ItemType Junction -Path "$h\nebulingo-s0\.tmp" -Target "$h\nebulingo\.
 ```
 
 - [ ] In PowerShell **as administrator**. This adds the local site names, trusts your own local certificates, allows long file
-  names, and starts the web server and the database:
+  names, lets every window find `php`, and starts the web server and the database:
 
 ```powershell
 $D = 'E:\move'
@@ -111,6 +111,7 @@ Get-ChildItem C:\xampp\certs\*.crt, C:\xampp\apache\conf\ssl.crt\server.crt | Im
 Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1
 C:\xampp\apache\bin\httpd.exe -k install -n "Apache2.4"
 C:\xampp\mysql\bin\mysqld.exe --install mysql --defaults-file=C:\xampp\mysql\bin\my.ini
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';C:\xampp\php', 'Machine')
 net start mysql; net start Apache2.4
 ```
 
@@ -135,6 +136,8 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
   - `.claude/launch.json` in Nebulingo and Tilspire.
 - [ ] The chat also makes the `.tmp` folder links in Nebulingo's working copies (`nebulingo-wt`) again, to
   `C:\xampp\htdocs\nebulingo\.tmp`, in the copies still in use.
+- [ ] The chat also installs Xampp Pulse's recorder (`php bin\recorder.php install` in `xampp-pulse`), and settles it with you if git
+  refuses the copied folders ("dubious ownership"). In Pulse, switch the links for Folder, VS Code and Terminal on again.
 - [ ] The virus scanner's exclusions do not come along. If tests run much slower than here, ask the chat which there were.
 
 ## 5. The old PC
