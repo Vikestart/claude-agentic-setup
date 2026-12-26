@@ -10,17 +10,16 @@ carry on from each project's working documents.
 **You need:**
 
 - An external drive with 100 GB free (the copy needs less), formatted as NTFS or exFAT. The copy contains passwords and keys, so turn on BitLocker for the drive.
-- A new laptop with Windows 11 and at least 150 GB free. The user folder may have any name. `aleks`, as here, saves the
-  repairs in step 4; to see the name, type `$HOME` in PowerShell.
+- A new laptop with Windows 11 and at least 150 GB free. **The user folder should be called `aleks`**, as here: Framvis needs
+  it, and it saves the repairs in step 4. To see the name, type `$HOME` in PowerShell before you install anything. With a
+  Microsoft account Windows picks the name itself. If it is another one, tell the chat in step 4.
 
 ## 1. On the old PC
 
-- [ ] Let the project chats finish, then tell the setup chat **"I'm moving now"**. It asks each project chat to commit
-  and push, makes a fresh copy of the databases, and notes the state of every project to compare with afterwards (both in
-  `C:\xampp\move`, so they come along). It also asks them to write everything that lives only in the chat into their working
-  documents, to publish any canvas you still need, or save it in the project folder, and to note the links: drafts in the
-  Temp folder are not copied. Published canvases are in your Claude account and need no copying.
-- [ ] TSWDB has three site copies (18 GB together). If its chat has told you which can go, decide that first. If not, copy all.
+- [x] The project chats have saved and pushed their work and written up what only they knew (2026-12-26).
+- [x] The databases are backed up, and the state of every project is noted, both in `C:\xampp\move`. They come along in the copy.
+- [x] All three TSWDB site copies come along.
+- [ ] Give no chat new work from here on. If one did change something, tell the setup chat before you copy.
 - [ ] Restart the PC. Do not open Claude; if it opens by itself, quit it from the icons by the clock.
 - [ ] In PowerShell **as administrator**, stop the web server and the database:
 
@@ -126,12 +125,13 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
 - [ ] Open Claude, start a chat in the `claude-agentic-setup` folder and write: **"I'm on the new laptop, carry on with
   new-laptop.md"**. The chat then:
   - runs the setup's own checks;
-  - compares every project and database with the notes from step 1;
+  - compares every project and database with the notes in `C:\xampp\move` (`project-state.txt`, made by `project-state.sh`, and
+    `table-rows.txt`; the backups are in `db`);
   - opens each local site;
   - tests the connection to each server and that Tilspire's release signing works;
   - checks that the `chrome-devtools-mcp` plugin is there;
   - looks at the weekly packing of old chats, as you wanted.
-- [ ] Only if the user folder is not called `aleks`, the chat also repairs what has the old path written in it:
+- [ ] Only if the user folder is not called `aleks`, the chat also settles this with Framvis, and repairs what has the old path written in it:
   - Nebulingo's working copies in `nebulingo-wt`: `git worktree repair` with their new paths;
   - `.claude/launch.json` in Nebulingo and Tilspire.
 - [ ] The chat also makes the `.tmp` folder links in Nebulingo's working copies (`nebulingo-wt`) again, to
@@ -140,7 +140,21 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
   refuses the copied folders ("dubious ownership"). In Pulse, switch the links for Folder, VS Code and Terminal on again.
 - [ ] The virus scanner's exclusions do not come along. If tests run much slower than here, ask the chat which there were.
 
-## 5. The old PC
+## 5. Start the projects again
+
+One new chat per project, opened in its folder. The old chats do not come along; these files say where each one stands.
+
+- [ ] **TSWDB, first:** folder `C:\xampp\htdocs\tswdb-classic`. Write: "Read .docs/handover.md, and start with the urgent item
+  in .docs/owner-task.md that waits for my yes."
+- [ ] **Nebulingo:** `C:\xampp\htdocs\nebulingo`. "Read .docs/handover.md and carry on."
+- [ ] **Tilspire:** `C:\xampp\htdocs\tilspire`. "Read .docs/handover.md and carry on." Try the chat test page on your phone early:
+  other work waits for it.
+- [ ] **Tilspire's free Pro licence offer:** `C:\xampp\htdocs\tilspire-license`. "Read .docs/handover.md and carry on."
+- [ ] **Framvis:** `C:\xampp\htdocs\framvis`. "Read .docs/task.md, from Start here, and carry on." Two questions wait for you there.
+- [ ] **Xampp Pulse:** `C:\xampp\htdocs\xampp-pulse-next`. "Read .docs/handover.md and carry on."
+- astole is retired. Its notes are in `C:\xampp\htdocs\astole\.docs\handover.md`.
+
+## 6. The old PC
 
 - [ ] From now on, work only on the new laptop. Two PCs would drift apart.
 - [ ] Keep the old PC as it is for two weeks, and until each project has had one release from the new laptop.
