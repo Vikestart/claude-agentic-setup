@@ -33,6 +33,7 @@ since June). The crash of 10 December was in `nt!PoIdle` (the processor going id
 scheduler's idle code read an address exactly 2^35 above a real stack address, which points to a fault in the processor or memory.
 Updates were paused 21 November to 26 December, so 2026-12 (KB5143579) is waiting. To read dumps: `cdbX64.exe -i C:\Windows\System32`,
 backslashes in the symbol path, and `.reload /i /f nt`.
+The owner's own observation fits: no crash 21 to 25 December while it worked day and night, five on the 26th while mostly at rest.
 
 **Why:** the owner asks about it again after each crash; this saves repeating the reading.
 
