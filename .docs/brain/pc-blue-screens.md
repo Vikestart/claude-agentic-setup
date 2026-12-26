@@ -20,6 +20,10 @@ the last 11 came after over 30 quiet minutes in the chats, 4 with a chat active 
 46% of the time anyway, so "only at rest" is wrong and "more often at rest" unproven. The standard memory test of
 2026-12-14 found nothing; two later runs were cancelled. No hardware error, Windows update or driver explains the pause.
 
+2026-12-26: two more, 20 in all, 16 with a blue screen. Between 08:41 and 08:52: no stop code and no dump (a freeze or lost power).
+10:38: 0xD1 (null address, execute), dump `122626-17171-01.dmp`, not read (needs administrator). No chat had worked since 04:20
+before the first, and only a few lines at 10:20 before the second. No sleep, no hardware error logged.
+
 **Why:** the owner asks about it again after each crash; this saves repeating the reading.
 
 **How to apply:** check `MemoryDiagnostics-Results` in the System log for a newer memory test result. Dumps were copied to `Documents\crashdumps`; WinDbg is installed
