@@ -2,6 +2,17 @@
 
 Made 2026-12-23 from a check of the old PC. Go from top to bottom and tick as you go.
 
+**Where it stands (2026-12-26, about 20:40, written on the new laptop, an MSI Katana with user folder `Aleksander`):** steps 1 to 3 are done.
+- Checked: all repos match the commits noted before the copy, and GitHub (`xampp-pulse` is behind GitHub's `main`, as on the old PC);
+  4,434 tables counted, 4,421 the same, the rest only visit counters and login attempts; every local site opens; Apache and MariaDB
+  start with Windows; Nebulingo's 37 working copies are repaired. One dead entry is left in its list (`wt_release`, a temporary folder).
+- Done in step 4: Tilspire's signing password opens the key (the owner ran it); the `chrome-devtools-mcp` plugin; Pulse's recorder; `launch.json` in Nebulingo (41 dead previews out, 2 kept) and Tilspire (1 out, 1 kept), the old
+  ones are in `~/before-move-2026-12-26`.
+- All four SSH names sign in (2026-12-26). Use Windows' own `C:\Windows\System32\OpenSSH\ssh.exe`, tested with 1Password's agent.
+- Left in step 4: the `.tmp` links, by Nebulingo's chat; the packing of old chats.
+- This laptop's own earlier settings are in `~/before-move-2026-12-26`, with four FileZilla sites the old PC did not have.
+- The setup's own tests: two fail only because of the user name (`test_guard_credentials` has `aleks` in it; `test_owner_tasks` meets `ALEKSA~1`).
+
 **The idea:** copy `C:\xampp` whole over the home network (owner, 2026-12-26), to the same place on the new laptop. It holds every project, its database and the web
 server's settings, and what GitHub never has: `.env` files, media and unfinished work. The Claude setup comes from GitHub
 instead (owner, 2026-12-24); only its few private files are copied. **The old chats stay on the old PC**, and new chats
@@ -19,15 +30,15 @@ carry on from each project's working documents.
 
 ### On the new laptop: get ready to receive
 
-- [ ] In Settings > System > Power, set sleep to **Never** when plugged in, until the copy is done.
-- [ ] Open PowerShell **as administrator**. Make a temporary user for the copy. It asks for a password twice: make up one of 10 to 14
+- [x] In Settings > System > Power, set sleep to **Never** when plugged in, until the copy is done.
+- [x] Open PowerShell **as administrator**. Make a temporary user for the copy. It asks for a password twice: make up one of 10 to 14
   characters. Nothing shows while you type. Run this line alone:
 
 ```powershell
 net user mover * /add
 ```
 
-- [ ] In the same window, paste this. It opens two folders to that user only, encrypted and only from your home network, and shows
+- [x] In the same window, paste this. It opens two folders to that user only, encrypted and only from your home network, and shows
   this laptop's address:
 
 ```powershell
@@ -37,7 +48,7 @@ New-NetFirewallRule -DisplayName 'Laptop move' -Direction Inbound -Protocol TCP 
 Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { "Address: $($_.IPv4Address.IPAddress)" }
 ```
 
-- [ ] Write the address down. It looks like `192.168.1.23`.
+- [x] Write the address down. It looks like `192.168.1.23`.
 
 ### On the old PC: copy
 
@@ -47,22 +58,22 @@ Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object
   owner fetches the sites from the live server later. Their databases come along, and so do the small files Git does not have
   (settings, one SQL file), in `C:\xampp\move\tswdb-small` and `C:\xampp\move`. The active repos `tswdb-classic` and
   `tswdb-theme` are copied as usual.
-- [ ] Give no chat new work from here on. If one did change something, tell the setup chat before you copy.
-- [ ] Restart the PC. Do not open Claude; if it opens by itself, quit it from the icons by the clock.
-- [ ] In PowerShell **as administrator**, stop the web server and the database:
+- [x] Give no chat new work from here on. If one did change something, tell the setup chat before you copy.
+- [x] Restart the PC. Do not open Claude; if it opens by itself, quit it from the icons by the clock.
+- [x] In PowerShell **as administrator**, stop the web server and the database:
 
 ```powershell
 net stop Apache2.4; net stop mysql
 ```
 
-- [ ] In an **ordinary** PowerShell window, sign in to the new laptop. Put its address in place of `192.168.1.23`, and type the
+- [x] In an **ordinary** PowerShell window, sign in to the new laptop. Put its address in place of `192.168.1.23`, and type the
   password of `mover` when asked. Run this line alone:
 
 ```powershell
 $N = '192.168.1.23'; net use "\\$N\IPC$" /user:$N\mover *
 ```
 
-- [ ] In the **same** window, paste this. Expect one to several hours over Wi-Fi.
+- [x] In the **same** window, paste this. Expect one to several hours over Wi-Fi.
 
 ```powershell
 $D = "\\$N\move"
@@ -79,26 +90,26 @@ Copy-Item "$HOME\.gitconfig" "$D\home\.gitconfig"
 Copy-Item "$HOME\.claude\claude-agentic-setup\.docs\new-laptop.md" "$D\new-laptop.md"
 ```
 
-- [ ] Each part ends with a small table. The **FAILED** column must be 0 everywhere. If it is not, run the same lines
+- [x] Each part ends with a small table. The **FAILED** column must be 0 everywhere. If it is not, run the same lines
   again: they only copy what is missing.
-- [ ] If the network drops or a laptop restarts, stop the web server and the database again if they run, sign in again, and run
+- [x] If the network drops or a laptop restarts, stop the web server and the database again if they run, sign in again, and run
   the same lines.
 - [ ] Look through Downloads and the desktop yourself. OneDrive brings its own folders.
 
 ## 2. On the new laptop: programs and sign-ins
 
-- [ ] In PowerShell, install what the projects need:
+- [x] In PowerShell, install what the projects need:
 
 ```powershell
 foreach ($p in 'Git.Git', 'GitHub.cli', 'GitHub.GitHubDesktop', 'OpenJS.NodeJS.24', 'Python.Python.3.12', 'Microsoft.VCRedist.2015+.x64', 'Microsoft.VisualStudioCode', 'AgileBits.1Password', 'AgileBits.1Password.CLI', 'Tailscale.Tailscale', 'Anthropic.Claude') { winget install --exact --id $p }
 ```
 
-- [ ] By hand: FileZilla. **Do not install XAMPP**: it comes with the copy.
+- [x] By hand: FileZilla. **Do not install XAMPP**: it comes with the copy.
 - [ ] Only if you still use them: Chrome, Notepad++, WinRAR, VLC, AutoFirma, iCloud, Spotify, Jabra Direct, Razer Synapse,
   Cyberduck, cloudflared, Google Cloud SDK, Antigravity, DeepSeek Harness, TreeSize.
 - [ ] Sign in to Claude, 1Password, Edge, OneDrive, Tailscale and GitHub (`gh auth login`). In 1Password, turn on the SSH
   agent under Settings > Developer: the servers get their keys from it. In Edge, check that "Claude in Chrome" is there.
-- [ ] Open a new PowerShell window and check that `python --version` and `git --version` both answer. Then install the one
+- [x] Open a new PowerShell window and check that `python --version` and `git --version` both answer. Then install the one
   Python package Tilspire's tools need:
 
 ```powershell
@@ -107,14 +118,14 @@ python -m pip install pillow
 
 ## 3. On the new laptop: put everything in place
 
-- [ ] Quit Claude. In an **ordinary** PowerShell window, get the Claude setup from GitHub. Do this before the copy below,
+- [x] Quit Claude. In an **ordinary** PowerShell window, get the Claude setup from GitHub. Do this before the copy below,
   which puts your private files into it:
 
 ```powershell
 git clone https://github.com/Vikestart/claude-agentic-setup.git "$HOME\.claude\claude-agentic-setup"
 ```
 
-- [ ] In PowerShell **as administrator**, close the door again. `C:\xampp` becomes yours, and the temporary user goes:
+- [x] In PowerShell **as administrator**, close the door again. `C:\xampp` becomes yours, and the temporary user goes:
 
 ```powershell
 Remove-SmbShare xampp, move -Force
@@ -124,7 +135,7 @@ foreach ($f in 'xampp', 'move') { icacls "C:\$f" /remove mover }
 net user mover /delete
 ```
 
-- [ ] In the ordinary window. `C:\xampp` is already in place; this moves the rest to where it belongs:
+- [x] In the ordinary window. `C:\xampp` is already in place; this moves the rest to where it belongs:
 
 ```powershell
 $D = 'C:\move'
@@ -134,8 +145,8 @@ foreach ($f in 'mysql84', 'mysql97', 'tswdb-dumps') { robocopy "$D\c\$f" "C:\$f"
 robocopy "$D\filezilla" "$env:APPDATA\FileZilla" $o
 ```
 
-- [ ] FAILED must be 0 here too.
-- [ ] In the same window, make two folder links again. The copy skips them on purpose, because it would turn them into
+- [x] FAILED must be 0 here too.
+- [x] In the same window, make two folder links again. The copy skips them on purpose, because it would turn them into
   separate real folders. (TSWDB's chat makes the two in `tswdb_migrate` when it sets that up again.)
 
 ```powershell
@@ -144,12 +155,13 @@ New-Item -ItemType Junction -Path "$h\tswdb_legacy_migrate\site\themes\tswdb" -T
 New-Item -ItemType Junction -Path "$h\nebulingo-s0\.tmp" -Target "$h\nebulingo\.tmp"
 ```
 
-- [ ] In PowerShell **as administrator**. This adds the local site names, trusts your own local certificates, allows long file
+- [x] In PowerShell **as administrator**. This adds the local site names, trusts your own local certificates, allows long file
   names, lets every window find `php`, and starts the web server and the database:
 
 ```powershell
 $D = 'C:\move'
-@('') + (Get-Content "$D\hosts.txt" | Where-Object { $_ -match '^\s*127\.0\.0\.1\s+\S+\.localhost' }) | Add-Content C:\Windows\System32\drivers\etc\hosts
+$h = 'C:\Windows\System32\drivers\etc\hosts'; $have = (Get-Content $h) -replace '\s+', ' '
+@('') + (Get-Content "$D\hosts.txt" | Where-Object { $_ -match '^\s*127\.0\.0\.1\s+\S+\.localhost' -and ($_ -replace '\s+', ' ') -notin $have }) | Add-Content $h
 Get-ChildItem C:\xampp\certs\*.crt, C:\xampp\apache\conf\ssl.crt\server.crt | Import-Certificate -CertStoreLocation Cert:\LocalMachine\Root
 Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1
 C:\xampp\apache\bin\httpd.exe -k install -n "Apache2.4"
@@ -158,7 +170,8 @@ C:\xampp\mysql\bin\mysqld.exe --install mysql --defaults-file=C:\xampp\mysql\bin
 net start mysql; net start Apache2.4
 ```
 
-- [ ] In an ordinary window, connect the Claude setup:
+- [x] In an ordinary window, connect the Claude setup. It ran once on 2026-12-26; run it again after the copy above, which replaces
+  `settings.json`:
 
 ```powershell
 python "$HOME\.claude\claude-agentic-setup\install\install.py"
