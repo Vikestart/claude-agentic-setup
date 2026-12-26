@@ -37,7 +37,7 @@ robocopy C:\xampp "$D\xampp" $o
 robocopy "$HOME\.claude" "$D\home\.claude" CLAUDE.personal.md settings.json /R:1 /W:1 /NFL /NDL /NP
 foreach ($s in 'asdev-blueprints', 'asdev-web-audit') { robocopy "$HOME\.claude\claude-agentic-setup\skills\$s\local" "$D\home\.claude\claude-agentic-setup\skills\$s\local" $o }
 Get-ChildItem "$HOME\.claude\projects\*\memory" -Directory | ForEach-Object { robocopy $_.FullName "$D\home\.claude\projects\$($_.Parent.Name)\memory" $o }
-foreach ($f in '.ssh', '.tilspire-release', 'tilspire-updates', 'tilspire-packages', 'tilspire-history-backup-2026-10-21', 'tilspire-com-backup-1.18.0-to-1.19.0', 'nebulingo-wt', 'Documents') { robocopy "$HOME\$f" "$D\home\$f" $o }
+foreach ($f in '.ssh', '.tilspire-release', 'tilspire-updates', 'tilspire-packages', 'tilspire-history-backup-2026-10-21', 'tilspire-com-backup-1.18.0-to-1.19.0', 'nebulingo-wt', '.cache\puppeteer', 'Documents') { robocopy "$HOME\$f" "$D\home\$f" $o }
 foreach ($f in 'mysql84', 'mysql97', 'tswdb-dumps') { robocopy "C:\$f" "$D\c\$f" $o }
 robocopy "$env:APPDATA\FileZilla" "$D\filezilla" $o
 Copy-Item C:\Windows\System32\drivers\etc\hosts "$D\hosts.txt"
