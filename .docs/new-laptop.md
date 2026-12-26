@@ -2,19 +2,44 @@
 
 Made 2026-12-23 from a check of the old PC. Go from top to bottom and tick as you go.
 
-**The idea:** copy `C:\xampp` whole, to the same place on the new laptop. It holds every project, its database and the web
+**The idea:** copy `C:\xampp` whole over the home network (owner, 2026-12-26), to the same place on the new laptop. It holds every project, its database and the web
 server's settings, and what GitHub never has: `.env` files, media and unfinished work. The Claude setup comes from GitHub
 instead (owner, 2026-12-24); only its few private files are copied. **The old chats stay on the old PC**, and new chats
 carry on from each project's working documents.
 
 **You need:**
 
-- An external drive with 100 GB free (the copy needs less), formatted as NTFS or exFAT. The copy contains passwords and keys, so turn on BitLocker for the drive.
+- Both laptops on, plugged in and on the same home network. Wi-Fi works; a network cable to the router, on one or both, is
+  much faster.
 - A new laptop with Windows 11 and at least 150 GB free. **The user folder should be called `aleks`**, as here: Framvis needs
   it, and it saves the repairs in step 4. To see the name, type `$HOME` in PowerShell before you install anything. With a
   Microsoft account Windows picks the name itself. If it is another one, tell the chat in step 4.
 
-## 1. On the old PC
+## 1. The copy
+
+### On the new laptop: get ready to receive
+
+- [ ] In Settings > System > Power, set sleep to **Never** when plugged in, until the copy is done.
+- [ ] Open PowerShell **as administrator**. Make a temporary user for the copy. It asks for a password twice: make up one of 10 to 14
+  characters. Nothing shows while you type. Run this line alone:
+
+```powershell
+net user mover * /add
+```
+
+- [ ] In the same window, paste this. It opens two folders to that user only, encrypted and only from your home network, and shows
+  this laptop's address:
+
+```powershell
+New-Item -ItemType Directory -Force C:\xampp, C:\move | Out-Null
+foreach ($f in 'xampp', 'move') { icacls "C:\$f" /grant 'mover:(OI)(CI)M'; New-SmbShare -Name $f -Path "C:\$f" -FullAccess mover -EncryptData $true }
+New-NetFirewallRule -DisplayName 'Laptop move' -Direction Inbound -Protocol TCP -LocalPort 445 -RemoteAddress LocalSubnet -Action Allow | Out-Null
+Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { "Address: $($_.IPv4Address.IPAddress)" }
+```
+
+- [ ] Write the address down. It looks like `192.168.1.23`.
+
+### On the old PC: copy
 
 - [x] The project chats have saved and pushed their work and written up what only they knew (2026-12-26).
 - [x] The databases are backed up, and the state of every project is noted, both in `C:\xampp\move`. They come along in the copy.
@@ -27,13 +52,20 @@ carry on from each project's working documents.
 net stop Apache2.4; net stop mysql
 ```
 
-- [ ] In an **ordinary** PowerShell window, paste this. Change `E:` to the drive's letter. It can take an hour or more.
+- [ ] In an **ordinary** PowerShell window, sign in to the new laptop. Put its address in place of `192.168.1.23`, and type the
+  password of `mover` when asked. Run this line alone:
 
 ```powershell
-$D = 'E:\move'
-$o = '/E','/XJ','/MT:16','/R:1','/W:1','/NFL','/NDL','/NP'
-robocopy C:\xampp "$D\xampp" $o
-robocopy "$HOME\.claude" "$D\home\.claude" CLAUDE.personal.md settings.json /R:1 /W:1 /NFL /NDL /NP
+$N = '192.168.1.23'; net use "\\$N\IPC$" /user:$N\mover *
+```
+
+- [ ] In the **same** window, paste this. Expect one to several hours over Wi-Fi.
+
+```powershell
+$D = "\\$N\move"
+$o = '/E','/XJ','/MT:16','/R:5','/W:5','/NFL','/NDL','/NP'
+robocopy C:\xampp "\\$N\xampp" $o
+robocopy "$HOME\.claude" "$D\home\.claude" CLAUDE.personal.md settings.json /R:5 /W:5 /NFL /NDL /NP
 foreach ($s in 'asdev-blueprints', 'asdev-web-audit') { robocopy "$HOME\.claude\claude-agentic-setup\skills\$s\local" "$D\home\.claude\claude-agentic-setup\skills\$s\local" $o }
 Get-ChildItem "$HOME\.claude\projects\*\memory" -Directory | ForEach-Object { robocopy $_.FullName "$D\home\.claude\projects\$($_.Parent.Name)\memory" $o }
 foreach ($f in '.ssh', '.tilspire-release', 'tilspire-updates', 'tilspire-packages', 'tilspire-history-backup-2026-10-21', 'tilspire-com-backup-1.18.0-to-1.19.0', 'nebulingo-wt', '.cache\puppeteer', 'Documents') { robocopy "$HOME\$f" "$D\home\$f" $o }
@@ -46,6 +78,8 @@ Copy-Item "$HOME\.claude\claude-agentic-setup\.docs\new-laptop.md" "$D\new-lapto
 
 - [ ] Each part ends with a small table. The **FAILED** column must be 0 everywhere. If it is not, run the same lines
   again: they only copy what is missing.
+- [ ] If the network drops or a laptop restarts, stop the web server and the database again if they run, sign in again, and run
+  the same lines.
 - [ ] Look through Downloads and the desktop yourself. OneDrive brings its own folders.
 
 ## 2. On the new laptop: programs and sign-ins
@@ -77,12 +111,21 @@ python -m pip install pillow
 git clone https://github.com/Vikestart/claude-agentic-setup.git "$HOME\.claude\claude-agentic-setup"
 ```
 
-- [ ] In the same window (change `E:` again):
+- [ ] In PowerShell **as administrator**, close the door again. `C:\xampp` becomes yours, and the temporary user goes:
 
 ```powershell
-$D = 'E:\move'
+Remove-SmbShare xampp, move -Force
+Remove-NetFirewallRule -DisplayName 'Laptop move'
+icacls C:\xampp /setowner (whoami) /T /C /Q
+foreach ($f in 'xampp', 'move') { icacls "C:\$f" /remove mover }
+net user mover /delete
+```
+
+- [ ] In the ordinary window. `C:\xampp` is already in place; this moves the rest to where it belongs:
+
+```powershell
+$D = 'C:\move'
 $o = '/E','/MT:16','/R:1','/W:1','/NFL','/NDL','/NP'
-robocopy "$D\xampp" C:\xampp $o
 robocopy "$D\home" $HOME $o
 foreach ($f in 'mysql84', 'mysql97', 'tswdb-dumps') { robocopy "$D\c\$f" "C:\$f" $o }
 robocopy "$D\filezilla" "$env:APPDATA\FileZilla" $o
@@ -104,7 +147,7 @@ New-Item -ItemType Junction -Path "$h\nebulingo-s0\.tmp" -Target "$h\nebulingo\.
   names, lets every window find `php`, and starts the web server and the database:
 
 ```powershell
-$D = 'E:\move'
+$D = 'C:\move'
 @('') + (Get-Content "$D\hosts.txt" | Where-Object { $_ -match '^\s*127\.0\.0\.1\s+\S+\.localhost' }) | Add-Content C:\Windows\System32\drivers\etc\hosts
 Get-ChildItem C:\xampp\certs\*.crt, C:\xampp\apache\conf\ssl.crt\server.crt | Import-Certificate -CertStoreLocation Cert:\LocalMachine\Root
 Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1
@@ -159,7 +202,7 @@ One new chat per project, opened in its folder. The old chats do not come along;
 - [ ] From now on, work only on the new laptop. Two PCs would drift apart.
 - [ ] Keep the old PC as it is for two weeks, and until each project has had one release from the new laptop.
 - [ ] Then: remove it from Tailscale, sign out of 1Password, iCloud, OneDrive and Edge, and reset Windows with "Remove everything".
-- [ ] Erase the `move` folder on the external drive.
+- [ ] On the new laptop, delete `C:\move` once everything in step 4 is ticked. It holds passwords and keys. Turn sleep on again too.
 
 ## Left behind on purpose
 
