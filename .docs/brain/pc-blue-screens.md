@@ -25,6 +25,8 @@ the last 11 came after over 30 quiet minutes in the chats, 4 with a chat active 
 before the first, and only a few lines at 10:20 before the second. No sleep, no hardware error logged.
 Three more the same day, five in all: 13:30 and 14:39 (each: the crash file could not be written, volmgr 161), 14:10 (0x1E, access violation).
 Gemini's report that day named the wrong laptop (an MSI with Intel and an RTX 4070); its times and codes were right.
+Trial since 2026-12-26 about 15:00, plugged in only: PROCTHROTTLEMAX 99 (was 100), IDLEDISABLE 1 (was 0), to stop boost and idle states.
+Undo with `powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR <name> <old value>`, then `powercfg /setactive SCHEME_CURRENT`.
 
 **Why:** the owner asks about it again after each crash; this saves repeating the reading.
 
