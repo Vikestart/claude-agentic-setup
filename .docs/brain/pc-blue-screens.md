@@ -25,8 +25,14 @@ the last 11 came after over 30 quiet minutes in the chats, 4 with a chat active 
 before the first, and only a few lines at 10:20 before the second. No sleep, no hardware error logged.
 Three more the same day, five in all: 13:30 and 14:39 (each: the crash file could not be written, volmgr 161), 14:10 (0x1E, access violation).
 Gemini's report that day named the wrong laptop (an MSI with Intel and an RTX 4070); its times and codes were right.
-Trial since 2026-12-26 about 15:00, plugged in only: PROCTHROTTLEMAX 99 (was 100), IDLEDISABLE 1 (was 0), to stop boost and idle states.
+Trial since 2026-12-26 about 15:00, plugged in only: PROCTHROTTLEMAX 99 (was 100), IDLEDISABLE 1 (was 0),
+PERFBOOSTMODE 0 (was 2; 99% alone did not stop the boost), to stop boost and idle states.
 Undo with `powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR <name> <old value>`, then `powercfg /setactive SCHEME_CURRENT`.
+Deeper look the same day: Windows 11 26H2 came on 2026-10-31, the first blue screen on 8 November (three restarts without a code before that,
+since June). The crash of 10 December was in `nt!PoIdle` (the processor going idle); 19 December has the same offset. 12 December: the
+scheduler's idle code read an address exactly 2^35 above a real stack address, which points to a fault in the processor or memory.
+Updates were paused 21 November to 26 December, so 2026-12 (KB5143579) is waiting. To read dumps: `cdbX64.exe -i C:\Windows\System32`,
+backslashes in the symbol path, and `.reload /i /f nt`.
 
 **Why:** the owner asks about it again after each crash; this saves repeating the reading.
 
