@@ -3,13 +3,18 @@
 Made 2026-12-23 from a check of the old PC. Go from top to bottom and tick as you go.
 
 **Where it stands (2026-12-26, about 20:40, written on the new laptop, an MSI Katana with user folder `Aleksander`):** steps 1 to 3 are done.
-- Checked: all repos match the commits noted before the copy, and GitHub (`xampp-pulse` is behind GitHub's `main`, as on the old PC);
+- Checked: all repos match the commits noted before the copy, and GitHub (`xampp-pulse`'s `main` is a few commits ahead of GitHub's `main`; they are on `staging` there);
   4,434 tables counted, 4,421 the same, the rest only visit counters and login attempts; every local site opens; Apache and MariaDB
   start with Windows; Nebulingo's 37 working copies are repaired. One dead entry is left in its list (`wt_release`, a temporary folder).
 - Done in step 4: Tilspire's signing password opens the key (the owner ran it); the `chrome-devtools-mcp` plugin; Pulse's recorder; `launch.json` in Nebulingo (41 dead previews out, 2 kept) and Tilspire (1 out, 1 kept), the old
   ones are in `~/before-move-2026-12-26`.
 - All four SSH names sign in (2026-12-26). Use Windows' own `C:\Windows\System32\OpenSSH\ssh.exe`, tested with 1Password's agent.
-- Left in step 4: the `.tmp` links, by Nebulingo's chat; the packing of old chats.
+- Left in step 4: the packing of old chats. Nebulingo needs no `.tmp` links: its test runners make them.
+- All seven project chats checked for files that only the old PC has (2026-12-26): none known, but astole's `contrast.py` and `contrast1.py`
+  (can be rewritten). Folder sizes on both PCs agree; OneDrive is the same size here; iCloud is synced on the old PC (owner).
+- **Before the old PC is wiped:** the fresh TSWDB copy from the live server (owner: from there, at their own pace, not from the old PC); Tilspire's
+  whole suite and its three test servers; the waits in step 6.
+- TEMP reaches programs as `C:\Users\ALEKSA~1\...`: tests that compare paths, or pass it to `php -d` unquoted, fail until it is expanded.
 - This laptop's own earlier settings are in `~/before-move-2026-12-26`, with four FileZilla sites the old PC did not have.
 - The setup's own tests: two fail only because of the user name (`test_guard_credentials` has `aleks` in it; `test_owner_tasks` meets `ALEKSA~1`).
 
