@@ -90,6 +90,17 @@ robocopy "$D\filezilla" "$env:APPDATA\FileZilla" $o
 ```
 
 - [ ] FAILED must be 0 here too.
+- [ ] In the same window, make the four folder links again. The copy skips them on purpose, because it would turn them into
+  separate real folders:
+
+```powershell
+$h = 'C:\xampp\htdocs'
+New-Item -ItemType Junction -Path "$h\tswdb_migrate\site\themes\tswdb" -Target "$h\tswdb-theme"
+New-Item -ItemType Junction -Path "$h\tswdb_migrate\site\themes\tswdb-classic" -Target "$h\tswdb-classic\legends"
+New-Item -ItemType Junction -Path "$h\tswdb_legacy_migrate\site\themes\tswdb" -Target "$h\tswdb-theme"
+New-Item -ItemType Junction -Path "$h\nebulingo-s0\.tmp" -Target "$h\nebulingo\.tmp"
+```
+
 - [ ] In PowerShell **as administrator**. This adds the local site names, trusts your own local certificates, allows long file
   names, and starts the web server and the database:
 
@@ -122,6 +133,8 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
 - [ ] Only if the user folder is not called `aleks`, the chat also repairs what has the old path written in it:
   - Nebulingo's working copies in `nebulingo-wt`: `git worktree repair` with their new paths;
   - `.claude/launch.json` in Nebulingo and Tilspire.
+- [ ] The chat also makes the `.tmp` folder links in Nebulingo's working copies (`nebulingo-wt`) again, to
+  `C:\xampp\htdocs\nebulingo\.tmp`, in the copies still in use.
 - [ ] The virus scanner's exclusions do not come along. If tests run much slower than here, ask the chat which there were.
 
 ## 5. The old PC
