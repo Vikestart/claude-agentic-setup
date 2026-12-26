@@ -11,7 +11,7 @@ carry on from each project's working documents.
 
 - Both laptops on, plugged in and on the same home network. Wi-Fi works; a network cable to the router, on one or both, is
   much faster.
-- A new laptop with Windows 11 and at least 100 GB free (the copy is about 30 GB). **The user folder should be called `aleks`**, as here: Framvis needs
+- A new laptop with Windows 11 and at least 100 GB free (the copy is about 25 GB). **The user folder should be called `aleks`**, as here: Framvis needs
   it, and it saves the repairs in step 4. To see the name, type `$HOME` in PowerShell before you install anything. With a
   Microsoft account Windows picks the name itself. If it is another one, tell the chat in step 4.
 
@@ -43,9 +43,10 @@ Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object
 
 - [x] The project chats have saved and pushed their work and written up what only they knew (2026-12-26).
 - [x] The databases are backed up, and the state of every project is noted, both in `C:\xampp\move`. They come along in the copy.
-- [x] Two TSWDB site copies stay behind (owner, 2026-12-26), `tswdb_legacy` and `tswdb_migrate`: 11.7 GB that can be downloaded
-  again from the live sites. What exists only in them, one SQL file, comes along in `C:\xampp\move`, and so do their databases.
-  The old test import's files stay on the old PC. `tswdb` comes along.
+- [x] The three old TSWDB site folders stay behind (owner, 2026-12-26): `tswdb`, `tswdb_legacy` and `tswdb_migrate`, 16.6 GB. The
+  owner fetches the sites from the live server later. Their databases come along, and so do the small files Git does not have
+  (settings, one SQL file), in `C:\xampp\move\tswdb-small` and `C:\xampp\move`. The active repos `tswdb-classic` and
+  `tswdb-theme` are copied as usual.
 - [ ] Give no chat new work from here on. If one did change something, tell the setup chat before you copy.
 - [ ] Restart the PC. Do not open Claude; if it opens by itself, quit it from the icons by the clock.
 - [ ] In PowerShell **as administrator**, stop the web server and the database:
@@ -66,7 +67,7 @@ $N = '192.168.1.23'; net use "\\$N\IPC$" /user:$N\mover *
 ```powershell
 $D = "\\$N\move"
 $o = '/E','/XJ','/MT:16','/R:5','/W:5','/NFL','/NDL','/NP'
-robocopy C:\xampp "\\$N\xampp" $o /XD C:\xampp\htdocs\tswdb_legacy C:\xampp\htdocs\tswdb_migrate
+robocopy C:\xampp "\\$N\xampp" $o /XD C:\xampp\htdocs\tswdb C:\xampp\htdocs\tswdb_legacy C:\xampp\htdocs\tswdb_migrate
 robocopy "$HOME\.claude" "$D\home\.claude" CLAUDE.personal.md settings.json /R:5 /W:5 /NFL /NDL /NP
 foreach ($s in 'asdev-blueprints', 'asdev-web-audit') { robocopy "$HOME\.claude\claude-agentic-setup\skills\$s\local" "$D\home\.claude\claude-agentic-setup\skills\$s\local" $o }
 Get-ChildItem "$HOME\.claude\projects\*\memory" -Directory | ForEach-Object { robocopy $_.FullName "$D\home\.claude\projects\$($_.Parent.Name)\memory" $o }
@@ -188,7 +189,8 @@ python "$HOME\.claude\claude-agentic-setup\install\install.py"
 One new chat per project, opened in its folder. The old chats do not come along; these files say where each one stands.
 
 - [ ] **TSWDB, first:** folder `C:\xampp\htdocs\tswdb-classic`. Write: "Read .docs/handover.md, and start with the urgent item
-  in .docs/owner-task.md that waits for my yes. The folders tswdb_legacy and tswdb_migrate were left on the old PC on purpose."
+  in .docs/owner-task.md that waits for my yes. The folders tswdb, tswdb_legacy and tswdb_migrate were left on the old PC on purpose; their settings
+  are in C:\xampp\move\tswdb-small."
 - [ ] **Nebulingo:** `C:\xampp\htdocs\nebulingo`. "Read .docs/handover.md and carry on."
 - [ ] **Tilspire:** `C:\xampp\htdocs\tilspire`. "Read .docs/handover.md and carry on." Try the chat test page on your phone early:
   other work waits for it.
