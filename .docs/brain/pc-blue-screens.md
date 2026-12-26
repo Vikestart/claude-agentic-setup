@@ -23,6 +23,8 @@ the last 11 came after over 30 quiet minutes in the chats, 4 with a chat active 
 2026-12-26: two more, 20 in all, 16 with a blue screen. Between 08:41 and 08:52: no stop code and no dump (a freeze or lost power).
 10:38: 0xD1 (null address, execute), dump `122626-17171-01.dmp`, not read (needs administrator). No chat had worked since 04:20
 before the first, and only a few lines at 10:20 before the second. No sleep, no hardware error logged.
+Three more the same day, five in all: 13:30 and 14:39 (each: the crash file could not be written, volmgr 161), 14:10 (0x1E, access violation).
+Gemini's report that day named the wrong laptop (an MSI with Intel and an RTX 4070); its times and codes were right.
 
 **Why:** the owner asks about it again after each crash; this saves repeating the reading.
 
