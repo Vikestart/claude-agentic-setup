@@ -136,14 +136,18 @@ class Instructions(unittest.TestCase):
                 self.assertFalse({"Edit", "Write"} & tools and role == "reviewer", "the reviewer can edit")
                 self.assertEqual("Artifact" in tools, role == "designer")
 
-    def test_high_agents_differ_only_in_effort(self):
+    def test_high_agents_differ_only_in_model_and_effort(self):
         def rest(name):
             lines = (REPO / "agents" / f"{name}.md").read_text(encoding="utf-8").splitlines()
-            return [s for s in lines if not s.startswith(("name:", "description:", "effort:"))]
+            return [s for s in lines if not s.startswith(("name:", "description:", "model:", "effort:"))]
         for role in ("builder", "reviewer", "designer"):
             with self.subTest(role):
                 self.assertEqual(rest(role), rest(f"{role}-high"))
-                self.assertEqual(front(REPO / "agents" / f"{role}-high.md")["effort"], "high")
+                self.assertEqual(front(REPO / "agents" / f"{role}-high.md")["effort"],
+                                 "medium" if role == "builder" else "high")
+                self.assertEqual(front(REPO / "agents" / f"{role}-high.md")["model"], "opus")
+                self.assertEqual(front(REPO / "agents" / f"{role}.md")["model"],
+                                 "sonnet" if role == "builder" else "opus")
 
 
 class GitBash(unittest.TestCase):

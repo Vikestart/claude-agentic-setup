@@ -12,8 +12,8 @@ Made 2026-12-23 from a check of the old PC. Go from top to bottom and tick as yo
 - Left in step 4: the packing of old chats. Nebulingo needs no `.tmp` links: its test runners make them.
 - All seven project chats checked for files that only the old PC has (2026-12-26): none known, but astole's `contrast.py` and `contrast1.py`
   (can be rewritten). Folder sizes on both PCs agree; OneDrive is the same size here; iCloud is synced on the old PC (owner).
-- **Before the old PC is wiped:** the fresh TSWDB copy from the live server (owner: from there, at their own pace, not from the old PC); Tilspire's
-  whole suite and its three test servers; the waits in step 6.
+- **The owner is wiping the old PC (2026-12-26);** it is off Tailscale and signed out of 1Password and Claude. TSWDB's site files now come from the
+  live server only: clean nothing up there before that copy is made and checked. Since then (2026-12-27) Tilspire's whole suite has run and its three test servers answered.
 - TEMP reaches programs as `C:\Users\ALEKSA~1\...`: tests that compare paths, or pass it to `php -d` unquoted, fail until it is expanded.
 - This laptop's own earlier settings are in `~/before-move-2026-12-26`, with four FileZilla sites the old PC did not have.
 - The setup's own tests: two fail only because of the user name (`test_guard_credentials` has `aleks` in it; `test_owner_tasks` meets `ALEKSA~1`).

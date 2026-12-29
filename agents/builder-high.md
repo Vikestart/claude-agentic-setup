@@ -1,8 +1,8 @@
 ---
 name: builder-high
-description: The same as builder, at high effort. Use for hard or sensitive work - stubborn bugs, intricate logic, sign-in, payments, personal data - or when builder got it wrong.
+description: The same as builder, on Opus. Use for hard or sensitive work - stubborn bugs, intricate logic, sign-in, payments, personal data - or when builder got it wrong.
 model: opus
-effort: high
+effort: medium
 tools: Bash, Read, Edit, Write, Glob, Grep, Monitor, TaskStop, ToolSearch, Skill, SendMessage, mcp__Claude_Browser, mcp__plugin_chrome-devtools-mcp_chrome-devtools
 ---
 
