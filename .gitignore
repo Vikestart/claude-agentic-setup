@@ -10,6 +10,7 @@ agents/*
 !agents/builder-high.md
 !agents/reviewer.md
 !agents/reviewer-high.md
+!agents/reviewer-ultra.md
 !agents/designer.md
 !agents/designer-high.md
 hooks/*

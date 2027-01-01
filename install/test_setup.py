@@ -105,13 +105,13 @@ def front(path: Path) -> dict:
 
 
 class Instructions(unittest.TestCase):
-    AGENTS = {r + e for r in ("builder", "reviewer", "designer") for e in ("", "-high")}
+    AGENTS = {r + e for r in ("builder", "reviewer", "designer") for e in ("", "-high")} | {"reviewer-ultra"}
     # These were 17 kB in every chat and 84 kB of skills before the cut of 2026-12-23, grown one good
     # reason at a time. A new rule replaces an old one; raise a number only when the owner agrees.
     BUDGET_KB = {
         "CLAUDE.shared.md": 3,
         **{f"agents/{name}.md": 1.5 for name in ("builder", "builder-high", "reviewer", "reviewer-high",
-                                              "designer", "designer-high")},
+                                              "designer", "designer-high", "reviewer-ultra")},
         "skills/asdev-release/SKILL.md": 4,
         "skills/asdev-web-audit/SKILL.md": 4,
         "skills/asdev-blueprints/SKILL.md": 15,
@@ -131,10 +131,17 @@ class Instructions(unittest.TestCase):
             with self.subTest(name):
                 tools = {t.strip() for t in front(REPO / "agents" / f"{name}.md")["tools"].split(",")}
                 self.assertFalse(tools & {"Agent", "Task"}, "an agent starts agents of its own")
-                role = name.removesuffix("-high")
+                role = name.removesuffix("-high").removesuffix("-ultra")
                 self.assertEqual({"Edit", "Write"} <= tools, role != "reviewer")
                 self.assertFalse({"Edit", "Write"} & tools and role == "reviewer", "the reviewer can edit")
                 self.assertEqual("Artifact" in tools, role == "designer")
+
+    def test_ultra_reviewer_differs_only_in_model(self):
+        def rest(name):
+            lines = (REPO / "agents" / f"{name}.md").read_text(encoding="utf-8").splitlines()
+            return [s for s in lines if not s.startswith(("name:", "description:", "model:"))]
+        self.assertEqual(rest("reviewer-high"), rest("reviewer-ultra"))
+        self.assertEqual(front(REPO / "agents" / "reviewer-ultra.md")["model"], "fable")
 
     def test_high_agents_differ_only_in_model_and_effort(self):
         def rest(name):

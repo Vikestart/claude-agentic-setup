@@ -10,7 +10,7 @@ the tag `before-simplify` (`git show before-simplify:.docs/reference/setup-archi
 |---|---|
 | `CLAUDE.md` | One line importing `claude-agentic-setup/CLAUDE.shared.md`: the rules every chat starts with |
 | `CLAUDE.personal.md` | Each person's machine and hosting; private, imported by the shared file |
-| `agents/` | `builder` (Sonnet, high effort), `reviewer` (Opus, medium, read-only), `designer` (Opus, medium), and each with a `-high` twin on Opus (`builder-high` at medium effort, the other two at high) |
+| `agents/` | `builder` (Sonnet, high effort), `reviewer` (Opus, medium, read-only), `designer` (Opus, medium), and each with a `-high` twin on Opus (`builder-high` at medium effort, the other two at high), plus `reviewer-ultra` (Fable, high) |
 | `skills/asdev-*` | `release`, `web-audit`, `blueprints`; private material in each one's `local/` |
 | `hooks/guard_credentials.py` | Refuses shell commands that would print the login tokens |
 | `mods/asdev` (in the repo) | Usage bar, brain start, compaction notes, owner-list protection |
@@ -57,7 +57,7 @@ moves the message to Trash.
 
 **Agents**
 - Effort is fixed in the definition: `high` for `builder` (owner, 2026-12-30), `medium` for `reviewer`, `designer` and `builder-high`, `high` for
-  `reviewer-high` and `designer-high` (owner, 2026-12-25; `builder-high` 2026-12-30). `reviewer-high` does the review before production of sensitive
+  `reviewer-high` and `designer-high` (owner, 2026-12-25; `builder-high` 2026-12-30). `reviewer-ultra` is Fable at `high`, for a second frontier model's view, only when the owner asks (2027-01-01). `reviewer-high` does the review before production of sensitive
   changes; `designer-high` runs only when the owner asks; a built-in type inherits the session's. The Agent tool can set
   one per call too (seen 2026-12-23), used only when the owner asks for another. Fable and `max` only on the owner's word.
 - The owner will probably run the chats themselves on Opus at `low` or `medium`, as orchestrators (2026-12-25). A built-in

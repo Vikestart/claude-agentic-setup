@@ -24,3 +24,4 @@
 - 2026-12-25 — `builder` stays on Opus, at low effort, for good, `reviewer` and `designer` go to medium, and each gets a `-high` twin; `reviewer-high` does the review before production of sensitive changes (owner) → [`reference/setup-architecture.md`](reference/setup-architecture.md)
 - 2026-12-25 — Ultracode off by default; Claude asks before using a workflow on a large task (owner) → [`CLAUDE.shared.md`](../CLAUDE.shared.md)
 - 2026-12-30 — `builder` moves from Opus at low effort to Sonnet at high; `builder-high` stays on Opus, at medium instead of high (owner) → [`reference/setup-architecture.md`](reference/setup-architecture.md)
+- 2027-01-01 — `reviewer-ultra` added: Fable at high effort, only when the owner wants another frontier model to review (owner) → [`reference/setup-architecture.md`](reference/setup-architecture.md)
